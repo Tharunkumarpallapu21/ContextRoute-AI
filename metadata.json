@@ -1,0 +1,6 @@
+{
+  "name": "ContextRoute AI",
+  "description": "Context-aware intelligent route recommendation and India travel discovery application.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,840 @@
+package com.example.ui.navigation
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Report
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Report
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.example.R
+import com.example.data.model.ExploreCategoryType
+import com.example.ui.emergency.EmergencyAssistanceScreen
+import com.example.ui.emergency.EmergencyViewModel
+import com.example.ui.emergency.NearbyEmergencyFacilitiesScreen
+import com.example.ui.explore.CategoryResultsScreen
+import com.example.ui.explore.CategoryResultsViewModel
+import com.example.ui.explore.DestinationDetailsScreen
+import com.example.ui.explore.DestinationDetailsViewModel
+import com.example.ui.explore.ExploreHomeScreen
+import com.example.ui.explore.ExploreHomeViewModel
+import com.example.ui.explore.NearbyPlacesScreen
+import com.example.ui.explore.NearbyPlacesViewModel
+import com.example.ui.home.HomeMapScreen
+import com.example.ui.home.LocationSearchScreen
+import com.example.ui.profile.HelpAboutScreen
+import com.example.ui.profile.OfflineDataScreen
+import com.example.ui.profile.ProfileScreen
+import com.example.ui.profile.ProfileViewModel
+import com.example.ui.profile.RecentSearchesScreen
+import com.example.ui.profile.SavedPlacesScreen
+import com.example.ui.profile.SettingsScreen
+import com.example.ui.report.ReportHazardScreen
+import com.example.ui.report.ReportHazardViewModel
+import com.example.ui.route.LiveNavigationScreen
+import com.example.ui.route.NavigationAssistanceScreen
+import com.example.ui.route.RouteAlternativesScreen
+import com.example.ui.route.RouteDetailsScreen
+import com.example.ui.route.RoutePreviewScreen
+import com.example.ui.travel.TravelContextScreen
+import com.example.ui.travel.TravelPreferencesScreen
+import com.example.ui.travel.TravelPreferencesViewModel
+import com.example.ui.travel.VehiclePreferencesScreen
+import kotlinx.coroutines.launch
+
+object HomeRoutes {
+    const val HOME_MAP = "home_map"                                 // Screen 01
+    const val LOCATION_SEARCH = "location_search"                   // Screen 02
+    const val SELECT_DESTINATION = "select_destination"             // Screen 03
+    const val TRAVEL_CONTEXT = "travel_context"                     // Screen 04
+    const val ROUTE_ALTERNATIVES = "route_alternatives"             // Screen 05
+    const val ROUTE_DETAILS = "route_details"                       // Screen 06
+    const val ROUTE_PREVIEW = "route_preview"                       // Screen 07
+    const val LIVE_NAVIGATION = "live_navigation"                   // Screen 08
+    const val NAVIGATION_ASSISTANCE = "navigation_assistance"       // Screen 09
+    const val EMERGENCY_ASSISTANCE = "emergency_assistance"         // Screen 10
+    const val NEARBY_EMERGENCY_FACILITIES = "nearby_emergency"      // Screen 11
+    const val PROFILE = "profile"                                   // Screen 17
+    const val SAVED_PLACES = "saved_places"                         // Screen 18
+    const val RECENT_SEARCHES = "recent_searches"                   // Screen 19
+    const val VEHICLE_PREFERENCES = "vehicle_prefs"                 // Screen 20
+    const val TRAVEL_PREFERENCES = "travel_prefs"                   // Screen 21
+    const val SETTINGS = "settings"                                 // Screen 22
+    const val OFFLINE_DATA = "offline_data"                         // Screen 23
+    const val HELP_ABOUT = "help_about"                             // Screen 24
+}
+
+object ExploreRoutes {
+    const val EXPLORE_HOME = "explore_home"                         // Screen 12
+    const val CATEGORY_RESULTS = "category_results/{categoryId}"    // Screen 13
+    const val DESTINATION_DETAILS = "destination_details/{destinationId}" // Screen 14
+    const val NEARBY_PLACES = "nearby_places"                       // Screen 15
+
+    fun categoryResults(categoryId: String): String = "category_results/$categoryId"
+    fun destinationDetails(destinationId: String): String = "destination_details/$destinationId"
+}
+
+enum class BottomNavTab(
+    val labelRes: Int,
+    val selectedIcon: ImageVector,
+    val unselectedIcon: ImageVector,
+    val testTag: String
+) {
+    HOME(
+        labelRes = R.string.nav_home,
+        selectedIcon = Icons.Filled.Home,
+        unselectedIcon = Icons.Outlined.Home,
+        testTag = "bottom_nav_home"
+    ),
+    EXPLORE(
+        labelRes = R.string.nav_explore,
+        selectedIcon = Icons.Filled.Explore,
+        unselectedIcon = Icons.Outlined.Explore,
+        testTag = "bottom_nav_explore"
+    ),
+    REPORT(
+        labelRes = R.string.nav_report,
+        selectedIcon = Icons.Filled.Report,
+        unselectedIcon = Icons.Outlined.Report,
+        testTag = "bottom_nav_report"
+    )
+}
+
+@Composable
+fun ContextRouteApp(
+    exploreViewModel: ExploreHomeViewModel = viewModel(),
+    routePlannerViewModel: RoutePlannerViewModel = viewModel(),
+    travelPreferencesViewModel: TravelPreferencesViewModel = viewModel(),
+    profileViewModel: ProfileViewModel = viewModel(),
+    emergencyViewModel: EmergencyViewModel = viewModel(),
+    reportHazardViewModel: ReportHazardViewModel = viewModel()
+) {
+    val context = LocalContext.current
+    LaunchedEffect(context) {
+        routePlannerViewModel.attachContext(context)
+    }
+
+    var activeTab by rememberSaveable { mutableStateOf(BottomNavTab.HOME) }
+    var pendingHomeRoute by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingExploreRoute by rememberSaveable { mutableStateOf<String?>(null) }
+
+    val homeNavController = rememberNavController()
+    val exploreNavController = rememberNavController()
+
+    val exploreUiState by exploreViewModel.uiState.collectAsStateWithLifecycle()
+    val routePlannerUiState by routePlannerViewModel.uiState.collectAsStateWithLifecycle()
+    val travelPrefsState by travelPreferencesViewModel.uiState.collectAsStateWithLifecycle()
+    val profileUiState by profileViewModel.uiState.collectAsStateWithLifecycle()
+    val emergencyUiState by emergencyViewModel.uiState.collectAsStateWithLifecycle()
+    val reportUiState by reportHazardViewModel.uiState.collectAsStateWithLifecycle()
+
+    val homeBackStackEntry by homeNavController.currentBackStackEntryAsState()
+    val currentHomeRoute = homeBackStackEntry?.destination?.route
+    val showBottomBar = !(activeTab == BottomNavTab.HOME && currentHomeRoute == HomeRoutes.LIVE_NAVIGATION)
+
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
+    fun showFeedback(message: String) {
+        scope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            snackbarHostState.showSnackbar(message)
+        }
+    }
+
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets.statusBars,
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        bottomBar = {
+            if (showBottomBar) {
+                ContextRouteBottomBar(
+                    activeTab = activeTab,
+                    onTabSelected = { selectedTab ->
+                        if (selectedTab == BottomNavTab.EXPLORE && activeTab == BottomNavTab.EXPLORE) {
+                            exploreNavController.popBackStack(
+                                route = ExploreRoutes.EXPLORE_HOME,
+                                inclusive = false
+                            )
+                        } else if (selectedTab == BottomNavTab.HOME && activeTab == BottomNavTab.HOME) {
+                            homeNavController.popBackStack(
+                                route = HomeRoutes.HOME_MAP,
+                                inclusive = false
+                            )
+                        }
+                        activeTab = selectedTab
+                    }
+                )
+            }
+        }
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            when (activeTab) {
+                BottomNavTab.HOME -> {
+                    LaunchedEffect(pendingHomeRoute) {
+                        val route = pendingHomeRoute
+                        if (route != null) {
+                            pendingHomeRoute = null
+                            homeNavController.popBackStack(
+                                route = HomeRoutes.HOME_MAP,
+                                inclusive = false
+                            )
+                            homeNavController.navigate(route) {
+                                launchSingleTop = true
+                            }
+                        }
+                    }
+
+                    NavHost(
+                        navController = homeNavController,
+                        startDestination = HomeRoutes.HOME_MAP,
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        // Screen 01 – Home / Interactive Map
+                        composable(HomeRoutes.HOME_MAP) {
+                            HomeMapScreen(
+                                uiState = routePlannerUiState,
+                                settings = profileUiState.settings,
+                                onViewportChanged = routePlannerViewModel::onMapViewportChanged,
+                                onZoomIn = routePlannerViewModel::zoomIn,
+                                onZoomOut = routePlannerViewModel::zoomOut,
+                                onRecenter = routePlannerViewModel::recenterMap,
+                                onOpenSearch = {
+                                    routePlannerViewModel.resetWizardToStep1()
+                                    homeNavController.navigate(HomeRoutes.LOCATION_SEARCH) {
+                                        launchSingleTop = true
+                                    }
+                                },
+                                onOpenProfile = {
+                                    homeNavController.navigate(HomeRoutes.PROFILE) {
+                                        launchSingleTop = true
+                                    }
+                                },
+                                onLocationPermissionResult = routePlannerViewModel::onLocationPermissionResult,
+                                onRetryGps = {
+                                    routePlannerViewModel.refreshUserGpsLocation(
+                                        centerMapIfIdle = true,
+                                        setAsStartIfUnset = true
+                                    )
+                                },
+                                onTileLoadStatusChanged = routePlannerViewModel::onTileLoadStatusChanged
+                            )
+                        }
+
+                        // Screen 02 – Combined Location Search (+ Map Picker)
+                        composable(HomeRoutes.LOCATION_SEARCH) {
+                            LocationSearchScreen(
+                                uiState = routePlannerUiState,
+                                travelPrefs = travelPrefsState,
+                                settings = profileUiState.settings,
+                                onBackClick = { homeNavController.popBackStack() },
+                                onOpenTargetSearch = routePlannerViewModel::openLocationSearch,
+                                onCloseSubmode = routePlannerViewModel::closeLocationSearchSubmode,
+                                onSearchQueryChange = routePlannerViewModel::onLocationSearchQueryChange,
+                                onSelectPlace = routePlannerViewModel::selectGeocodedPlace,
+                                onUseCurrentGps = {
+                                    routePlannerViewModel.useCurrentGpsForStartingLocation()
+                                },
+                                onOpenMapPicker = routePlannerViewModel::openMapPicker,
+                                onPickerViewportChanged = routePlannerViewModel::onMapPickerViewportChanged,
+                                onConfirmMapPicker = routePlannerViewModel::confirmMapPickerSelection,
+                                onSwapLocations = routePlannerViewModel::onSwapLocations,
+                                onFindRoutesClick = {
+                                    val prefs = routePlannerUiState.wizardState.toTravelPreferencesState()
+                                    routePlannerViewModel.findRoutes(prefs)
+                                    homeNavController.navigate(HomeRoutes.ROUTE_ALTERNATIVES)
+                                },
+                                onOpenTravelContext = {
+                                    homeNavController.navigate(HomeRoutes.TRAVEL_CONTEXT)
+                                },
+                                onOpenVehiclePrefs = {
+                                    homeNavController.navigate(HomeRoutes.VEHICLE_PREFERENCES)
+                                },
+                                onOpenRoutePrefs = {
+                                    homeNavController.navigate(HomeRoutes.TRAVEL_PREFERENCES)
+                                },
+                                onLocationPermissionResult = routePlannerViewModel::onLocationPermissionResult,
+                                onWizardStepChange = routePlannerViewModel::setWizardStep,
+                                onSelectWizardContext = routePlannerViewModel::selectWizardContext,
+                                onSelectWizardVehicle = routePlannerViewModel::selectWizardVehicle,
+                                onToggleWizardRoadPreference = routePlannerViewModel::toggleWizardRoadPreference,
+                                onToggleWizardRoutePriority = routePlannerViewModel::toggleWizardRoutePriority
+                            )
+                        }
+
+                        // Screen 03 – Select Destination
+                        composable(HomeRoutes.SELECT_DESTINATION) {
+                            LocationSearchScreen(
+                                uiState = routePlannerUiState,
+                                travelPrefs = travelPrefsState,
+                                settings = profileUiState.settings,
+                                onBackClick = { homeNavController.popBackStack() },
+                                onOpenTargetSearch = routePlannerViewModel::openLocationSearch,
+                                onCloseSubmode = routePlannerViewModel::closeLocationSearchSubmode,
+                                onSearchQueryChange = routePlannerViewModel::onLocationSearchQueryChange,
+                                onSelectPlace = routePlannerViewModel::selectGeocodedPlace,
+                                onUseCurrentGps = {},
+                                onOpenMapPicker = routePlannerViewModel::openMapPicker,
+                                onPickerViewportChanged = routePlannerViewModel::onMapPickerViewportChanged,
+                                onConfirmMapPicker = routePlannerViewModel::confirmMapPickerSelection,
+                                onSwapLocations = routePlannerViewModel::onSwapLocations,
+                                onFindRoutesClick = {},
+                                onOpenTravelContext = {},
+                                onOpenVehiclePrefs = {},
+                                onOpenRoutePrefs = {},
+                                onLocationPermissionResult = routePlannerViewModel::onLocationPermissionResult,
+                                isDestinationOnlyMode = true
+                            )
+                        }
+
+                        // Screen 04 – Travel Context (Preserved)
+                        composable(HomeRoutes.TRAVEL_CONTEXT) {
+                            TravelContextScreen(
+                                uiState = travelPrefsState,
+                                onBackClick = { homeNavController.popBackStack() },
+                                onPurposeClick = travelPreferencesViewModel::onTogglePurpose,
+                                onTravellingWithClick = travelPreferencesViewModel::onToggleTravellingWith,
+                                onAssistanceClick = travelPreferencesViewModel::onToggleAssistance,
+                                onClearClick = travelPreferencesViewModel::onClearTravelContext,
+                                onNextVehicleClick = {
+                                    homeNavController.navigate(HomeRoutes.VEHICLE_PREFERENCES)
+                                },
+                                onDoneClick = { homeNavController.popBackStack() }
+                            )
+                        }
+
+                        // Screen 05 – Route Alternatives
+                        composable(HomeRoutes.ROUTE_ALTERNATIVES) {
+                            RouteAlternativesScreen(
+                                uiState = routePlannerUiState,
+                                settings = profileUiState.settings,
+                                onBackClick = { homeNavController.popBackStack() },
+                                onSelectRoute = routePlannerViewModel::selectRouteAlternative,
+                                onOpenRouteDetails = { idx ->
+                                    routePlannerViewModel.selectRouteAlternative(idx)
+                                    homeNavController.navigate(HomeRoutes.ROUTE_DETAILS)
+                                },
+                                onOpenRoutePreview = { idx ->
+                                    routePlannerViewModel.selectRouteAlternative(idx)
+                                    homeNavController.navigate(HomeRoutes.ROUTE_PREVIEW)
+                                },
+                                onRetryFindRoutes = {
+                                    routePlannerViewModel.findRoutes(travelPrefsState)
+                                },
+                                onEditLocations = {
+                                    homeNavController.popBackStack(
+                                        route = HomeRoutes.LOCATION_SEARCH,
+                                        inclusive = false
+                                    )
+                                },
+                                onViewportChanged = routePlannerViewModel::onMapViewportChanged
+                            )
+                        }
+
+                        // Screen 06 – Route Details
+                        composable(HomeRoutes.ROUTE_DETAILS) {
+                            RouteDetailsScreen(
+                                uiState = routePlannerUiState,
+                                onBackClick = { homeNavController.popBackStack() },
+                                onContinueToPreview = {
+                                    homeNavController.navigate(HomeRoutes.ROUTE_PREVIEW)
+                                }
+                            )
+                        }
+
+                        // Screen 07 – Route Preview
+                        composable(HomeRoutes.ROUTE_PREVIEW) {
+                            RoutePreviewScreen(
+                                uiState = routePlannerUiState,
+                                travelPrefs = travelPrefsState,
+                                settings = profileUiState.settings,
+                                onBackClick = { homeNavController.popBackStack() },
+                                onEditLocations = {
+                                    homeNavController.popBackStack(
+                                        route = HomeRoutes.LOCATION_SEARCH,
+                                        inclusive = false
+                                    )
+                                },
+                                onChangeRoute = {
+                                    homeNavController.popBackStack(
+                                        route = HomeRoutes.ROUTE_ALTERNATIVES,
+                                        inclusive = false
+                                    )
+                                },
+                                onStartNavigation = {
+                                    routePlannerViewModel.startNavigationSession()
+                                    homeNavController.navigate(HomeRoutes.LIVE_NAVIGATION)
+                                },
+                                onViewportChanged = routePlannerViewModel::onMapViewportChanged
+                            )
+                        }
+
+                        // Screen 08 – Live Navigation
+                        composable(HomeRoutes.LIVE_NAVIGATION) {
+                            LiveNavigationScreen(
+                                uiState = routePlannerUiState,
+                                settings = profileUiState.settings,
+                                onViewportChanged = routePlannerViewModel::onMapViewportChanged,
+                                onOpenRouteOverview = {
+                                    homeNavController.navigate(HomeRoutes.ROUTE_DETAILS)
+                                },
+                                onOpenAssistance = {
+                                    homeNavController.navigate(HomeRoutes.NAVIGATION_ASSISTANCE)
+                                },
+                                onOpenEmergency = {
+                                    homeNavController.navigate(HomeRoutes.EMERGENCY_ASSISTANCE)
+                                },
+                                onEndNavigation = {
+                                    routePlannerViewModel.endNavigationSession()
+                                    homeNavController.popBackStack(
+                                        route = HomeRoutes.HOME_MAP,
+                                        inclusive = false
+                                    )
+                                }
+                            )
+                        }
+
+                        // Screen 09 – Navigation Assistance
+                        composable(HomeRoutes.NAVIGATION_ASSISTANCE) {
+                            NavigationAssistanceScreen(
+                                onBackClick = { homeNavController.popBackStack() },
+                                onNearbyFacilitiesClick = {
+                                    pendingExploreRoute = ExploreRoutes.NEARBY_PLACES
+                                    activeTab = BottomNavTab.EXPLORE
+                                },
+                                onReportHazardClick = {
+                                    activeTab = BottomNavTab.REPORT
+                                },
+                                onEmergencyAssistanceClick = {
+                                    homeNavController.navigate(HomeRoutes.EMERGENCY_ASSISTANCE)
+                                },
+                                onRouteOverviewClick = {
+                                    homeNavController.navigate(HomeRoutes.ROUTE_DETAILS)
+                                }
+                            )
+                        }
+
+                        // Screen 10 – Emergency Assistance
+                        composable(HomeRoutes.EMERGENCY_ASSISTANCE) {
+                            EmergencyAssistanceScreen(
+                                uiState = emergencyUiState,
+                                onBackClick = { homeNavController.popBackStack() },
+                                onOpenNearbyEmergencyFacilities = {
+                                    homeNavController.navigate(HomeRoutes.NEARBY_EMERGENCY_FACILITIES)
+                                },
+                                onSavePersonalContact = emergencyViewModel::saveEmergencyContact,
+                                onRefreshLocation = emergencyViewModel::refreshLocation,
+                                onFeedback = ::showFeedback
+                            )
+                        }
+
+                        // Screen 11 – Nearby Emergency Facilities
+                        composable(HomeRoutes.NEARBY_EMERGENCY_FACILITIES) {
+                            NearbyEmergencyFacilitiesScreen(
+                                uiState = emergencyUiState,
+                                onBackClick = { homeNavController.popBackStack() },
+                                onSelectTypeFilter = emergencyViewModel::selectTypeFilter,
+                                onSelectManualCity = emergencyViewModel::selectManualCity,
+                                onRefreshLocation = emergencyViewModel::refreshLocation,
+                                onPlanDirections = { facility ->
+                                    routePlannerViewModel.planRouteToEmergencyFacility(facility)
+                                    homeNavController.navigate(HomeRoutes.LOCATION_SEARCH) {
+                                        launchSingleTop = true
+                                    }
+                                },
+                                onFeedback = ::showFeedback
+                            )
+                        }
+
+                        // Screen 17 – Profile
+                        composable(HomeRoutes.PROFILE) {
+                            ProfileScreen(
+                                uiState = profileUiState,
+                                travelPrefs = travelPrefsState,
+                                onBackClick = { homeNavController.popBackStack() },
+                                onSaveProfile = profileViewModel::saveDisplayNameAndAvatar,
+                                onOpenSavedPlaces = {
+                                    homeNavController.navigate(HomeRoutes.SAVED_PLACES)
+                                },
+                                onOpenRecentSearches = {
+                                    homeNavController.navigate(HomeRoutes.RECENT_SEARCHES)
+                                },
+                                onOpenTravelContext = {
+                                    homeNavController.navigate(HomeRoutes.TRAVEL_CONTEXT)
+                                },
+                                onOpenVehiclePreferences = {
+                                    homeNavController.navigate(HomeRoutes.VEHICLE_PREFERENCES)
+                                },
+                                onOpenTravelPreferences = {
+                                    homeNavController.navigate(HomeRoutes.TRAVEL_PREFERENCES)
+                                },
+                                onOpenSettings = {
+                                    homeNavController.navigate(HomeRoutes.SETTINGS)
+                                },
+                                onOpenHelpAbout = {
+                                    homeNavController.navigate(HomeRoutes.HELP_ABOUT)
+                                }
+                            )
+                        }
+
+                        // Screen 18 – Saved Places
+                        composable(HomeRoutes.SAVED_PLACES) {
+                            SavedPlacesScreen(
+                                savedDestinations = profileUiState.savedDestinations,
+                                onBackClick = { homeNavController.popBackStack() },
+                                onViewDetails = { dest ->
+                                    pendingExploreRoute = ExploreRoutes.destinationDetails(dest.destinationId)
+                                    activeTab = BottomNavTab.EXPLORE
+                                },
+                                onPlanRoute = { dest ->
+                                    routePlannerViewModel.planRouteToDestination(dest)
+                                    homeNavController.navigate(HomeRoutes.LOCATION_SEARCH) {
+                                        launchSingleTop = true
+                                    }
+                                },
+                                onRemoveSaved = profileViewModel::toggleSavedDestination,
+                                onBrowseExplore = {
+                                    activeTab = BottomNavTab.EXPLORE
+                                }
+                            )
+                        }
+
+                        // Screen 19 – Recent Searches
+                        composable(HomeRoutes.RECENT_SEARCHES) {
+                            RecentSearchesScreen(
+                                entries = profileUiState.recentSearches,
+                                onBackClick = { homeNavController.popBackStack() },
+                                onReuseEntry = { entry ->
+                                    routePlannerViewModel.reuseRecentSearch(entry)
+                                    homeNavController.navigate(HomeRoutes.LOCATION_SEARCH) {
+                                        launchSingleTop = true
+                                    }
+                                },
+                                onDeleteEntry = profileViewModel::removeRecentSearch,
+                                onClearAll = profileViewModel::clearRecentSearches
+                            )
+                        }
+
+                        // Screen 20 – Vehicle Preferences (Preserved)
+                        composable(HomeRoutes.VEHICLE_PREFERENCES) {
+                            VehiclePreferencesScreen(
+                                uiState = travelPrefsState,
+                                onBackClick = { homeNavController.popBackStack() },
+                                onVehicleClick = travelPreferencesViewModel::onToggleVehicle,
+                                onClearClick = travelPreferencesViewModel::onClearVehiclePreference,
+                                onNextRoutePrefsClick = {
+                                    homeNavController.navigate(HomeRoutes.TRAVEL_PREFERENCES)
+                                },
+                                onDoneClick = { homeNavController.popBackStack() }
+                            )
+                        }
+
+                        // Screen 21 – Travel Preferences (Preserved)
+                        composable(HomeRoutes.TRAVEL_PREFERENCES) {
+                            TravelPreferencesScreen(
+                                uiState = travelPrefsState,
+                                onBackClick = { homeNavController.popBackStack() },
+                                onRoutePreferenceClick = travelPreferencesViewModel::onToggleRoutePreference,
+                                onChangeVehicleClick = {
+                                    homeNavController.navigate(HomeRoutes.VEHICLE_PREFERENCES)
+                                },
+                                onClearClick = travelPreferencesViewModel::onClearRoutePreferences,
+                                onDoneClick = { homeNavController.popBackStack() }
+                            )
+                        }
+
+                        // Screen 22 – Settings
+                        composable(HomeRoutes.SETTINGS) {
+                            SettingsScreen(
+                                uiState = profileUiState,
+                                onBackClick = { homeNavController.popBackStack() },
+                                onAppearanceModeSelected = profileViewModel::setAppearanceMode,
+                                onToggleOsmTiles = profileViewModel::setShowOsmTiles,
+                                onToggleZoomControls = profileViewModel::setShowMapZoomControls,
+                                onOpenVehiclePreferences = {
+                                    homeNavController.navigate(HomeRoutes.VEHICLE_PREFERENCES)
+                                },
+                                onOpenTravelPreferences = {
+                                    homeNavController.navigate(HomeRoutes.TRAVEL_PREFERENCES)
+                                },
+                                onOpenOfflineData = {
+                                    homeNavController.navigate(HomeRoutes.OFFLINE_DATA)
+                                },
+                                onOpenHelpAbout = {
+                                    homeNavController.navigate(HomeRoutes.HELP_ABOUT)
+                                },
+                                onRefreshPermissions = profileViewModel::refreshStorageAndPermissions
+                            )
+                        }
+
+                        // Screen 23 – Offline & Data Management
+                        composable(HomeRoutes.OFFLINE_DATA) {
+                            OfflineDataScreen(
+                                uiState = profileUiState,
+                                onBackClick = { homeNavController.popBackStack() },
+                                onClearSavedPlaces = profileViewModel::clearSavedDestinations,
+                                onClearRecentSearches = profileViewModel::clearRecentSearches,
+                                onClearHazardReports = profileViewModel::clearHazardReports,
+                                onClearTileCache = profileViewModel::clearOsmTileCache,
+                                onRefreshStats = profileViewModel::refreshStorageAndPermissions
+                            )
+                        }
+
+                        // Screen 24 – Help & About
+                        composable(HomeRoutes.HELP_ABOUT) {
+                            HelpAboutScreen(
+                                onBackClick = { homeNavController.popBackStack() }
+                            )
+                        }
+                    }
+                }
+
+                BottomNavTab.EXPLORE -> {
+                    LaunchedEffect(pendingExploreRoute) {
+                        val route = pendingExploreRoute
+                        if (route != null) {
+                            pendingExploreRoute = null
+                            exploreNavController.navigate(route) {
+                                launchSingleTop = true
+                            }
+                        }
+                    }
+
+                    NavHost(
+                        navController = exploreNavController,
+                        startDestination = ExploreRoutes.EXPLORE_HOME,
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        // Screen 12 – Explore Home (Preserved)
+                        composable(ExploreRoutes.EXPLORE_HOME) {
+                            ExploreHomeScreen(
+                                uiState = exploreUiState,
+                                onSearchQueryChange = exploreViewModel::onSearchQueryChange,
+                                onClearSearch = exploreViewModel::onClearSearch,
+                                onFeaturedDestinationClick = { destination ->
+                                    exploreNavController.navigate(
+                                        ExploreRoutes.destinationDetails(destination.destinationId)
+                                    )
+                                },
+                                onCategoryClick = { category ->
+                                    if (category == ExploreCategoryType.NEARBY_PLACES) {
+                                        exploreNavController.navigate(ExploreRoutes.NEARBY_PLACES)
+                                    } else {
+                                        exploreNavController.navigate(
+                                            ExploreRoutes.categoryResults(category.id)
+                                        )
+                                    }
+                                },
+                                onRegionClick = { region ->
+                                    exploreViewModel.onRegionQuickFilter(region)
+                                },
+                                onProfileClick = {
+                                    // Fixed Defect #1: Opens actual Profile screen (Screen 17)
+                                    pendingHomeRoute = HomeRoutes.PROFILE
+                                    activeTab = BottomNavTab.HOME
+                                }
+                            )
+                        }
+
+                        // Screen 13 – Category Results (Preserved)
+                        composable(
+                            route = ExploreRoutes.CATEGORY_RESULTS,
+                            arguments = listOf(
+                                navArgument("categoryId") { type = NavType.StringType }
+                            )
+                        ) { backStackEntry ->
+                            val categoryId = backStackEntry.arguments?.getString("categoryId").orEmpty()
+                            val categoryViewModel: CategoryResultsViewModel = viewModel(
+                                key = "category_$categoryId",
+                                factory = CategoryResultsViewModel.provideFactory(
+                                    categoryId = categoryId,
+                                    context = context
+                                )
+                            )
+                            val categoryUiState by categoryViewModel.uiState.collectAsStateWithLifecycle()
+
+                            CategoryResultsScreen(
+                                uiState = categoryUiState,
+                                onBackClick = { exploreNavController.popBackStack() },
+                                onToggleSearch = categoryViewModel::onToggleSearch,
+                                onSearchQueryChange = categoryViewModel::onSearchQueryChange,
+                                onToggleFamilyFriendlyQuick = categoryViewModel::onToggleFamilyFriendlyQuick,
+                                onApplyFilters = categoryViewModel::onApplyFilters,
+                                onClearAllFilters = categoryViewModel::onClearAllFilters,
+                                onToggleSaved = categoryViewModel::onToggleSaved,
+                                onDestinationClick = { destination ->
+                                    exploreNavController.navigate(
+                                        ExploreRoutes.destinationDetails(destination.destinationId)
+                                    )
+                                },
+                                onLocationPermissionResult = categoryViewModel::refreshLocationAndLoad
+                            )
+                        }
+
+                        // Screen 14 – Destination Details (Preserved)
+                        composable(
+                            route = ExploreRoutes.DESTINATION_DETAILS,
+                            arguments = listOf(
+                                navArgument("destinationId") { type = NavType.StringType }
+                            )
+                        ) { backStackEntry ->
+                            val destinationId = backStackEntry.arguments?.getString("destinationId").orEmpty()
+                            val detailsViewModel: DestinationDetailsViewModel = viewModel(
+                                key = "details_$destinationId",
+                                factory = DestinationDetailsViewModel.provideFactory(
+                                    destinationId = destinationId,
+                                    context = context
+                                )
+                            )
+                            val detailsUiState by detailsViewModel.uiState.collectAsStateWithLifecycle()
+
+                            DestinationDetailsScreen(
+                                uiState = detailsUiState,
+                                onBackClick = { exploreNavController.popBackStack() },
+                                onToggleSaved = detailsViewModel::onToggleSaved,
+                                onPlanRouteClick = { destination ->
+                                    routePlannerViewModel.planRouteToDestination(destination)
+                                    pendingHomeRoute = HomeRoutes.LOCATION_SEARCH
+                                    activeTab = BottomNavTab.HOME
+                                }
+                            )
+                        }
+
+                        // Screen 15 – Nearby Places (Preserved)
+                        composable(ExploreRoutes.NEARBY_PLACES) {
+                            val nearbyViewModel: NearbyPlacesViewModel = viewModel(
+                                factory = NearbyPlacesViewModel.provideFactory(context)
+                            )
+                            val nearbyUiState by nearbyViewModel.uiState.collectAsStateWithLifecycle()
+
+                            NearbyPlacesScreen(
+                                uiState = nearbyUiState,
+                                onBackClick = { exploreNavController.popBackStack() },
+                                onLocationPermissionResult = nearbyViewModel::refreshDeviceLocation,
+                                onSelectManualCity = nearbyViewModel::onSelectManualCity,
+                                onUseDeviceLocation = nearbyViewModel::onUseDeviceLocation,
+                                onSelectCategory = nearbyViewModel::onSelectCategory,
+                                onPlanRouteClick = { place ->
+                                    routePlannerViewModel.planRouteToNearbyPlace(place)
+                                    pendingHomeRoute = HomeRoutes.LOCATION_SEARCH
+                                    activeTab = BottomNavTab.HOME
+                                },
+                                onOpenDestinationDetails = { destinationId ->
+                                    exploreNavController.navigate(
+                                        ExploreRoutes.destinationDetails(destinationId)
+                                    )
+                                }
+                            )
+                        }
+                    }
+                }
+
+                // Screen 16 – Report Road Hazard + Report History
+                BottomNavTab.REPORT -> {
+                    ReportHazardScreen(
+                        uiState = reportUiState,
+                        settings = profileUiState.settings,
+                        viewModel = reportHazardViewModel,
+                        onReturnHome = {
+                            pendingHomeRoute = HomeRoutes.HOME_MAP
+                            activeTab = BottomNavTab.HOME
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ContextRouteBottomBar(
+    activeTab: BottomNavTab,
+    onTabSelected: (BottomNavTab) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        HorizontalDivider(
+            thickness = 1.dp,
+            color = MaterialTheme.colorScheme.outline
+        )
+        NavigationBar(
+            containerColor = MaterialTheme.colorScheme.surface,
+            tonalElevation = 0.dp,
+            windowInsets = WindowInsets.navigationBars
+        ) {
+            BottomNavTab.entries.forEach { tab ->
+                val isSelected = tab == activeTab
+                val label = stringResource(tab.labelRes)
+                NavigationBarItem(
+                    selected = isSelected,
+                    onClick = { onTabSelected(tab) },
+                    modifier = Modifier.testTag(tab.testTag),
+                    icon = {
+                        Icon(
+                            imageVector = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
+                            contentDescription = label
+                        )
+                    },
+                    label = {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                )
+            }
+        }
+    }
+}

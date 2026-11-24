@@ -1,0 +1,181 @@
+package com.example.data.local
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.example.data.model.HazardCategory
+import com.example.data.model.HazardLocalStatus
+import com.example.data.model.HazardReport
+import com.squareup.moshi.Moshi
+import com.squareup.moshi.Types
+import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileOutputStream
+import java.util.Locale
+import java.util.UUID
+import kotlin.math.max
+
+private val Context.hazardReportsDataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "contextroute_hazard_reports"
+)
+
+internal object HazardReportJsonCodec {
+    private val moshi: Moshi = Moshi.Builder()
+        .addLast(KotlinJsonAdapterFactory())
+        .build()
+    private val listType = Types.newParameterizedType(List::class.java, HazardReport::class.java)
+    private val adapter = moshi.adapter<List<HazardReport>>(listType)
+
+    fun encode(reports: List<HazardReport>): String = adapter.toJson(reports)
+
+    fun decode(raw: String?): List<HazardReport> {
+        if (raw.isNullOrBlank()) return emptyList()
+        return runCatching { adapter.fromJson(raw).orEmpty() }.getOrDefault(emptyList())
+    }
+}
+
+sealed interface PhotoSaveResult {
+    data class Success(val localPath: String) : PhotoSaveResult
+    data class Error(val message: String) : PhotoSaveResult
+}
+
+object PhotoStorageHelper {
+    private const val MAX_DIMENSION_PX = 1600
+
+    fun getPhotoDir(context: Context): File {
+        return File(context.filesDir, "hazard_photos").apply {
+            if (!exists()) mkdirs()
+        }
+    }
+
+    suspend fun copyAndOptimizePickedPhoto(
+        context: Context,
+        uri: Uri
+    ): PhotoSaveResult = withContext(Dispatchers.IO) {
+        runCatching {
+            val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream, null, boundsOpts)
+            } ?: return@withContext PhotoSaveResult.Error("Could not read selected image.")
+
+            if (boundsOpts.outWidth <= 0 || boundsOpts.outHeight <= 0) {
+                return@withContext PhotoSaveResult.Error("Unsupported or corrupted image file.")
+            }
+
+            val maxDim = max(boundsOpts.outWidth, boundsOpts.outHeight)
+            var sampleSize = 1
+            while (maxDim / sampleSize > MAX_DIMENSION_PX) {
+                sampleSize *= 2
+            }
+
+            val decodeOpts = BitmapFactory.Options().apply {
+                inSampleSize = sampleSize
+            }
+            val bitmap = context.contentResolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream, null, decodeOpts)
+            } ?: return@withContext PhotoSaveResult.Error("Unable to decode the selected photo.")
+
+            val targetFile = File(
+                getPhotoDir(context),
+                "hazard_${System.currentTimeMillis()}_${UUID.randomUUID().toString().take(6)}.jpg"
+            )
+            FileOutputStream(targetFile).use { out ->
+                bitmap.compress(Bitmap.CompressFormat.JPEG, 85, out)
+            }
+            bitmap.recycle()
+            PhotoSaveResult.Success(targetFile.absolutePath)
+        }.getOrElse { err ->
+            PhotoSaveResult.Error(err.message ?: "Failed to attach photo.")
+        }
+    }
+
+    fun deletePhotoFile(path: String?) {
+        if (path.isNullOrBlank()) return
+        runCatching { File(path).delete() }
+    }
+
+    fun calculatePhotoStorageBytes(context: Context): Long {
+        val dir = File(context.filesDir, "hazard_photos")
+        if (!dir.exists()) return 0L
+        return dir.listFiles()?.sumOf { if (it.isFile) it.length() else 0L } ?: 0L
+    }
+
+    fun clearAllPhotos(context: Context) {
+        val dir = File(context.filesDir, "hazard_photos")
+        if (!dir.exists()) return
+        dir.listFiles()?.forEach { runCatching { it.delete() } }
+    }
+}
+
+class HazardReportStore(private val context: Context) {
+
+    private val reportsKey = stringPreferencesKey("hazard_reports_json")
+
+    val reportsFlow: Flow<List<HazardReport>> = context.hazardReportsDataStore.data.map { prefs ->
+        HazardReportJsonCodec.decode(prefs[reportsKey])
+            .sortedByDescending { it.createdAtMillis }
+    }
+
+    suspend fun saveReport(
+        category: HazardCategory,
+        description: String,
+        latitude: Double?,
+        longitude: Double?,
+        locationName: String,
+        photoPath: String?
+    ): Result<HazardReport> {
+        return runCatching {
+            val suffix = UUID.randomUUID().toString()
+                .replace("-", "")
+                .take(6)
+                .uppercase(Locale.ENGLISH)
+            val report = HazardReport(
+                reportId = "LOC-RPT-$suffix",
+                hazardType = category,
+                description = description.trim(),
+                latitude = latitude,
+                longitude = longitude,
+                locationName = locationName.trim().ifEmpty { "Location not specified" },
+                photoPath = photoPath,
+                createdAtMillis = System.currentTimeMillis(),
+                localStatus = HazardLocalStatus.SAVED_LOCALLY,
+                syncStatusLabel = "Saved locally on this device (no backend sync configured)"
+            )
+
+            context.hazardReportsDataStore.edit { prefs ->
+                val current = HazardReportJsonCodec.decode(prefs[reportsKey])
+                val updated = listOf(report) + current
+                prefs[reportsKey] = HazardReportJsonCodec.encode(updated)
+            }
+            report
+        }
+    }
+
+    suspend fun deleteReport(reportId: String) {
+        var removedPhotoPath: String? = null
+        context.hazardReportsDataStore.edit { prefs ->
+            val current = HazardReportJsonCodec.decode(prefs[reportsKey])
+            removedPhotoPath = current.firstOrNull { it.reportId == reportId }?.photoPath
+            val updated = current.filterNot { it.reportId == reportId }
+            prefs[reportsKey] = HazardReportJsonCodec.encode(updated)
+        }
+        PhotoStorageHelper.deletePhotoFile(removedPhotoPath)
+    }
+
+    suspend fun clearAll() {
+        context.hazardReportsDataStore.edit { prefs ->
+            prefs.remove(reportsKey)
+        }
+        PhotoStorageHelper.clearAllPhotos(context)
+    }
+}

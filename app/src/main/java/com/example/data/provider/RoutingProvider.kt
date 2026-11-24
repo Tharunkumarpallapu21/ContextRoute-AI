@@ -1,0 +1,405 @@
+package com.example.data.provider
+
+import com.example.data.local.IndiaFormatters
+import com.example.data.model.DataSourceProvenance
+import com.example.data.model.GeoPoint
+import com.example.data.model.HazardReport
+import com.example.data.model.RouteAlternative
+import com.example.data.model.RoutePreferenceOption
+import com.example.data.model.RouteStep
+import com.example.data.model.RoutingResult
+import com.example.data.model.TravelPreferencesState
+import com.example.data.model.VehicleType
+import com.squareup.moshi.Moshi
+import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.util.Locale
+import java.util.concurrent.TimeUnit
+import kotlin.math.roundToInt
+
+interface RoutingProvider {
+    suspend fun findRoutes(
+        start: GeoPoint,
+        destination: GeoPoint,
+        preferences: TravelPreferencesState,
+        localHazards: List<HazardReport>
+    ): RoutingResult
+}
+
+internal data class OsrmGeometryDto(
+    val coordinates: List<List<Double>>? = null
+)
+
+internal data class OsrmManeuverDto(
+    val type: String? = null,
+    val modifier: String? = null,
+    val location: List<Double>? = null
+)
+
+internal data class OsrmStepDto(
+    val name: String? = null,
+    val ref: String? = null,
+    val distance: Double? = null,
+    val duration: Double? = null,
+    val maneuver: OsrmManeuverDto? = null
+)
+
+internal data class OsrmLegDto(
+    val steps: List<OsrmStepDto>? = null
+)
+
+internal data class OsrmRouteDto(
+    val distance: Double? = null,
+    val duration: Double? = null,
+    val geometry: OsrmGeometryDto? = null,
+    val legs: List<OsrmLegDto>? = null
+)
+
+internal data class OsrmResponseDto(
+    val code: String? = null,
+    val message: String? = null,
+    val routes: List<OsrmRouteDto>? = null
+)
+
+class OsrmRoutingProvider(
+    private val client: OkHttpClient = defaultOkHttpClient()
+) : RoutingProvider {
+
+    override suspend fun findRoutes(
+        start: GeoPoint,
+        destination: GeoPoint,
+        preferences: TravelPreferencesState,
+        localHazards: List<HazardReport>
+    ): RoutingResult = withContext(Dispatchers.IO) {
+        val osrmProfile = when (preferences.selectedVehicle) {
+            VehicleType.WALKING -> "foot"
+            else -> "driving"
+        }
+
+        val url = String.format(
+            Locale.ENGLISH,
+            "https://router.project-osrm.org/route/v1/%s/%.6f,%.6f;%.6f,%.6f?alternatives=true&overview=full&geometries=geojson&steps=true",
+            osrmProfile,
+            start.longitude,
+            start.latitude,
+            destination.longitude,
+            destination.latitude
+        )
+
+        val request = Request.Builder()
+            .url(url)
+            .header("User-Agent", NominatimOsmGeocodingProvider.USER_AGENT)
+            .get()
+            .build()
+
+        runCatching {
+            client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    return@withContext RoutingResult.Unavailable(
+                        title = "Routing service unavailable",
+                        reason = "The OSRM routing provider returned HTTP ${response.code}. No routes were invented."
+                    )
+                }
+                val body = response.body?.string().orEmpty()
+                parseOsrmRouteJson(
+                    rawJson = body,
+                    preferences = preferences,
+                    localHazards = localHazards,
+                    profileUsed = osrmProfile
+                )
+            }
+        }.getOrElse { err ->
+            RoutingResult.Unavailable(
+                title = "Routes unavailable right now",
+                reason = "Could not connect to the OSRM routing provider (${err.javaClass.simpleName}). Connect to the internet to fetch real routes."
+            )
+        }
+    }
+
+    companion object {
+        private val moshi: Moshi = Moshi.Builder()
+            .addLast(KotlinJsonAdapterFactory())
+            .build()
+        private val responseAdapter = moshi.adapter(OsrmResponseDto::class.java)
+
+        fun defaultOkHttpClient(): OkHttpClient = OkHttpClient.Builder()
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(15, TimeUnit.SECONDS)
+            .build()
+
+        fun parseOsrmRouteJson(
+            rawJson: String,
+            preferences: TravelPreferencesState,
+            localHazards: List<HazardReport>,
+            profileUsed: String
+        ): RoutingResult {
+            if (rawJson.isBlank()) {
+                return RoutingResult.Unavailable(
+                    title = "Empty routing response",
+                    reason = "The routing provider returned an empty payload."
+                )
+            }
+
+            val root = runCatching { responseAdapter.fromJson(rawJson) }.getOrNull()
+                ?: return RoutingResult.Unavailable(
+                    title = "Invalid routing response",
+                    reason = "Could not parse the routing provider response."
+                )
+
+            val code = root.code.orEmpty()
+            if (!code.equals("Ok", ignoreCase = true)) {
+                val msg = root.message.orEmpty().ifBlank {
+                    "No drivable or walkable path returned by the provider between these points."
+                }
+                return RoutingResult.Unavailable(
+                    title = "No routes available",
+                    reason = msg
+                )
+            }
+
+            val routesList = root.routes.orEmpty()
+            if (routesList.isEmpty()) {
+                return RoutingResult.Unavailable(
+                    title = "No routes found",
+                    reason = "The routing provider returned zero routes for this start and destination."
+                )
+            }
+
+            val parsedRoutes = mutableListOf<RouteAlternative>()
+            val maxAlternatives = minOf(routesList.size, 3)
+
+            for (i in 0 until maxAlternatives) {
+                val routeObj = routesList[i]
+                val distanceKm = (routeObj.distance ?: 0.0) / 1000.0
+                val durationMinutes = ((routeObj.duration ?: 0.0) / 60.0)
+                    .roundToInt()
+                    .coerceAtLeast(1)
+
+                val geometry = routeObj.geometry?.coordinates.orEmpty().mapNotNull { pair ->
+                    if (pair.size >= 2) GeoPoint(latitude = pair[1], longitude = pair[0]) else null
+                }
+
+                val steps = mutableListOf<RouteStep>()
+                val roadNames = linkedSetOf<String>()
+                val highwayRefs = linkedSetOf<String>()
+
+                routeObj.legs.orEmpty().forEach { leg ->
+                    leg.steps.orEmpty().forEach { stepObj ->
+                        val name = stepObj.name.orEmpty().trim()
+                        val ref = stepObj.ref.orEmpty().trim()
+                        if (name.isNotBlank()) roadNames.add(name)
+                        if (ref.isNotBlank() && isHighwayCode(ref)) highwayRefs.add(ref)
+
+                        val maneuver = stepObj.maneuver
+                        val type = maneuver?.type.orEmpty()
+                        val modifier = maneuver?.modifier.orEmpty()
+                        val locArr = maneuver?.location
+                        val maneuverLoc = if (locArr != null && locArr.size >= 2) {
+                            GeoPoint(locArr[1], locArr[0])
+                        } else null
+
+                        val displayRoad = listOf(name, ref)
+                            .filter { it.isNotBlank() }
+                            .joinToString(" (")
+                            .let { if (ref.isNotBlank() && name.isNotBlank()) "$it)" else it }
+                            .ifBlank { "Unnamed stretch" }
+
+                        val instruction = formatStepInstruction(type, modifier, displayRoad)
+                        steps.add(
+                            RouteStep(
+                                instruction = instruction,
+                                roadName = displayRoad,
+                                distanceMeters = stepObj.distance ?: 0.0,
+                                durationSeconds = stepObj.duration ?: 0.0,
+                                maneuverLocation = maneuverLoc
+                            )
+                        )
+                    }
+                }
+
+                val nearbyHazards = localHazards.filter { report ->
+                    val lat = report.latitude
+                    val lon = report.longitude
+                    lat != null && lon != null && IndiaFormatters.isPointNearPolyline(
+                        latitude = lat,
+                        longitude = lon,
+                        polyline = geometry,
+                        thresholdKm = 2.0
+                    )
+                }
+
+                val characteristics = buildList {
+                    add(if (i == 0) "Primary provider route" else "Alternative ${i + 1}")
+                    if (highwayRefs.isNotEmpty()) {
+                        add("Uses ${highwayRefs.take(2).joinToString(", ")}")
+                    } else if (roadNames.isNotEmpty()) {
+                        add("Via ${roadNames.take(2).joinToString(", ")}")
+                    }
+                    if (nearbyHazards.isNotEmpty()) {
+                        add("${nearbyHazards.size} community hazard(s) nearby")
+                    }
+                }
+
+                val suitabilityReasons = buildSuitabilityReasons(
+                    index = i,
+                    distanceKm = distanceKm,
+                    durationMinutes = durationMinutes,
+                    highwayRefs = highwayRefs.toList(),
+                    roadNames = roadNames.toList(),
+                    nearbyHazards = nearbyHazards,
+                    preferences = preferences
+                )
+
+                val caveats = buildPreferenceCaveats(
+                    highwayRefs = highwayRefs.toList(),
+                    preferences = preferences
+                )
+
+                val tollNote = if (highwayRefs.any { it.startsWith("NH", true) || it.startsWith("NE", true) }) {
+                    "Includes national highway/expressway segments (${highwayRefs.take(2).joinToString(", ")}); toll amounts are not provided by OSRM."
+                } else {
+                    "Toll data is not provided by the public OSRM routing server."
+                }
+
+                parsedRoutes.add(
+                    RouteAlternative(
+                        routeId = "osrm_route_${i + 1}",
+                        routeLabel = "Route ${i + 1}",
+                        geometry = geometry,
+                        distanceKm = distanceKm,
+                        durationMinutes = durationMinutes,
+                        characteristics = characteristics,
+                        highwayNames = highwayRefs.toList(),
+                        tollNote = tollNote,
+                        roadConditionNote = if (nearbyHazards.isEmpty()) {
+                            "Live road-surface quality data is unavailable from OSRM; 0 local community hazards reported near this route."
+                        } else {
+                            "${nearbyHazards.size} community-reported local hazard(s) within 2 km of this route."
+                        },
+                        suitabilityReasons = suitabilityReasons,
+                        preferenceCaveats = caveats,
+                        nearbyHazards = nearbyHazards,
+                        steps = steps,
+                        provenance = DataSourceProvenance.ACTUAL_PROVIDER
+                    )
+                )
+            }
+
+            if (parsedRoutes.isEmpty()) {
+                return RoutingResult.Unavailable(
+                    title = "No valid routes parsed",
+                    reason = "The routing provider returned incomplete route geometry."
+                )
+            }
+
+            return RoutingResult.Success(
+                routes = parsedRoutes,
+                providerName = "OpenStreetMap / OSRM",
+                profileUsed = profileUsed
+            )
+        }
+
+        private fun isHighwayCode(ref: String): Boolean {
+            val upper = ref.uppercase(Locale.ENGLISH)
+            return upper.contains("NH") || upper.contains("SH") || upper.contains("NE") || upper.contains("AH")
+        }
+
+        private fun formatStepInstruction(type: String, modifier: String, road: String): String {
+            val cleanModifier = modifier.replace("_", " ").trim()
+            return when (type) {
+                "depart" -> "Start along $road"
+                "arrive" -> "Arrive at destination"
+                "turn" -> if (cleanModifier.isNotBlank()) "Turn $cleanModifier onto $road" else "Turn onto $road"
+                "merge" -> "Merge onto $road"
+                "roundabout", "rotary" -> "Enter roundabout toward $road"
+                "fork" -> if (cleanModifier.isNotBlank()) "Keep $cleanModifier at fork onto $road" else "Take fork onto $road"
+                "continue", "new name" -> "Continue on $road"
+                else -> "Proceed along $road"
+            }
+        }
+
+        private fun buildSuitabilityReasons(
+            index: Int,
+            distanceKm: Double,
+            durationMinutes: Int,
+            highwayRefs: List<String>,
+            roadNames: List<String>,
+            nearbyHazards: List<HazardReport>,
+            preferences: TravelPreferencesState
+        ): List<String> {
+            val reasons = mutableListOf<String>()
+            if (index == 0) {
+                reasons.add("Shortest estimated provider travel time (${IndiaFormatters.formatEtaMinutes(durationMinutes)})")
+            } else {
+                reasons.add("Alternative corridor covering ${IndiaFormatters.formatEtaMinutes(durationMinutes)} over ${String.format(Locale.ENGLISH, "%.1f", distanceKm)} km")
+            }
+
+            if (highwayRefs.isEmpty() && preferences.routePreferences.contains(RoutePreferenceOption.AVOID_HIGHWAYS)) {
+                reasons.add("Fewer major highway codes listed in provider steps")
+            } else if (highwayRefs.isNotEmpty()) {
+                reasons.add("Highway corridor via ${highwayRefs.take(2).joinToString(", ")}")
+            } else if (roadNames.isNotEmpty()) {
+                reasons.add("Uses ${roadNames.take(2).joinToString(" & ")}")
+            }
+
+            if (nearbyHazards.isEmpty()) {
+                reasons.add("No locally saved community road hazards detected along this path")
+            } else {
+                reasons.add("${nearbyHazards.size} locally reported hazard(s) nearby — review Route Details")
+            }
+
+            preferences.selectedVehicle?.let { vehicle ->
+                if (vehicle == VehicleType.WALKING) {
+                    reasons.add("Requested using walking profile")
+                } else {
+                    reasons.add("Context set for ${vehicle.label} travel")
+                }
+            }
+
+            preferences.selectedPurpose?.let { purpose ->
+                reasons.add("Tailored for ${purpose.label} context")
+            }
+
+            if (preferences.travellingWith.isNotEmpty()) {
+                reasons.add("Travelling with: ${preferences.travellingWith.joinToString { it.label }}")
+            }
+
+            if (preferences.assistanceRequirements.isNotEmpty()) {
+                reasons.add("Considers ${preferences.assistanceRequirements.joinToString { it.label }} notes")
+            }
+
+            return reasons
+        }
+
+        private fun buildPreferenceCaveats(
+            highwayRefs: List<String>,
+            preferences: TravelPreferencesState
+        ): List<String> {
+            val caveats = mutableListOf<String>()
+            if (preferences.routePreferences.contains(RoutePreferenceOption.AVOID_TOLLS)) {
+                caveats.add("Public OSRM routing does not guarantee toll-free road exclusion.")
+            }
+            if (preferences.routePreferences.contains(RoutePreferenceOption.AVOID_HIGHWAYS) && highwayRefs.isNotEmpty()) {
+                caveats.add("Contains highway segment(s): ${highwayRefs.take(2).joinToString(", ")}.")
+            }
+            if (preferences.routePreferences.contains(RoutePreferenceOption.BETTER_ROAD_QUALITY)) {
+                caveats.add("Live surface quality ratings are unavailable from OSRM; check local community reports.")
+            }
+            if (preferences.routePreferences.contains(RoutePreferenceOption.ACCESSIBILITY_SUPPORT) ||
+                preferences.assistanceRequirements.isNotEmpty()
+            ) {
+                caveats.add("Step-free sidewalk and curb-ramp audits are not provided by OSRM.")
+            }
+            if (preferences.selectedVehicle == VehicleType.TWO_WHEELER ||
+                preferences.selectedVehicle == VehicleType.AUTO ||
+                preferences.selectedVehicle == VehicleType.BUS
+            ) {
+                caveats.add("Public OSRM uses a standard driving profile; verify vehicle-specific restrictions locally.")
+            }
+            return caveats
+        }
+    }
+}

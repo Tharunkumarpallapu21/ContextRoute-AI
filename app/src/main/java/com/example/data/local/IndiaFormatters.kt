@@ -1,0 +1,103 @@
+package com.example.data.local
+
+import com.example.data.model.GeoPoint
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlin.math.max
+import kotlin.math.min
+
+object IndiaFormatters {
+
+    fun formatIndiaDateTime(millis: Long): String {
+        val formatter = SimpleDateFormat("dd/MM/yyyy hh:mm a", Locale.ENGLISH)
+        return formatter.format(Date(millis))
+    }
+
+    fun formatRelativeAge(
+        createdMillis: Long,
+        nowMillis: Long = System.currentTimeMillis()
+    ): String {
+        val diffMs = max(0L, nowMillis - createdMillis)
+        val minutes = diffMs / 60_000L
+        val hours = diffMs / 3_600_000L
+        return when {
+            minutes < 1L -> "Just now"
+            minutes < 60L -> "$minutes min ago"
+            hours < 24L -> "$hours hr ago"
+            else -> formatIndiaDateTime(createdMillis)
+        }
+    }
+
+    fun formatEtaMinutes(minutes: Int): String {
+        if (minutes < 1) return "< 1 min"
+        val hrs = minutes / 60
+        val rem = minutes % 60
+        return when {
+            hrs == 0 -> "$minutes min"
+            rem == 0 -> "$hrs hr"
+            else -> "$hrs hr $rem min"
+        }
+    }
+
+    fun formatBytes(bytes: Long): String {
+        if (bytes <= 0L) return "0 B"
+        val kb = bytes / 1024.0
+        val mb = kb / 1024.0
+        return when {
+            bytes < 1024L -> "$bytes B"
+            kb < 1024.0 -> String.format(Locale.ENGLISH, "%.1f KB", kb)
+            else -> String.format(Locale.ENGLISH, "%.2f MB", mb)
+        }
+    }
+
+    fun isPointNearPolyline(
+        latitude: Double,
+        longitude: Double,
+        polyline: List<GeoPoint>,
+        thresholdKm: Double = 2.0
+    ): Boolean {
+        if (polyline.isEmpty()) return false
+        if (polyline.size == 1) {
+            return LocationHelper.distanceInKm(
+                latitude,
+                longitude,
+                polyline.first().latitude,
+                polyline.first().longitude
+            ) <= thresholdKm
+        }
+
+        for (i in 0 until polyline.size - 1) {
+            val a = polyline[i]
+            val b = polyline[i + 1]
+            val minLat = min(a.latitude, b.latitude) - 0.1
+            val maxLat = max(a.latitude, b.latitude) + 0.1
+            val minLon = min(a.longitude, b.longitude) - 0.1
+            val maxLon = max(a.longitude, b.longitude) + 0.1
+            if (latitude !in minLat..maxLat || longitude !in minLon..maxLon) continue
+
+            val dist = pointToSegmentDistanceKm(latitude, longitude, a, b)
+            if (dist <= thresholdKm) return true
+        }
+        return false
+    }
+
+    private fun pointToSegmentDistanceKm(
+        pLat: Double,
+        pLon: Double,
+        a: GeoPoint,
+        b: GeoPoint
+    ): Double {
+        val dABLat = b.latitude - a.latitude
+        val dABLon = b.longitude - a.longitude
+        val lenSq = dABLat * dABLat + dABLon * dABLon
+        if (lenSq == 0.0) {
+            return LocationHelper.distanceInKm(pLat, pLon, a.latitude, a.longitude)
+        }
+        val t = (((pLat - a.latitude) * dABLat + (pLon - a.longitude) * dABLon) / lenSq)
+            .coerceIn(0.0, 1.0)
+        val projLat = a.latitude + t * dABLat
+        val projLon = a.longitude + t * dABLon
+        return LocationHelper.distanceInKm(pLat, pLon, projLat, projLon)
+    }
+}

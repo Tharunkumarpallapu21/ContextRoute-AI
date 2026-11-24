@@ -1,0 +1,83 @@
+<resources>
+    <string name="app_name">ContextRoute AI</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_explore">Explore</string>
+    <string name="nav_report">Report</string>
+    <string name="explore_title">Explore</string>
+    <string name="explore_subtitle">Discover amazing places across India.</string>
+    <string name="search_placeholder">Search destinations or places</string>
+    <string name="featured_destinations_title">Featured Destinations</string>
+    <string name="discover_by_category_title">Discover by Category</string>
+    <string name="more_to_discover_title">More to Discover</string>
+    <string name="search_empty_title">No matching places found</string>
+    <string name="search_empty_subtitle">Try searching an Indian city, temple, hill station, beach, waterfall, or fort.</string>
+    <string name="clear_search">Clear search</string>
+    <string name="profile_content_desc">Open Profile</string>
+
+    <!-- Phase 2: Category Results -->
+    <string name="back_content_desc">Navigate back</string>
+    <string name="search_in_category_desc">Search in category</string>
+    <string name="filter_sort_action">Filters</string>
+    <string name="clear_filters">Clear filters</string>
+    <string name="view_details">View Details</string>
+    <string name="save_place_desc">Save place</string>
+    <string name="saved_place_desc">Remove from saved places</string>
+    <string name="local_demo_badge">Local demo listing</string>
+    <string name="location_off_title">Location permission is off</string>
+    <string name="location_off_subtitle">Enable location to see distances in km and sort by nearby places.</string>
+    <string name="enable_location">Enable Location</string>
+    <string name="category_empty_title">No places match these filters</string>
+    <string name="category_empty_subtitle">Try clearing active filters or searching another Indian city or state.</string>
+    <string name="sort_label">Sort by</string>
+    <string name="apply_filters">Apply</string>
+    <string name="reset_filters">Reset</string>
+
+    <!-- Phase 3: Destination Details & Route Integration -->
+    <string name="share_destination_desc">Share destination</string>
+    <string name="plan_route">Plan Route</string>
+    <string name="save_place">Save Place</string>
+    <string name="saved_place">Saved</string>
+    <string name="highlights_title">Highlights &amp; Main Attractions</string>
+    <string name="travel_info_title">Travel Information</string>
+    <string name="route_planner_title">Plan Your Route</string>
+    <string name="starting_location_label">Your location</string>
+    <string name="destination_location_label">Choose destination</string>
+    <string name="swap_locations_desc">Swap starting location and destination</string>
+
+    <!-- Phase 4: Nearby Places -->
+    <string name="nearby_places_title">Nearby Places</string>
+    <string name="nearby_demo_notice">Local demo results • Operating hours are not verified</string>
+    <string name="choose_city_fallback">Select city manually</string>
+    <string name="change_city">Change city</string>
+    <string name="use_device_location">Use device location</string>
+    <string name="nearby_empty_title">No nearby demo facilities in this category</string>
+    <string name="nearby_empty_subtitle">Try another category or select a different Indian city.</string>
+
+    <!-- Home Map, Search & Routing -->
+    <string name="home_search_placeholder">Where do you want to go?</string>
+    <string name="search_starting_placeholder">Search your starting location</string>
+    <string name="search_destination_placeholder">Search destination</string>
+    <string name="find_routes">Find Routes</string>
+    <string name="choose_from_map">Choose from map</string>
+    <string name="confirm_location">Confirm Location</string>
+    <string name="confirm_destination">Confirm Destination</string>
+    <string name="osm_attribution">© OpenStreetMap contributors</string>
+    <string name="recenter_map_desc">Recenter map</string>
+    <string name="zoom_in_desc">Zoom in</string>
+    <string name="zoom_out_desc">Zoom out</string>
+
+    <!-- Emergency & Reporting -->
+    <string name="emergency_title">Emergency Assistance</string>
+    <string name="emergency_number_112">112</string>
+    <string name="call_emergency">Call 112</string>
+    <string name="report_title">Report Road Hazard</string>
+    <string name="report_details_placeholder">Add details about the road condition...</string>
+
+    <!-- Profile, Saved, Recent, Settings, Offline, Help -->
+    <string name="profile_title">Profile</string>
+    <string name="saved_places_title">Saved Places</string>
+    <string name="recent_searches_title">Recent Searches</string>
+    <string name="settings_title">Settings</string>
+    <string name="offline_data_title">Offline &amp; Data Management</string>
+    <string name="help_about_title">Help &amp; About</string>
+</resources>
