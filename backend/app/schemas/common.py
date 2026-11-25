@@ -13,7 +13,23 @@ class SourceMetadata(BaseModel):
     is_cached: bool = False
     attribution: str | None = None
 
+
+class PaginationMetadata(BaseModel):
+    page: int
+    page_size: int
+    total: int
+    has_more: bool
+
+
 class ApiResponse(BaseModel, Generic[T]):
     model_config = ConfigDict(from_attributes=True)
     data: T
+    pagination: PaginationMetadata | None = None
+    meta: SourceMetadata | None = None
+
+
+class PagedResponse(BaseModel, Generic[T]):
+    model_config = ConfigDict(from_attributes=True)
+    data: list[T]
+    pagination: PaginationMetadata
     meta: SourceMetadata | None = None
