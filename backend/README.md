@@ -2,7 +2,7 @@
 
 Phase 3 foundation: FastAPI, PostgreSQL/PostGIS, Alembic and Docker Compose.
 
-Copy `.env.example` to `.env` in this directory and change the local development password. From repository root run:
+Copy `.env.example` to `.env` in this directory. If changing the development password, update both `POSTGRES_PASSWORD` and the password in `CONTEXTROUTE_DATABASE_URL` so the database and API credentials match. From repository root run:
 
 ```bash
 docker compose -f backend/docker-compose.yml up --build
