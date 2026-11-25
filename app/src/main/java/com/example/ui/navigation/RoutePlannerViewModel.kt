@@ -28,11 +28,15 @@ import com.example.data.model.WizardRoadPreference
 import com.example.data.model.WizardRoutePriority
 import com.example.data.model.WizardTravelContext
 import com.example.data.model.WizardVehicleType
+import com.example.data.provider.BackendGeocodingProvider
+import com.example.data.provider.BackendRoutingProvider
 import com.example.data.provider.GeocodingProvider
 import com.example.data.provider.LocalIndiaDirectorySearch
 import com.example.data.provider.NominatimOsmGeocodingProvider
 import com.example.data.provider.OsrmRoutingProvider
 import com.example.data.provider.RoutingProvider
+import com.example.data.remote.BackendClientProvider
+import com.example.data.remote.OfflineSyncManager
 import com.example.data.repository.LocalExploreRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -132,6 +136,10 @@ class RoutePlannerViewModel(
     private var reverseGeocodeJob: Job? = null
     private var liveTrackingJob: Job? = null
 
+    private var activeGeocodingProvider: GeocodingProvider = geocodingProvider
+    private var activeRoutingProvider: RoutingProvider = routingProvider
+    private var offlineSyncManager: OfflineSyncManager? = null
+
     fun attachContext(context: Context) {
         if (appContext != null) {
             refreshConnectivityState()
@@ -140,13 +148,28 @@ class RoutePlannerViewModel(
         val appCtx = context.applicationContext
         appContext = appCtx
         recentSearchesStore = RecentSearchesStore(appCtx)
-        hazardReportStore = HazardReportStore(appCtx)
+        val hStore = HazardReportStore(appCtx)
+        hazardReportStore = hStore
+
+        val clientProv = BackendClientProvider()
+        clientProv.attachContext(appCtx)
+
+        activeGeocodingProvider = BackendGeocodingProvider(clientProv, geocodingProvider)
+        activeRoutingProvider = BackendRoutingProvider(clientProv, routingProvider)
+
+        val syncMgr = OfflineSyncManager(clientProv, hStore)
+        offlineSyncManager = syncMgr
+
         refreshConnectivityState()
 
         viewModelScope.launch {
             hazardReportStore?.reportsFlow?.collect { reports ->
                 _uiState.update { it.copy(localHazards = reports) }
             }
+        }
+
+        viewModelScope.launch {
+            syncMgr.syncPendingHazards()
         }
 
         // Auto-attempt GPS check if permission is already granted without fabricating location
@@ -261,7 +284,7 @@ class RoutePlannerViewModel(
         if (ctx == null || !LocationHelper.isNetworkAvailable(ctx)) {
             return "Current GPS location (${formatCoordinates(point)})"
         }
-        return when (val rev = geocodingProvider.reverseGeocode(point)) {
+        return when (val rev = activeGeocodingProvider.reverseGeocode(point)) {
             is ReverseGeocodeResult.Success -> rev.displayName
             is ReverseGeocodeResult.Unavailable -> "Current GPS location (${formatCoordinates(point)})"
         }
@@ -379,7 +402,7 @@ class RoutePlannerViewModel(
             }
 
             _uiState.update { it.copy(isSearchingProvider = true, providerSearchMessage = null) }
-            when (val res = geocodingProvider.searchIndia(query)) {
+            when (val res = activeGeocodingProvider.searchIndia(query)) {
                 is com.example.data.model.GeocodingResult.Success -> {
                     _uiState.update {
                         it.copy(
@@ -507,7 +530,7 @@ class RoutePlannerViewModel(
                 return@launch
             }
             _uiState.update { it.copy(isReverseGeocodingPicker = true) }
-            when (val res = geocodingProvider.reverseGeocode(point)) {
+            when (val res = activeGeocodingProvider.reverseGeocode(point)) {
                 is ReverseGeocodeResult.Success -> {
                     _uiState.update {
                         it.copy(
@@ -863,7 +886,7 @@ class RoutePlannerViewModel(
                 return@launch
             }
 
-            val result = routingProvider.findRoutes(
+            val result = activeRoutingProvider.findRoutes(
                 start = startCoords,
                 destination = destCoords,
                 preferences = preferences,

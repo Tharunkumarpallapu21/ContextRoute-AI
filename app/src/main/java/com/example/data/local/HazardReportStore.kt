@@ -161,6 +161,20 @@ class HazardReportStore(private val context: Context) {
         }
     }
 
+    suspend fun updateReportSyncStatus(reportId: String, newLabel: String) {
+        context.hazardReportsDataStore.edit { prefs ->
+            val current = HazardReportJsonCodec.decode(prefs[reportsKey])
+            val updated = current.map { report ->
+                if (report.reportId == reportId) {
+                    report.copy(syncStatusLabel = newLabel)
+                } else {
+                    report
+                }
+            }
+            prefs[reportsKey] = HazardReportJsonCodec.encode(updated)
+        }
+    }
+
     suspend fun deleteReport(reportId: String) {
         var removedPhotoPath: String? = null
         context.hazardReportsDataStore.edit { prefs ->

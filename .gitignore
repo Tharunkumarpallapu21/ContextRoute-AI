@@ -16,3 +16,10 @@
 local.properties
 .env
 debug.keystore
+
+# Backend Python & Environment
+backend/.venv/
+backend/.env
+backend/**/__pycache__/
+backend/*.egg-info/
+backend/.pytest_cache/
