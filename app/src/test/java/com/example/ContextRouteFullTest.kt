@@ -9,6 +9,8 @@ import com.example.data.model.GeoPoint
 import com.example.data.model.GeocodedPlace
 import com.example.data.model.GeocodingResult
 import com.example.data.model.HazardCategory
+import com.example.ui.report.ReportCategory
+import com.example.ui.report.ReportSeverity
 import com.example.data.model.HazardLocalStatus
 import com.example.data.model.HazardReport
 import com.example.data.model.LocationSearchTarget
@@ -218,8 +220,17 @@ class ContextRouteFullTest {
     }
 
     @Test
-    fun `all 8 hazard categories exist and codecs round-trip cleanly`() {
-        assertEquals(8, HazardCategory.entries.size)
+    fun `hazard categories include badge mappings and codecs round-trip cleanly`() {
+        assertEquals(13, HazardCategory.entries.size)
+        assertEquals(HazardCategory.entries.size, ReportCategory.entries.size)
+        assertEquals(
+            ReportSeverity.HIGH_RISK,
+            ReportCategory.from(HazardCategory.ACCIDENT_OBSTRUCTION).severity
+        )
+        assertEquals(
+            ReportSeverity.CAUTION,
+            ReportCategory.from(HazardCategory.WATERLOGGING).severity
+        )
         val report = HazardReport(
             reportId = "LOC-RPT-ABC123",
             hazardType = HazardCategory.WATERLOGGING,

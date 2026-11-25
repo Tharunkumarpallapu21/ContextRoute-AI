@@ -7,6 +7,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -37,6 +38,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
@@ -46,6 +48,8 @@ import com.example.R
 import com.example.data.model.GeoPoint
 import com.example.data.model.HazardReport
 import com.example.data.model.RouteAlternative
+import com.example.ui.report.HazardBadgeIcon
+import com.example.ui.report.ReportCategory
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.atan
@@ -357,18 +361,7 @@ fun InteractiveVectorMap(
                 }
             }
 
-            // 4. Community Hazard Pins
-            hazards.forEach { hazard ->
-                val lat = hazard.latitude
-                val lon = hazard.longitude
-                if (lat != null && lon != null) {
-                    val o = toScreen(GeoPoint(lat, lon))
-                    drawCircle(color = routeCasingColor, radius = 14f, center = o)
-                    drawCircle(color = warningColor, radius = 10f, center = o)
-                }
-            }
-
-            // 5. Extra Facility Markers
+            // 4. Extra Facility Markers
             extraMarkers.forEach { marker ->
                 val o = toScreen(marker.point)
                 drawCircle(color = routeCasingColor, radius = 13f, center = o)
@@ -400,6 +393,35 @@ fun InteractiveVectorMap(
                 drawCircle(color = pinOuterColor.copy(alpha = 0.22f), radius = 28f, center = o)
                 drawCircle(color = routeCasingColor, radius = 14f, center = o)
                 drawCircle(color = pinOuterColor, radius = 10f, center = o)
+            }
+        }
+
+        val markerSizePx = with(LocalDensity.current) { 36.dp.toPx() }
+        val worldSizePx = tileSizePx * 2.0.pow(clampedZoom.toDouble())
+        val centerWorldX = lonToNormalizedX(centerPoint.longitude) * worldSizePx
+        val centerWorldY = latToNormalizedY(centerPoint.latitude) * worldSizePx
+        hazards.forEach { hazard ->
+            val lat = hazard.latitude
+            val lon = hazard.longitude
+            if (lat != null && lon != null && canvasWidthPx > 0f && canvasHeightPx > 0f) {
+                val x = canvasWidthPx / 2f +
+                    (lonToNormalizedX(lon) * worldSizePx - centerWorldX).toFloat()
+                val y = canvasHeightPx / 2f +
+                    (latToNormalizedY(lat) * worldSizePx - centerWorldY).toFloat()
+                if (x >= -markerSizePx && x <= canvasWidthPx + markerSizePx &&
+                    y >= -markerSizePx && y <= canvasHeightPx + markerSizePx
+                ) {
+                    HazardBadgeIcon(
+                        category = ReportCategory.from(hazard.hazardType),
+                        size = 36.dp,
+                        modifier = Modifier.offset {
+                            IntOffset(
+                                (x - markerSizePx / 2f).roundToInt(),
+                                (y - markerSizePx / 2f).roundToInt()
+                            )
+                        }
+                    )
+                }
             }
         }
 

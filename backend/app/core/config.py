@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     provider_stale_after_seconds: int = Field(default=3_600, ge=1)
     guest_token_lifetime_days: int = Field(default=90, ge=1, le=3650)
     admin_api_token: SecretStr | None = None
+    device_registration_rate_limit_per_minute: int = Field(default=10, ge=1, le=1000)
 
     @field_validator("osrm_base_url")
     @classmethod

@@ -337,11 +337,11 @@ WITH prerequisites(revision, prerequisite, object_kind, table_name, object_name)
       ('0004_device_token_lifecycle', 'saved_places index name is unused', 'INDEX_ABSENT', 'saved_places', 'ix_saved_places_place_id'),
       ('0004_device_token_lifecycle', 'hazard history index name is unused', 'INDEX_ABSENT', 'hazard_status_history', 'ix_hazard_status_history_hazard_id'),
       ('0004_device_token_lifecycle', 'saved_places_check matches a supported migration definition', 'CHECK_SUPPORTED', 'saved_places', 'saved_places_check'),
-      ('0005_device_recovery_payload_hash', 'Alembic is at parent revision 0004_device_token_lifecycle', 'REVISION_PARENT', NULL, '0004_device_token_lifecycle'),
-      ('0005_device_recovery_payload_hash', 'device_installations exists', 'TABLE_EXISTS', 'device_installations', NULL),
-      ('0005_device_recovery_payload_hash', 'sync_events exists', 'TABLE_EXISTS', 'sync_events', NULL),
-      ('0005_device_recovery_payload_hash', 'device_installations.recovery_token_hash is absent', 'COLUMN_ABSENT', 'device_installations', 'recovery_token_hash'),
-      ('0005_device_recovery_payload_hash', 'sync_events.request_hash is absent', 'COLUMN_ABSENT', 'sync_events', 'request_hash')
+      ('0005_device_recovery_hash', 'Alembic is at parent revision 0004_device_token_lifecycle', 'REVISION_PARENT', NULL, '0004_device_token_lifecycle'),
+      ('0005_device_recovery_hash', 'device_installations exists', 'TABLE_EXISTS', 'device_installations', NULL),
+      ('0005_device_recovery_hash', 'sync_events exists', 'TABLE_EXISTS', 'sync_events', NULL),
+      ('0005_device_recovery_hash', 'device_installations.recovery_token_hash is absent', 'COLUMN_ABSENT', 'device_installations', 'recovery_token_hash'),
+      ('0005_device_recovery_hash', 'sync_events.request_hash is absent', 'COLUMN_ABSENT', 'sync_events', 'request_hash')
 ),
 constraint_definitions AS (
     SELECT c.conname,
@@ -373,7 +373,7 @@ SELECT p.revision,
                         AND (SELECT version_num FROM public.alembic_version LIMIT 1)
                             IN ('0001_initial', '0002_guest_sync')
                        THEN 'UNKNOWN'
-                   WHEN p.revision = '0005_device_recovery_payload_hash'
+                   WHEN p.revision = '0005_device_recovery_hash'
                         AND (SELECT version_num FROM public.alembic_version LIMIT 1)
                             IN ('0001_initial', '0002_guest_sync', '0003_preference_tombstones')
                        THEN 'UNKNOWN'
@@ -478,8 +478,7 @@ SELECT CASE
        'Expected exactly one revision row at 0001_initial before applying 0002-0005'
            AS expected_state;
 
--- 16. Explicitly report check constraints and physical names compared with
--- local 0001/ORM expectations. Review all returned definitions before release.
+-- 16. Report check expressions and names for migration/model comparison.
 SELECT c.conrelid::regclass AS table_name,
        c.conname AS actual_constraint_name,
        pg_get_constraintdef(c.oid, true) AS actual_definition,
@@ -495,7 +494,7 @@ SELECT c.conrelid::regclass AS table_name,
                THEN 'ORM expects data_import_runs_status_check'
            WHEN c.conrelid = 'public.saved_places'::regclass
                 AND c.contype = 'c'
-               THEN '0004 requires saved_places_check'
+               THEN '0004 requires exact name saved_places_check and a supported expression'
            ELSE NULL
        END AS local_name_expectation
 FROM pg_constraint AS c

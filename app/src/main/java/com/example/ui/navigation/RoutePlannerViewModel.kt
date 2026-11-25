@@ -84,6 +84,8 @@ data class RoutePlannerUiState(
     val localHazards: List<HazardReport> = emptyList(),
     val isNavigating: Boolean = false,
     val liveUserLocation: GeoPoint? = null,
+    val liveSpeedMetersPerSecond: Float? = null,
+    val liveBearingDegrees: Float? = null,
     val liveGpsMessage: String? = null,
     val currentStepIndex: Int = 0,
     val remainingDistanceKm: Double? = null,
@@ -897,6 +899,8 @@ class RoutePlannerViewModel(
                 currentStepIndex = 0,
                 remainingDistanceKm = route.distanceKm,
                 remainingMinutes = route.durationMinutes,
+                liveSpeedMetersPerSecond = null,
+                liveBearingDegrees = null,
                 liveGpsMessage = null
             )
         }
@@ -928,7 +932,8 @@ class RoutePlannerViewModel(
                             it.copy(
                                 liveUserLocation = livePt,
                                 userGpsLocation = livePt,
-                                mapCenter = livePt,
+                                liveSpeedMetersPerSecond = fetch.speedMetersPerSecond,
+                                liveBearingDegrees = fetch.bearingDegrees,
                                 currentStepIndex = nextStepIdx,
                                 remainingDistanceKm = remDist,
                                 remainingMinutes = remMin,

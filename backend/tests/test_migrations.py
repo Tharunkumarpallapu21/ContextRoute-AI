@@ -16,7 +16,7 @@ def test_migration_graph_has_a_follow_up_to_initial_schema():
     scripts = ScriptDirectory.from_config(config)
 
     head = scripts.get_current_head()
-    assert head == "0005_device_recovery_payload_hash"
+    assert head == "0005_device_recovery_hash"
     assert scripts.get_revision(head).down_revision == "0004_device_token_lifecycle"
 
 
@@ -67,11 +67,11 @@ def test_forward_migration_adds_token_expiry_and_only_uncovered_foreign_key_inde
 def test_forward_migration_adds_recovery_and_payload_hashes_without_guessing_legacy_values():
     migration_file = (
         Path(__file__).resolve().parents[1]
-        / "migrations/versions/0005_device_recovery_and_sync_payload_hash.py"
+        / "migrations/versions/0005_device_recovery_hash.py"
     )
     source = migration_file.read_text()
 
-    assert 'revision = "0005_device_recovery_payload_hash"' in source
+    assert 'revision = "0005_device_recovery_hash"' in source
     assert 'down_revision = "0004_device_token_lifecycle"' in source
     assert '"recovery_token_hash"' in source
     assert '"request_hash"' in source
@@ -108,26 +108,32 @@ def test_orm_metadata_includes_existing_integrity_constraints():
     saved_place_constraints = {
         constraint.name for constraint in Base.metadata.tables["saved_places"].constraints
     }
-    data_import_constraints = {
-        constraint.name for constraint in Base.metadata.tables["data_import_runs"].constraints
+    expected_checks = {
+        "emergency_facilities": (
+            "emergency_facilities_verification_status_check",
+            "verification_status IN ('unverified','pending','verified','rejected')",
+        ),
+        "hazard_reports": (
+            "hazard_reports_status_check",
+            "status IN ('submitted','pending_review','verified','rejected','resolved','expired')",
+        ),
+        "data_import_runs": (
+            "data_import_runs_status_check",
+            "status IN ('running','succeeded','failed','cancelled')",
+        ),
     }
 
-    expected_check_names = {
-        "emergency_facilities_verification_status_check",
-        "saved_places_check",
-        "hazard_reports_status_check",
-        "data_import_runs_status_check",
-    }
-    actual_check_names = {
-        constraint.name
-        for table in Base.metadata.tables.values()
-        for constraint in table.constraints
-        if constraint.__class__.__name__ == "CheckConstraint"
-    }
+    for table_name, (constraint_name, expression) in expected_checks.items():
+        checks = [
+            constraint
+            for constraint in Base.metadata.tables[table_name].constraints
+            if constraint.__class__.__name__ == "CheckConstraint"
+        ]
+        assert len(checks) == 1
+        assert checks[0].name == constraint_name
+        assert str(checks[0].sqltext) == expression
 
-    assert actual_check_names == expected_check_names
     assert "saved_places_check" in saved_place_constraints
-    assert "data_import_runs_status_check" in data_import_constraints
     assert Base.metadata.tables["user_preferences"].c.deleted_at.nullable
     assert Base.metadata.tables["device_installations"].c.token_expires_at.nullable
     assert Base.metadata.tables["device_installations"].c.recovery_token_hash.nullable

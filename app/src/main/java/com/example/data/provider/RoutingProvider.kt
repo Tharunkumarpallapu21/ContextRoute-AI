@@ -1,6 +1,7 @@
 package com.example.data.provider
 
 import com.example.data.local.IndiaFormatters
+import com.example.BuildConfig
 import com.example.data.model.DataSourceProvenance
 import com.example.data.model.GeoPoint
 import com.example.data.model.HazardReport
@@ -16,6 +17,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
@@ -64,6 +67,33 @@ internal data class OsrmResponseDto(
     val routes: List<OsrmRouteDto>? = null
 )
 
+internal data class BackendRoutingEnvelopeDto(
+    val data: BackendRoutingDataDto? = null
+)
+
+internal data class BackendRoutingDataDto(
+    val routes: List<BackendRouteDto>? = null
+)
+
+internal data class BackendRouteDto(
+    val distance_meters: Double? = null,
+    val duration_seconds: Double? = null,
+    val geometry: BackendGeometryDto? = null,
+    val steps: List<BackendStepDto>? = null
+)
+
+internal data class BackendGeometryDto(
+    val coordinates: List<List<Double>>? = null
+)
+
+internal data class BackendStepDto(
+    val instruction: String? = null,
+    val name: String? = null,
+    val distance_meters: Double? = null,
+    val duration_seconds: Double? = null,
+    val maneuver: Map<String, Any>? = null
+)
+
 class OsrmRoutingProvider(
     private val client: OkHttpClient = defaultOkHttpClient()
 ) : RoutingProvider {
@@ -74,25 +104,26 @@ class OsrmRoutingProvider(
         preferences: TravelPreferencesState,
         localHazards: List<HazardReport>
     ): RoutingResult = withContext(Dispatchers.IO) {
-        val osrmProfile = when (preferences.selectedVehicle) {
-            VehicleType.WALKING -> "foot"
-            else -> "driving"
+        val osrmProfile = "driving"
+        val baseUrl = BuildConfig.CONTEXTROUTE_BACKEND_BASE_URL.trim().trimEnd('/')
+        if (baseUrl.isBlank()) {
+            return@withContext RoutingResult.Unavailable(
+                title = "Backend not configured",
+                reason = "Set CONTEXTROUTE_BACKEND_BASE_URL to the deployed ContextRoute API."
+            )
         }
-
-        val url = String.format(
+        val payload = String.format(
             Locale.ENGLISH,
-            "https://router.project-osrm.org/route/v1/%s/%.6f,%.6f;%.6f,%.6f?alternatives=true&overview=full&geometries=geojson&steps=true",
-            osrmProfile,
-            start.longitude,
+            "{\"origin\":{\"latitude\":%.6f,\"longitude\":%.6f},\"destination\":{\"latitude\":%.6f,\"longitude\":%.6f},\"alternatives\":true,\"max_alternatives\":2}",
             start.latitude,
-            destination.longitude,
-            destination.latitude
+            start.longitude,
+            destination.latitude,
+            destination.longitude
         )
-
         val request = Request.Builder()
-            .url(url)
+            .url("$baseUrl/api/v1/routing/routes")
             .header("User-Agent", NominatimOsmGeocodingProvider.USER_AGENT)
-            .get()
+            .post(payload.toRequestBody("application/json".toMediaType()))
             .build()
 
         runCatching {
@@ -104,8 +135,28 @@ class OsrmRoutingProvider(
                     )
                 }
                 val body = response.body?.string().orEmpty()
+                val envelopeAdapter = moshi.adapter(BackendRoutingEnvelopeDto::class.java)
+                val envelope = envelopeAdapter.fromJson(body)
+                val backendRoutes = envelope?.data?.routes.orEmpty()
+                val osrmRoutes = backendRoutes.map { route ->
+                    val legSteps = route.steps.orEmpty().map { step ->
+                        OsrmStepDto(
+                            name = step.name,
+                            distance = step.distance_meters,
+                            duration = step.duration_seconds
+                        )
+                    }
+                    OsrmRouteDto(
+                        distance = route.distance_meters,
+                        duration = route.duration_seconds,
+                        geometry = OsrmGeometryDto(route.geometry?.coordinates),
+                        legs = listOf(OsrmLegDto(legSteps))
+                    )
+                }
+                val convertedJson = moshi.adapter(OsrmResponseDto::class.java)
+                    .toJson(OsrmResponseDto(code = "Ok", routes = osrmRoutes))
                 parseOsrmRouteJson(
-                    rawJson = body,
+                    rawJson = convertedJson,
                     preferences = preferences,
                     localHazards = localHazards,
                     profileUsed = osrmProfile

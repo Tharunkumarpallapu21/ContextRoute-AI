@@ -244,10 +244,10 @@ Run backend pytest, Ruff/mypy, dependency checks, Alembic heads/history and offl
 Phase 2 was approved for local backend corrections only. The following updates are implemented in source:
 
 - Added a client-generated recovery credential for device registration and token rotation. The backend stores only its SHA-256 hash; `POST /api/v1/devices/{device_id}/token/recover` issues a new access token after expiry, is retryable with the persistent client credential, rejects revoked/invalid devices, and sends `Cache-Control: no-store`.
-- Added forward-only migration `0005_device_recovery_payload_hash` after `0004`. It adds nullable recovery-hash and sync-request-hash columns. Existing devices remain unenrolled until they rotate with a recovery credential. Existing sync events cannot be backfilled because the original payloads were never stored; their NULL hash is treated as unverifiable and returns a conflict rather than duplicate.
+- Added forward-only migration `0005_device_recovery_hash` after `0004`. It adds nullable recovery-hash and sync-request-hash columns. Existing devices remain unenrolled until they rotate with a recovery credential. Existing sync events cannot be backfilled because the original payloads were never stored; their NULL hash is treated as unverifiable and returns a conflict rather than duplicate.
 - Sync event IDs are now bound to a deterministic hash of entity type, operation, client version, and canonical JSON payload. Identical retries do not reapply mutations; changed payloads with the same event ID return a conflict.
 - Production settings now fail during configuration if the DB URL is missing/placeholder, non-PostgreSQL, or points to a loopback host. A configured production admin token must be at least 32 characters.
-- Corrected mypy typing issues and added mypy development configuration. Regression tests pin ORM check-constraint names to PostgreSQL's names derived from the initial schema; no applied migration was rewritten because the model names already align with those names.
+- Corrected mypy typing issues and added mypy development configuration. Regression tests cover check expressions and the migration-sensitive `saved_places_check` name. Phase 3's read-only catalog query found the three generated check names and expressions match ORM metadata; no ORM or migration correction is indicated.
 
 ### Phase 2 validation
 
@@ -255,7 +255,7 @@ Phase 2 was approved for local backend corrections only. The following updates a
 - `mypy app`: passed, no issues in 28 source files.
 - `pip check`: passed.
 - Python compile check: passed.
-- Alembic: single head `0005_device_recovery_payload_hash`; offline SQL generation from `0001_initial` through head passed and produced 100 lines. This rendered SQL only; it did not connect to a database.
+- Alembic: single head `0005_device_recovery_hash`; offline SQL generation from `0001_initial` through head passed. This rendered SQL only; it did not connect to a database.
 - OpenAPI: **28 paths / 50 schemas**, including device token recovery and rotation.
 - `git diff --check`: passed.
 
@@ -268,3 +268,15 @@ Phase 2 was approved for local backend corrections only. The following updates a
 - Coordinate the rollout so older sync handlers are not still accepting writes while the new payload-binding behavior is being enabled. Existing legacy sync event rows remain unverified and conflict on replay.
 
 Phase 2 is complete locally. Production database verification or changes, Android integration, and any deployment still require separate approval.
+
+## 11. Phase 3 Supabase pre-migration reconciliation
+
+The user supplied live findings of PostgreSQL 17.12, PostGIS 3.3.7, Alembic revision `0004_device_token_lifecycle`, RLS enabled on all 14 public tables with no policies, no direct table grants to `anon`/`authenticated`, `BYPASSRLS` on `postgres` and `service_role`, differing physical names for three ORM checks, and the expected `saved_places_check` soft-delete condition.
+
+Read-only catalog queries through the configured workspace connection confirmed the version, extension, and revision. They also found RLS enabled and not forced on all 14 public tables, no policies, no effective table privileges for `anon` or `authenticated`, and `BYPASSRLS` for `postgres` and `service_role`. `current_user` and `session_user` were `postgres`; it owns all public tables and has broad table and DDL privileges. The same `CONTEXTROUTE_DATABASE_URL` setting is used by FastAPI and Alembic, with no separate migration-role setting in source.
+
+The queried schema through 0004 matched the local ORM/migration expectation. The two columns introduced by pending 0005 were absent, all 33 indexes were valid/ready, the expected FK indexes existed, and `saved_places_check` was validated with the required tombstone condition. The three disputed check names and expressions matched ORM metadata on this connection, contradicting the supplied mismatch statement. Confirm that this connection targets the intended project before relying on the result. No check-name change or forward rename is indicated by the observed catalog.
+
+See [PHASE3_SUPABASE_RECONCILIATION.md](PHASE3_SUPABASE_RECONCILIATION.md) for the PASS/FAIL/UNKNOWN/PENDING matrix, 0004/0005 lock and rollback analysis, role/RLS architecture proposal, and read-only findings. The [pre-migration checklist](supabase_pre_migration_checklist.md) records current results and remaining decisions.
+
+**Status remains NO-GO / PENDING.** Migration readiness is blocked by the shared `postgres` runtime/migration identity, ownership/BYPASSRLS and excessive privileges, unresolved role/RLS architecture, and outstanding staging/deployment decisions. Only read-only catalog queries were run; no migration or database change was performed.

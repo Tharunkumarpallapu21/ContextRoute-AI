@@ -12,6 +12,11 @@ enum class HazardCategory(
     ACCIDENT_OBSTRUCTION("accident_obstruction", "Accident-related Obstruction", "Collision debris or stalled vehicles"),
     FALLEN_TREE("fallen_tree", "Fallen Tree", "Tree or branch blocking the carriageway"),
     ROAD_BLOCKAGE("road_blockage", "Road Blockage", "Closed road, diversion, or blocked lane"),
+    CONGESTION("congestion", "Congestion", "Heavy or slow-moving traffic"),
+    UNSAFE_UNLIT_STRETCH("unsafe_unlit_stretch", "Unsafe / Unlit Stretch", "Poorly lit or unsafe road segment"),
+    LANE_CLOSURE("lane_closure", "Lane Closure", "One or more lanes closed"),
+    OBJECT_ON_ROAD("object_on_road", "Object on Road", "Debris or an object obstructing the road"),
+    LOW_VISIBILITY("low_visibility", "Low Visibility", "Fog or other conditions reducing visibility"),
     OTHER_HAZARD("other_hazard", "Other Hazard", "Any other safety or road condition concern")
 }
 

@@ -9,7 +9,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from app.api.v1.router import api_router
 from app.core.config import settings
-from app.core.middleware import RequestSizeLimitMiddleware
+from app.core.middleware import RegistrationRateLimitMiddleware, RequestSizeLimitMiddleware
 
 logger = logging.getLogger(__name__)
 
@@ -28,6 +28,11 @@ def create_app() -> FastAPI:
             allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
             allow_headers=["*"],
         )
+    application.add_middleware(
+        RegistrationRateLimitMiddleware,
+        max_attempts=settings.device_registration_rate_limit_per_minute,
+        registration_path=f"{settings.api_v1_prefix.rstrip('/')}/devices",
+    )
     application.add_middleware(RequestSizeLimitMiddleware, max_bytes=1_048_576)
     application.include_router(api_router, prefix=settings.api_v1_prefix)
 

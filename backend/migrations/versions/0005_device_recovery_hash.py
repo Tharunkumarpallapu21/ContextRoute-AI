@@ -1,13 +1,13 @@
 """Add device recovery hashes and payload-bound sync event deduplication.
 
-Revision ID: 0005_device_recovery_payload_hash
+Revision ID: 0005_device_recovery_hash
 Revises: 0004_device_token_lifecycle
 """
 from alembic import op
 import sqlalchemy as sa
 
 
-revision = "0005_device_recovery_payload_hash"
+revision = "0005_device_recovery_hash"
 down_revision = "0004_device_token_lifecycle"
 branch_labels = None
 depends_on = None

@@ -101,6 +101,26 @@ def upgrade() -> None:
         processed_at TIMESTAMPTZ)""")
 
 
+    # Protect public tables from direct Supabase Data API access.
+    # FastAPI uses the trusted backend database connection.
+    for table in (
+        "place_categories",
+        "places",
+        "emergency_facilities",
+        "device_installations",
+        "saved_places",
+        "user_preferences",
+        "hazard_reports",
+        "hazard_status_history",
+        "provider_metadata",
+        "data_import_runs",
+        "traffic_observations",
+        "road_condition_reports",
+        "sync_events",
+    ):
+        op.execute(f"ALTER TABLE {table} ENABLE ROW LEVEL SECURITY")
+
+
 def downgrade() -> None:
     for table in (
         "sync_events", "road_condition_reports", "traffic_observations", "data_import_runs",

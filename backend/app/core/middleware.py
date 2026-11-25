@@ -1,5 +1,72 @@
 import json
+import time
+from collections import defaultdict
 from typing import Any
+
+
+class RegistrationRateLimitMiddleware:
+    def __init__(
+        self,
+        app: Any,
+        max_attempts: int = 10,
+        window_seconds: float = 60.0,
+        registration_path: str = "/api/v1/devices",
+    ) -> None:
+        self.app = app
+        self.max_attempts = max_attempts
+        self.window_seconds = window_seconds
+        self.registration_path = registration_path
+        self.attempts: dict[str, list[float]] = defaultdict(list)
+
+    async def __call__(self, scope: dict[str, Any], receive: Any, send: Any) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        path = str(scope.get("path") or "")
+        method = str(scope.get("method") or "").upper()
+        if method != "POST" or path != self.registration_path:
+            await self.app(scope, receive, send)
+            return
+
+        headers = {key.decode("latin-1").lower(): value.decode("latin-1") for key, value in scope.get("headers", [])}
+        forwarded = headers.get("x-forwarded-for")
+        client_ip = (
+            forwarded.split(",", 1)[0].strip()
+            if forwarded
+            else str((scope.get("client") or ("unknown",))[0])
+        )
+        now = time.monotonic()
+        cutoff = now - self.window_seconds
+        recent = [timestamp for timestamp in self.attempts[client_ip] if timestamp > cutoff]
+        if len(recent) >= self.max_attempts:
+            await self._reject(send)
+            return
+        recent.append(now)
+        self.attempts[client_ip] = recent
+        await self.app(scope, receive, send)
+
+    async def _reject(self, send: Any) -> None:
+        content = json.dumps(
+            {
+                "error": {
+                    "code": "registration_rate_limited",
+                    "message": "Too many device registration attempts. Try again later.",
+                }
+            }
+        ).encode("utf-8")
+        await send(
+            {
+                "type": "http.response.start",
+                "status": 429,
+                "headers": [
+                    (b"content-type", b"application/json"),
+                    (b"retry-after", str(int(self.window_seconds)).encode("ascii")),
+                    (b"content-length", str(len(content)).encode("ascii")),
+                ],
+            }
+        )
+        await send({"type": "http.response.body", "body": content})
 
 
 class RequestSizeLimitMiddleware:

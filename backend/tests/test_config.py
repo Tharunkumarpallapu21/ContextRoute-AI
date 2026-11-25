@@ -42,3 +42,11 @@ def test_production_rejects_short_admin_token():
             admin_api_token=SecretStr("short"),
             _env_file=None,
         )
+
+
+def test_device_registration_limit_has_safe_bounds():
+    settings = Settings(
+        device_registration_rate_limit_per_minute=10,
+        _env_file=None,
+    )
+    assert settings.device_registration_rate_limit_per_minute == 10

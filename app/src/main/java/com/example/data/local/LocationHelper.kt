@@ -34,7 +34,9 @@ sealed interface LocationFetchResult {
     data class Success(
         val coordinates: UserCoordinates,
         val accuracyMeters: Float?,
-        val provider: String?
+        val provider: String?,
+        val speedMetersPerSecond: Float? = null,
+        val bearingDegrees: Float? = null
     ) : LocationFetchResult
 
     data object PermissionDenied : LocationFetchResult
@@ -128,7 +130,9 @@ object LocationHelper {
             return LocationFetchResult.Success(
                 coordinates = UserCoordinates(recentFix.latitude, recentFix.longitude),
                 accuracyMeters = if (recentFix.hasAccuracy()) recentFix.accuracy else null,
-                provider = recentFix.provider
+                provider = recentFix.provider,
+                speedMetersPerSecond = recentFix.speedOrNull(),
+                bearingDegrees = recentFix.bearingOrNull()
             )
         }
 
@@ -183,7 +187,9 @@ object LocationHelper {
             return LocationFetchResult.Success(
                 coordinates = UserCoordinates(freshFix.latitude, freshFix.longitude),
                 accuracyMeters = if (freshFix.hasAccuracy()) freshFix.accuracy else null,
-                provider = freshFix.provider
+                provider = freshFix.provider,
+                speedMetersPerSecond = freshFix.speedOrNull(),
+                bearingDegrees = freshFix.bearingOrNull()
             )
         }
 
@@ -229,7 +235,9 @@ object LocationHelper {
                     LocationFetchResult.Success(
                         coordinates = UserCoordinates(location.latitude, location.longitude),
                         accuracyMeters = if (location.hasAccuracy()) location.accuracy else null,
-                        provider = location.provider
+                        provider = location.provider,
+                        speedMetersPerSecond = location.speedOrNull(),
+                        bearingDegrees = location.bearingOrNull()
                     )
                 )
             }
@@ -291,6 +299,14 @@ object LocationHelper {
             }
         }
         return best
+    }
+
+    private fun Location.speedOrNull(): Float? {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && hasSpeed()) speed else null
+    }
+
+    private fun Location.bearingOrNull(): Float? {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && hasBearing()) bearing else null
     }
 
     fun distanceInKm(
