@@ -38,6 +38,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,7 +52,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.model.AppSettingsState
-import com.example.ui.map.InteractiveVectorMap
+import com.example.data.model.GeoPoint
+import com.example.ui.map.HomeMapLibre
 import com.example.ui.navigation.GpsBannerStatus
 import com.example.ui.navigation.RoutePlannerUiState
 
@@ -56,7 +61,7 @@ import com.example.ui.navigation.RoutePlannerUiState
 fun HomeMapScreen(
     uiState: RoutePlannerUiState,
     settings: AppSettingsState,
-    onViewportChanged: (com.example.data.model.GeoPoint, Float) -> Unit,
+    onViewportChanged: (GeoPoint, Float) -> Unit,
     onZoomIn: () -> Unit,
     onZoomOut: () -> Unit,
     onRecenter: () -> Unit,
@@ -68,6 +73,10 @@ fun HomeMapScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    var zoomInTrigger by remember { mutableIntStateOf(0) }
+    var zoomOutTrigger by remember { mutableIntStateOf(0) }
+    var recenterTrigger by remember { mutableIntStateOf(0) }
+
     val locationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
     ) { perms ->
@@ -77,22 +86,21 @@ fun HomeMapScreen(
     }
 
     Box(modifier = modifier.fillMaxSize()) {
-        // Full-screen interactive vector + tile map
-        InteractiveVectorMap(
+        // Hardware accelerated native MapLibre map engine
+        HomeMapLibre(
             centerPoint = uiState.mapCenter,
             zoomLevel = uiState.mapZoom,
-            onViewportChanged = onViewportChanged,
             userGpsLocation = uiState.userGpsLocation,
             startLocation = uiState.startSelection.coordinates,
             destinationLocation = uiState.destinationSelection.coordinates,
             hazards = uiState.localHazards,
-            showOsmTiles = settings.showOsmTiles,
-            allowNetworkTiles = uiState.isNetworkAvailable,
-            onTileLoadStatusChanged = onTileLoadStatusChanged,
-            attributionBottomPaddingDp = 14
+            zoomInTrigger = zoomInTrigger,
+            zoomOutTrigger = zoomOutTrigger,
+            recenterTrigger = recenterTrigger,
+            onViewportChanged = onViewportChanged
         )
 
-        // Floating Top Search Bar + Profile Icon + Transparent Status Pill
+        // Floating Top Search Bar + Profile Icon + Banners
         Column(
             modifier = Modifier
                 .align(Alignment.TopCenter)
@@ -101,7 +109,6 @@ fun HomeMapScreen(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Floating Top Search Bar + Profile Icon outside on Right side
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -151,7 +158,7 @@ fun HomeMapScreen(
                     }
                 }
 
-                // Profile Icon OUTSIDE the search bar on the Right side
+                // Profile Icon
                 Surface(
                     modifier = Modifier
                         .size(54.dp)
@@ -187,7 +194,7 @@ fun HomeMapScreen(
                 }
             }
 
-            // Honest status banners for Permission, GPS, Network, or Map tile errors
+            // Status Banners
             when (val gps = uiState.gpsStatus) {
                 GpsBannerStatus.PermissionDenied -> {
                     MapStatusBanner(
@@ -242,17 +249,10 @@ fun HomeMapScreen(
                     actionLabel = null,
                     onActionClick = {}
                 )
-            } else if (settings.showOsmTiles && !uiState.mapTilesHealthy) {
-                MapStatusBanner(
-                    icon = Icons.Outlined.WifiOff,
-                    message = "OpenStreetMap tiles could not load right now; vector base map active.",
-                    actionLabel = null,
-                    onActionClick = {}
-                )
             }
         }
 
-        // Right-side Map Controls: Zoom In, Zoom Out, Recenter
+        // Map Controls: Zoom In, Zoom Out, Recenter
         Column(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
@@ -269,7 +269,10 @@ fun HomeMapScreen(
                 ) {
                     Column {
                         IconButton(
-                            onClick = onZoomIn,
+                            onClick = {
+                                zoomInTrigger++
+                                onZoomIn()
+                            },
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .testTag("map_zoom_in_button")
@@ -281,7 +284,10 @@ fun HomeMapScreen(
                             )
                         }
                         IconButton(
-                            onClick = onZoomOut,
+                            onClick = {
+                                zoomOutTrigger++
+                                onZoomOut()
+                            },
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .testTag("map_zoom_out_button")
@@ -313,6 +319,7 @@ fun HomeMapScreen(
                             )
                         } else {
                             onRetryGps()
+                            recenterTrigger++
                             onRecenter()
                         }
                     },
