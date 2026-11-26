@@ -489,12 +489,14 @@ class RoutePlannerViewModel(
 
     fun openMapPicker(target: LocationSearchTarget) {
         val state = _uiState.value
-        val initialPoint = when (target) {
-            LocationSearchTarget.STARTING_LOCATION ->
-                state.startSelection.coordinates ?: state.userGpsLocation ?: GeoPoint(28.6139, 77.2090)
-            LocationSearchTarget.DESTINATION ->
-                state.destinationSelection.coordinates ?: state.userGpsLocation ?: GeoPoint(28.6139, 77.2090)
+        val targetCoord = when (target) {
+            LocationSearchTarget.STARTING_LOCATION -> state.startSelection.coordinates
+            LocationSearchTarget.DESTINATION -> state.destinationSelection.coordinates
         }
+        val initialPoint = targetCoord
+            ?: state.userGpsLocation
+            ?: state.mapCenter
+
         _uiState.update {
             it.copy(
                 pickerTarget = target,

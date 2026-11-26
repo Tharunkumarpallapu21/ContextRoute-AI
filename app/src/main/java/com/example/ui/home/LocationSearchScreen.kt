@@ -171,7 +171,6 @@ fun LocationSearchScreen(
             InteractiveMapPickerView(
                 target = uiState.pickerTarget,
                 uiState = uiState,
-                settings = settings,
                 onBackClick = onCloseSubmode,
                 onViewportChanged = onPickerViewportChanged,
                 onConfirmClick = onConfirmMapPicker,
@@ -716,10 +715,9 @@ private fun PlaceSuggestionRow(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun InteractiveMapPickerView(
+internal fun InteractiveMapPickerView(
     target: LocationSearchTarget,
     uiState: RoutePlannerUiState,
-    settings: AppSettingsState,
     onBackClick: () -> Unit,
     onViewportChanged: (GeoPoint, Float) -> Unit,
     onConfirmClick: () -> Unit,

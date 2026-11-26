@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -118,6 +119,7 @@ fun HomeMapLibre(
     val context = LocalContext.current
     val markerHalfSizePx = with(LocalDensity.current) { 18.dp.roundToPx() }
     val lifecycleOwner = LocalLifecycleOwner.current
+    val currentPickerMode by rememberUpdatedState(isPickerMode)
 
     val mapView = remember(context) {
         MapLibre.getInstance(context)
@@ -225,7 +227,7 @@ fun HomeMapLibre(
 
             // Tap on map in picker mode animates camera target to tapped location
             map.addOnMapClickListener { point ->
-                if (isPickerMode) {
+                if (currentPickerMode) {
                     map.animateCamera(CameraUpdateFactory.newLatLng(point), 300)
                 }
                 true
