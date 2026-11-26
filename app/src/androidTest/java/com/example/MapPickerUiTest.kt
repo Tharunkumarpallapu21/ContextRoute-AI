@@ -10,6 +10,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.data.model.AppSettingsState
 import com.example.data.model.DataSourceProvenance
 import com.example.data.model.GeoPoint
+import com.example.data.model.GeocodedPlace
 import com.example.data.model.HazardCategory
 import com.example.data.model.HazardLocalStatus
 import com.example.data.model.HazardReport
@@ -135,7 +136,7 @@ class MapPickerUiTest {
     }
 
     @Test
-    fun testOriginMapPickerHeaderAndConfirm() {
+    fun testOriginChooseOnMapHeaderAndConfirm() {
         var confirmed = false
 
         val uiState = RoutePlannerUiState(
@@ -154,7 +155,8 @@ class MapPickerUiTest {
             )
         }
 
-        composeTestRule.onNodeWithText("Select Starting Location").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Choose on map").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Drag the map to choose a place (Starting location)").assertIsDisplayed()
         composeTestRule.onNodeWithText("Chennai, Tamil Nadu").assertIsDisplayed()
         composeTestRule.onNodeWithTag("confirm_map_picker_button").performClick()
 
@@ -162,11 +164,19 @@ class MapPickerUiTest {
     }
 
     @Test
-    fun testDestinationMapPickerHeader() {
+    fun testDestinationChooseOnMapHeaderAndPlacesNearby() {
+        val nearbyPoi = GeocodedPlace(
+            id = "poi_1",
+            title = "City Central Hospital",
+            subtitle = "1.5 km away • Hospital",
+            coordinates = GeoPoint(12.9716, 77.5946),
+            provenance = DataSourceProvenance.LOCAL_DEMO
+        )
         val uiState = RoutePlannerUiState(
             pickerTarget = LocationSearchTarget.DESTINATION,
             pickerCenter = GeoPoint(12.9716, 77.5946),
-            pickerResolvedName = "Bengaluru, Karnataka"
+            pickerResolvedName = "Bengaluru, Karnataka",
+            pickerNearbyPois = listOf(nearbyPoi)
         )
 
         composeTestRule.setContent {
@@ -179,8 +189,10 @@ class MapPickerUiTest {
             )
         }
 
-        composeTestRule.onNodeWithText("Select Destination").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Choose on map").assertIsDisplayed()
         composeTestRule.onNodeWithText("Bengaluru, Karnataka").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Places nearby").assertIsDisplayed()
+        composeTestRule.onNodeWithText("City Central Hospital").assertIsDisplayed()
     }
 
     @Test

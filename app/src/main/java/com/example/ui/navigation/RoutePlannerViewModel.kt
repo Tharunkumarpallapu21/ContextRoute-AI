@@ -82,6 +82,8 @@ data class RoutePlannerUiState(
     val pickerResolvedName: String? = null,
     val pickerResolvedSubtitle: String? = null,
     val isReverseGeocodingPicker: Boolean = false,
+    val pickerNearbyPois: List<GeocodedPlace> = emptyList(),
+    val isFetchingPickerPois: Boolean = false,
     val isLoadingRoutes: Boolean = false,
     val routingResult: RoutingResult? = null,
     val selectedRouteIndex: Int = 0,
@@ -136,6 +138,7 @@ class RoutePlannerViewModel(
     private var hazardReportStore: HazardReportStore? = null
     private var searchJob: Job? = null
     private var reverseGeocodeJob: Job? = null
+    private var nearbyPoiJob: Job? = null
     private var liveTrackingJob: Job? = null
     private var routingJob: Job? = null
 
@@ -493,20 +496,23 @@ class RoutePlannerViewModel(
             LocationSearchTarget.STARTING_LOCATION -> state.startSelection.coordinates
             LocationSearchTarget.DESTINATION -> state.destinationSelection.coordinates
         }
-        val initialPoint = targetCoord
-            ?: state.userGpsLocation
+        val initialPoint = state.userGpsLocation
+            ?: targetCoord
             ?: state.mapCenter
 
         _uiState.update {
             it.copy(
                 pickerTarget = target,
                 pickerCenter = initialPoint,
-                pickerZoom = 13.5f,
+                pickerZoom = 14.5f,
                 pickerResolvedName = null,
-                pickerResolvedSubtitle = null
+                pickerResolvedSubtitle = null,
+                pickerNearbyPois = emptyList(),
+                isFetchingPickerPois = false
             )
         }
         reverseGeocodePickerPoint(initialPoint)
+        fetchNearbyPoisForPicker(initialPoint)
     }
 
     fun onMapPickerViewportChanged(center: GeoPoint, zoom: Float) {
@@ -517,6 +523,38 @@ class RoutePlannerViewModel(
             )
         }
         reverseGeocodePickerPoint(center)
+        fetchNearbyPoisForPicker(center)
+    }
+
+    private fun fetchNearbyPoisForPicker(point: GeoPoint) {
+        nearbyPoiJob?.cancel()
+        nearbyPoiJob = viewModelScope.launch {
+            delay(350L)
+            _uiState.update { it.copy(isFetchingPickerPois = true) }
+            val pois = localSearchIndex.getNearbyPois(point)
+            if (!isActive) return@launch
+            _uiState.update {
+                it.copy(
+                    isFetchingPickerPois = false,
+                    pickerNearbyPois = pois
+                )
+            }
+        }
+    }
+
+    fun selectPickerNearbyPoi(poi: GeocodedPlace) {
+        reverseGeocodeJob?.cancel()
+        nearbyPoiJob?.cancel()
+        _uiState.update {
+            it.copy(
+                pickerCenter = poi.coordinates,
+                pickerZoom = 15.5f,
+                pickerResolvedName = poi.title,
+                pickerResolvedSubtitle = poi.subtitle,
+                isReverseGeocodingPicker = false,
+                isFetchingPickerPois = false
+            )
+        }
     }
 
     private fun reverseGeocodePickerPoint(point: GeoPoint) {

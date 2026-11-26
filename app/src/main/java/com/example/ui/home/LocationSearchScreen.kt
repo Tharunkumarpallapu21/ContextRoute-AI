@@ -140,6 +140,7 @@ fun LocationSearchScreen(
     onOpenMapPicker: (LocationSearchTarget) -> Unit,
     onPickerViewportChanged: (GeoPoint, Float) -> Unit,
     onConfirmMapPicker: () -> Unit,
+    onSelectNearbyPoi: (GeocodedPlace) -> Unit = {},
     onSwapLocations: () -> Unit,
     onFindRoutesClick: () -> Unit,
     onOpenTravelContext: () -> Unit,
@@ -173,6 +174,7 @@ fun LocationSearchScreen(
                 uiState = uiState,
                 onBackClick = onCloseSubmode,
                 onViewportChanged = onPickerViewportChanged,
+                onSelectNearbyPoi = onSelectNearbyPoi,
                 onConfirmClick = onConfirmMapPicker,
                 modifier = modifier
             )
@@ -720,27 +722,29 @@ internal fun InteractiveMapPickerView(
     uiState: RoutePlannerUiState,
     onBackClick: () -> Unit,
     onViewportChanged: (GeoPoint, Float) -> Unit,
+    onSelectNearbyPoi: (GeocodedPlace) -> Unit,
     onConfirmClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var recenterTrigger by remember { mutableIntStateOf(0) }
     val isStart = target == LocationSearchTarget.STARTING_LOCATION
-    val headerTitle = if (isStart) "Select Starting Location" else "Select Destination"
+    val contextLabel = if (isStart) "Starting location" else "Destination"
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 windowInsets = WindowInsets(0, 0, 0, 0),
                 title = {
                     Column {
                         Text(
-                            text = headerTitle,
+                            text = "Choose on map",
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Tap map or search location",
+                            text = "Drag the map to choose a place ($contextLabel)",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -803,21 +807,22 @@ internal fun InteractiveMapPickerView(
                 }
             }
 
-            // Bottom Location Readout Card
+            // Bottom Panel Card: Selected Location + Places Nearby List + Confirm Location CTA
             Surface(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .padding(16.dp),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(20.dp),
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                shadowElevation = 6.dp
+                shadowElevation = 8.dp
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    // Selected Location Header Row
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
@@ -845,24 +850,82 @@ internal fun InteractiveMapPickerView(
                             )
                             Text(
                                 text = if (uiState.isReverseGeocodingPicker) {
-                                    "Looking up place name..."
+                                    "Resolving place name..."
                                 } else {
-                                    "Tap map to reposition pin"
+                                    uiState.pickerResolvedSubtitle ?: "Drag map to reposition pin"
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        uiState.userGpsLocation?.let { gps ->
-                            IconButton(
-                                onClick = { onViewportChanged(gps, 14.5f) },
-                                modifier = Modifier.minimumInteractiveComponentSize()
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+
+                    // Places Nearby Section
+                    if (uiState.pickerNearbyPois.isNotEmpty() || uiState.isFetchingPickerPois) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        Text(
+                            text = "Places nearby",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+
+                        if (uiState.isFetchingPickerPois) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.MyLocation,
-                                    contentDescription = "Recenter GPS",
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
+                                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                                Text("Finding nearby places...", style = MaterialTheme.typography.bodySmall)
+                            }
+                        } else {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                uiState.pickerNearbyPois.take(3).forEach { poi ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .clickable { onSelectNearbyPoi(poi) }
+                                            .padding(vertical = 6.dp, horizontal = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.LocationOn,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.secondary,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(10.dp))
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = poi.title,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                fontWeight = FontWeight.SemiBold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                text = poi.subtitle,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -882,9 +945,9 @@ internal fun InteractiveMapPickerView(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Continue",
+                            text = "Confirm location",
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 }

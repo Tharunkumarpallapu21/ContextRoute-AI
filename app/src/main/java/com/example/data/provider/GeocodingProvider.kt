@@ -272,4 +272,41 @@ class LocalIndiaDirectorySearch(
         }.distinctBy { "${it.title.lowercase()}_${it.coordinates.latitude}" }
             .take(12)
     }
+
+    fun getNearbyPois(center: GeoPoint, maxRadiusKm: Double = 30.0): List<GeocodedPlace> {
+        val allLocal = searchLocalPlaces("") + exploreRepository.getAllDestinations().map { dest ->
+            GeocodedPlace(
+                id = dest.destinationId,
+                title = dest.destinationName,
+                subtitle = "${dest.category.title} • ${dest.cityAndState}",
+                coordinates = GeoPoint(dest.latitude, dest.longitude),
+                provenance = DataSourceProvenance.LOCAL_DEMO,
+                linkedDestinationId = dest.destinationId
+            )
+        } + nearbyRepository.getAllNearbyPlaces().map { place ->
+            GeocodedPlace(
+                id = place.placeId,
+                title = place.name,
+                subtitle = "${place.category.label} • ${place.city}, ${place.state}",
+                coordinates = GeoPoint(place.latitude, place.longitude),
+                provenance = DataSourceProvenance.LOCAL_DEMO,
+                linkedDestinationId = place.linkedDestinationId
+            )
+        }
+        return allLocal.distinctBy { it.id }
+            .map { place ->
+                val dist = com.example.data.local.LocationHelper.distanceInKm(
+                    center.latitude, center.longitude,
+                    place.coordinates.latitude, place.coordinates.longitude
+                )
+                place to dist
+            }
+            .filter { it.second <= maxRadiusKm }
+            .sortedBy { it.second }
+            .take(5)
+            .map { (place, dist) ->
+                val formattedDist = String.format(Locale.ENGLISH, "%.1f km away", dist)
+                place.copy(subtitle = "$formattedDist • ${place.subtitle}")
+            }
+    }
 }

@@ -50,7 +50,7 @@ class MapPickerViewModelTest {
         Dispatchers.resetMain()
     }
 
-    // Part C.10: Map picker fallbacks
+    // Part C.10 & Phase 3: Map picker fallbacks & priority
     @Test
     fun `openMapPicker uses target selection coordinate when present`() = runTest {
         val viewModel = RoutePlannerViewModel()
@@ -110,7 +110,7 @@ class MapPickerViewModelTest {
         assertEquals(LocationSearchTarget.DESTINATION, viewModel.uiState.value.pickerTarget)
     }
 
-    // Part C.11 & C.12: Viewport updates, zoom clamping, reverse geocoding fallback
+    // Part C.11 & Phase 3: Viewport updates, zoom clamping, reverse geocoding & POI selection
     @Test
     fun `map picker viewport updates and zoom clamping work as expected`() = runTest {
         val viewModel = RoutePlannerViewModel()
@@ -129,6 +129,45 @@ class MapPickerViewModelTest {
 
         viewModel.zoomOut()
         assertEquals(5.2f, viewModel.uiState.value.mapZoom, 0.1f)
+    }
+
+    @Test
+    fun `selectPickerNearbyPoi updates picker center, resolved title, and clears loading state`() = runTest {
+        val viewModel = RoutePlannerViewModel()
+        val poi = GeocodedPlace(
+            id = "poi_1",
+            title = "City Hospital",
+            subtitle = "1.2 km away • Hospitals",
+            coordinates = GeoPoint(13.6288, 79.4192),
+            provenance = DataSourceProvenance.LOCAL_DEMO
+        )
+
+        viewModel.openMapPicker(LocationSearchTarget.STARTING_LOCATION)
+        viewModel.selectPickerNearbyPoi(poi)
+
+        assertEquals(poi.coordinates, viewModel.uiState.value.pickerCenter)
+        assertEquals("City Hospital", viewModel.uiState.value.pickerResolvedName)
+        assertEquals("1.2 km away • Hospitals", viewModel.uiState.value.pickerResolvedSubtitle)
+        assertFalse(viewModel.uiState.value.isReverseGeocodingPicker)
+        assertFalse(viewModel.uiState.value.isFetchingPickerPois)
+    }
+
+    @Test
+    fun `confirming origin picker selection does not overwrite destination selection`() = runTest {
+        val viewModel = RoutePlannerViewModel()
+
+        viewModel.selectGeocodedPlace(
+            LocationSearchTarget.DESTINATION,
+            GeocodedPlace("d1", "Existing Destination", "Addr", GeoPoint(12.9, 77.6), DataSourceProvenance.ACTUAL_PROVIDER)
+        )
+        val originalDest = viewModel.uiState.value.destinationSelection
+
+        viewModel.openMapPicker(LocationSearchTarget.STARTING_LOCATION)
+        viewModel.onMapPickerViewportChanged(GeoPoint(13.0827, 80.2707), 14.0f)
+        viewModel.confirmMapPickerSelection()
+
+        assertEquals(GeoPoint(13.0827, 80.2707), viewModel.uiState.value.startSelection.coordinates)
+        assertEquals(originalDest, viewModel.uiState.value.destinationSelection)
     }
 
     @Test
