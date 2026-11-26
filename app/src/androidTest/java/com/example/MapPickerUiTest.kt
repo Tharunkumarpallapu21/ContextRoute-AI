@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.data.model.AppSettingsState
 import com.example.data.model.DataSourceProvenance
@@ -21,6 +22,9 @@ import com.example.ui.home.HomeMapScreen
 import com.example.ui.home.InteractiveMapPickerView
 import com.example.ui.navigation.GpsBannerStatus
 import com.example.ui.navigation.RoutePlannerUiState
+import com.example.ui.report.ReportHazardScreen
+import com.example.ui.report.ReportHazardUiState
+import com.example.ui.report.ReportHazardViewModel
 import com.example.ui.route.LiveNavigationScreen
 import com.example.ui.route.RouteAlternativesScreen
 import com.example.ui.route.RoutePreviewScreen
@@ -177,6 +181,28 @@ class MapPickerUiTest {
 
         composeTestRule.onNodeWithText("Select Destination").assertIsDisplayed()
         composeTestRule.onNodeWithText("Bengaluru, Karnataka").assertIsDisplayed()
+    }
+
+    @Test
+    fun testReportHazardScreenFormControlsAndModal() {
+        val viewModel = ReportHazardViewModel(ApplicationProvider.getApplicationContext())
+        val uiState = ReportHazardUiState(
+            showMapPickerDialog = true,
+            pickerCenter = GeoPoint(14.4426, 79.9865)
+        )
+
+        composeTestRule.setContent {
+            ReportHazardScreen(
+                uiState = uiState,
+                settings = AppSettingsState(),
+                viewModel = viewModel,
+                onReturnHome = {}
+            )
+        }
+
+        composeTestRule.onNodeWithText("1. Hazard Category").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Pin Hazard Location").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Confirm Location").performClick()
     }
 
     @Test
