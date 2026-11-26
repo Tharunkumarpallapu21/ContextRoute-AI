@@ -19,6 +19,13 @@ def test_migration_graph_has_a_follow_up_to_initial_schema():
     assert head == "0005_device_recovery_hash"
     assert scripts.get_revision(head).down_revision == "0004_device_token_lifecycle"
 
+    rev1 = scripts.get_revision("0001_initial_schema")
+    assert rev1 is not None
+    assert rev1.down_revision is None
+
+    rev2 = scripts.get_revision("0002_guest_sync")
+    assert rev2.down_revision == "0001_initial_schema"
+
 
 def test_guest_sync_migration_is_reversible_and_only_alters_existing_tables():
     migration_file = Path(__file__).resolve().parents[1] / "migrations/versions/0002_guest_sync_and_provenance.py"

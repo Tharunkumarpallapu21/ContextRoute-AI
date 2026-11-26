@@ -36,6 +36,10 @@ def create_app() -> FastAPI:
     application.add_middleware(RequestSizeLimitMiddleware, max_bytes=1_048_576)
     application.include_router(api_router, prefix=settings.api_v1_prefix)
 
+    @application.get("/health", summary="Root health check for cloud services/Render", tags=["health"])
+    async def root_health() -> dict[str, str]:
+        return {"status": "alive"}
+
     @application.exception_handler(RequestValidationError)
     async def validation_error_handler(_, exc: RequestValidationError) -> JSONResponse:
         return JSONResponse(

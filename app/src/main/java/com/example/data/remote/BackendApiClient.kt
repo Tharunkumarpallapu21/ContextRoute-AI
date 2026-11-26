@@ -2,7 +2,6 @@ package com.example.data.remote
 
 import android.content.Context
 import android.util.Base64
-import com.example.BuildConfig
 import com.example.data.model.HazardCategory
 import com.squareup.moshi.JsonClass
 import com.squareup.moshi.Moshi
@@ -64,7 +63,7 @@ class BackendApiClient(
     private val identityStore = GuestIdentityStore(context)
 
     val baseUrl: String
-        get() = BuildConfig.CONTEXTROUTE_BACKEND_BASE_URL.trimEnd('/')
+        get() = BackendUrlValidator.validateBaseUrl().getOrThrow()
 
     suspend fun ensureIdentity(): GuestIdentity = withContext(Dispatchers.IO) {
         identityStore.read()?.let { return@withContext it }

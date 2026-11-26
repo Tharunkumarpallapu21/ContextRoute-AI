@@ -8,6 +8,11 @@ def test_liveness_endpoint() -> None:
     assert response.status_code == 200
     assert response.json() == {"status": "alive"}
 
+def test_root_health_endpoint() -> None:
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.json() == {"status": "alive"}
+
 def test_openapi_document_is_available() -> None:
     response = client.get("/openapi.json")
     assert response.status_code == 200

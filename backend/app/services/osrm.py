@@ -1,13 +1,94 @@
-from typing import Any
+import asyncio
+import logging
+import time
+from typing import Any, ClassVar
 
 import httpx
 
 from app.core.config import settings
 from app.schemas.routing import RouteGeometryOut, RouteOut, RouteResponse, RouteStepOut
 
+logger = logging.getLogger(__name__)
+
 
 class RoutingProviderUnavailable(Exception):
     pass
+
+
+class RoutingNoRouteFound(RoutingProviderUnavailable):
+    pass
+
+
+class OSRMCache:
+    CACHE_TTL_SECONDS: ClassVar[float] = 30.0
+    MAX_CACHE_SIZE: ClassVar[int] = 100
+
+    def __init__(self) -> None:
+        self._cache: dict[tuple[float, float, float, float, bool, int], tuple[float, RouteResponse]] = {}
+        self._in_flight: dict[tuple[float, float, float, float, bool, int], asyncio.Future[RouteResponse]] = {}
+        self._lock = asyncio.Lock()
+
+    def _make_key(
+        self,
+        orig_lat: float,
+        orig_lon: float,
+        dest_lat: float,
+        dest_lon: float,
+        alternatives: bool,
+        max_alternatives: int,
+    ) -> tuple[float, float, float, float, bool, int]:
+        return (
+            round(orig_lat, 4),
+            round(orig_lon, 4),
+            round(dest_lat, 4),
+            round(dest_lon, 4),
+            alternatives,
+            max_alternatives,
+        )
+
+    def get(
+        self,
+        orig_lat: float,
+        orig_lon: float,
+        dest_lat: float,
+        dest_lon: float,
+        alternatives: bool,
+        max_alternatives: int,
+    ) -> RouteResponse | None:
+        key = self._make_key(orig_lat, orig_lon, dest_lat, dest_lon, alternatives, max_alternatives)
+        if key in self._cache:
+            timestamp, cached_res = self._cache[key]
+            if time.monotonic() - timestamp < self.CACHE_TTL_SECONDS:
+                return cached_res
+            del self._cache[key]
+        return None
+
+    def put(
+        self,
+        orig_lat: float,
+        orig_lon: float,
+        dest_lat: float,
+        dest_lon: float,
+        alternatives: bool,
+        max_alternatives: int,
+        response: RouteResponse,
+    ) -> None:
+        key = self._make_key(orig_lat, orig_lon, dest_lat, dest_lon, alternatives, max_alternatives)
+        if len(self._cache) >= self.MAX_CACHE_SIZE:
+            oldest_key = min(self._cache.keys(), key=lambda k: self._cache[k][0])
+            del self._cache[oldest_key]
+        self._cache[key] = (time.monotonic(), response)
+
+    def clear(self) -> None:
+        self._cache.clear()
+        self._in_flight.clear()
+
+
+_osrm_cache = OSRMCache()
+
+
+def clear_osrm_cache() -> None:
+    _osrm_cache.clear()
 
 
 async def calculate_routes(
@@ -19,10 +100,95 @@ async def calculate_routes(
     max_alternatives: int,
     transport: httpx.AsyncBaseTransport | None = None,
 ) -> RouteResponse:
+    if not (-90 <= origin_latitude <= 90 and -180 <= origin_longitude <= 180):
+        raise RoutingProviderUnavailable("Origin coordinates are out of valid geographical bounds.")
+    if not (-90 <= destination_latitude <= 90 and -180 <= destination_longitude <= 180):
+        raise RoutingProviderUnavailable("Destination coordinates are out of valid geographical bounds.")
+
+    # Check identical or near-identical locations (< ~1 meter)
+    if abs(origin_latitude - destination_latitude) < 1e-5 and abs(origin_longitude - destination_longitude) < 1e-5:
+        zero_geometry = RouteGeometryOut(
+            type="LineString",
+            coordinates=[(origin_longitude, origin_latitude), (destination_longitude, destination_latitude)],
+        )
+        zero_step = RouteStepOut(
+            instruction="Arrive at destination",
+            name="Destination Point",
+            distance_meters=0.0,
+            duration_seconds=0.0,
+            maneuver={"type": "arrive"},
+        )
+        zero_route = RouteOut(
+            distance_meters=0.0,
+            duration_seconds=0.0,
+            geometry=zero_geometry,
+            steps=[zero_step],
+        )
+        return RouteResponse(routes=[zero_route], provider="OSRM", traffic_aware=False)
+
     base_url = settings.osrm_base_url
-    if base_url is None:
+    if base_url is None or not base_url.strip():
         raise RoutingProviderUnavailable("OSRM is not configured.")
 
+    # Check short-lived cache (only when no custom transport is injected for tests)
+    if transport is None:
+        cached = _osrm_cache.get(
+            origin_latitude, origin_longitude, destination_latitude, destination_longitude, alternatives, max_alternatives
+        )
+        if cached is not None:
+            return cached
+
+    key = _osrm_cache._make_key(
+        origin_latitude, origin_longitude, destination_latitude, destination_longitude, alternatives, max_alternatives
+    )
+
+    async with _osrm_cache._lock:
+        if transport is None and key in _osrm_cache._in_flight:
+            fut = _osrm_cache._in_flight[key]
+            return await fut
+
+        fut = asyncio.get_running_loop().create_future()
+        if transport is None:
+            _osrm_cache._in_flight[key] = fut
+
+    try:
+        res = await _fetch_routes_from_osrm(
+            base_url=base_url.rstrip("/"),
+            origin_latitude=origin_latitude,
+            origin_longitude=origin_longitude,
+            destination_latitude=destination_latitude,
+            destination_longitude=destination_longitude,
+            alternatives=alternatives,
+            max_alternatives=max_alternatives,
+            transport=transport,
+        )
+        if transport is None:
+            _osrm_cache.put(
+                origin_latitude, origin_longitude, destination_latitude, destination_longitude, alternatives, max_alternatives, res
+            )
+        if not fut.done():
+            fut.set_result(res)
+        return res
+    except Exception as exc:
+        if not fut.done():
+            fut.set_exception(exc)
+            fut.exception()
+        raise
+    finally:
+        async with _osrm_cache._lock:
+            _osrm_cache._in_flight.pop(key, None)
+
+
+async def _fetch_routes_from_osrm(
+    base_url: str,
+    origin_latitude: float,
+    origin_longitude: float,
+    destination_latitude: float,
+    destination_longitude: float,
+    alternatives: bool,
+    max_alternatives: int,
+    transport: httpx.AsyncBaseTransport | None = None,
+) -> RouteResponse:
     coordinates = (
         f"{origin_longitude:.6f},{origin_latitude:.6f};"
         f"{destination_longitude:.6f},{destination_latitude:.6f}"
@@ -35,26 +201,66 @@ async def calculate_routes(
         "steps": "true",
     }
 
-    try:
-        async with httpx.AsyncClient(
-            timeout=settings.osrm_timeout_seconds,
-            follow_redirects=False,
-            transport=transport,
-        ) as client:
-            response = await client.get(
-                f"{base_url}/route/v1/driving/{coordinates}",
-                params=params,
-            )
-        response.raise_for_status()
-        if len(response.content) > 10_000_000:
-            raise RoutingProviderUnavailable("OSRM response exceeded the size limit.")
-        payload = response.json()
-    except (httpx.HTTPError, ValueError):
-        raise RoutingProviderUnavailable("OSRM did not return a usable response.") from None
+    max_attempts = 2
+    response_payload: Any = None
 
-    if not isinstance(payload, dict) or payload.get("code") != "Ok":
+    for attempt in range(1, max_attempts + 1):
+        try:
+            async with httpx.AsyncClient(
+                timeout=settings.osrm_timeout_seconds,
+                follow_redirects=False,
+                transport=transport,
+            ) as client:
+                response = await client.get(
+                    f"{base_url}/route/v1/driving/{coordinates}",
+                    params=params,
+                )
+
+            if response.status_code in (502, 503, 504) and attempt < max_attempts:
+                logger.warning(f"OSRM returned HTTP {response.status_code} on attempt {attempt}, retrying...")
+                await asyncio.sleep(0.3)
+                continue
+
+            try:
+                if len(response.content) > 10_000_000:
+                    raise RoutingProviderUnavailable("OSRM response exceeded the size limit.")
+                response_payload = response.json()
+            except ValueError:
+                raise RoutingProviderUnavailable("OSRM did not return a usable response.") from None
+
+            if response.status_code in (400, 404):
+                if isinstance(response_payload, dict) and response_payload.get("code") in ("NoRoute", "NoSegment"):
+                    raise RoutingNoRouteFound("No drivable route found between these locations.")
+                msg = response_payload.get("message") if isinstance(response_payload, dict) else None
+                raise RoutingProviderUnavailable(f"OSRM calculation failed: {msg or 'Invalid query'}")
+
+            if response.status_code >= 400:
+                raise RoutingProviderUnavailable("OSRM did not return a usable response.")
+
+            break
+        except (httpx.TimeoutException, httpx.NetworkError, httpx.ConnectError):
+            if attempt < max_attempts:
+                logger.warning(f"OSRM request failed on attempt {attempt}, retrying...")
+                await asyncio.sleep(0.3)
+                continue
+            raise RoutingProviderUnavailable("OSRM did not return a usable response.") from None
+        except httpx.HTTPError:
+            raise RoutingProviderUnavailable("OSRM did not return a usable response.") from None
+
+    if response_payload is None:
+        raise RoutingProviderUnavailable("OSRM did not return a usable response.")
+
+    if not isinstance(response_payload, dict):
         raise RoutingProviderUnavailable("OSRM could not calculate this route.")
-    raw_routes = payload.get("routes")
+
+    code = response_payload.get("code")
+    if code in ("NoRoute", "NoSegment"):
+        raise RoutingNoRouteFound("No drivable route found between these locations.")
+    if code != "Ok":
+        msg = str(response_payload.get("message") or "OSRM could not calculate this route.")
+        raise RoutingProviderUnavailable(f"OSRM could not calculate this route: {msg}")
+
+    raw_routes = response_payload.get("routes")
     if not isinstance(raw_routes, list) or not raw_routes:
         raise RoutingProviderUnavailable("OSRM returned no routes.")
 

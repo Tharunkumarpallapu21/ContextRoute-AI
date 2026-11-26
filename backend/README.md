@@ -46,6 +46,25 @@ The optional container image starts only the API and does not apply migrations d
 `CONTEXTROUTE_DATABASE_URL` and `CONTEXTROUTE_ADMIN_API_TOKEN` are secrets. Keep them in the hosting provider's secret manager or an untracked local `.env`, never in the Android app or source control. The database role must be restricted to trusted backend use and have the table privileges required by the API. This change does not modify RLS policies or grants; check the target project's existing policies and role privileges before deployment.
 When `CONTEXTROUTE_ENVIRONMENT` is `production` (or `prod`), startup rejects the development database fallback, non-PostgreSQL URLs, and loopback database hosts. If configured, the administrative token must be at least 32 characters.
 
+## Render Deployment & Infrastructure Setup
+
+To deploy the FastAPI backend on Render:
+
+1. **Service Type**: Create a new **Web Service** connected to your repository (selecting the `backend` directory).
+2. **Runtime**: Python 3.12 or Docker (using `backend/Dockerfile`).
+3. **Build Command**: `pip install .`
+4. **Start Command**: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+5. **Health Check Path**: `/health` (or `/api/v1/health/live`).
+6. **Required Environment Variables**:
+   - `CONTEXTROUTE_ENVIRONMENT`: `production`
+   - `CONTEXTROUTE_DATABASE_URL`: Your Supabase connection string using `postgresql+psycopg://` with `?sslmode=require`.
+   - `CONTEXTROUTE_OSRM_BASE_URL`: Trusted OSRM instance URL (e.g., `https://router.project-osrm.org` or your deployed OSRM instance).
+   - `CONTEXTROUTE_ADMIN_API_TOKEN`: Random secret token at least 32 characters long.
+7. **Android Client Configuration**:
+   - **Emulator**: `CONTEXTROUTE_BACKEND_BASE_URL=http://10.0.2.2:8000`
+   - **Local Physical Device**: `CONTEXTROUTE_BACKEND_BASE_URL=http://<YOUR_LOCAL_LAN_IP>:8000`
+   - **Production App**: `CONTEXTROUTE_BACKEND_BASE_URL=https://<your-render-service>.onrender.com` (Release builds strictly enforce HTTPS).
+
 ## API
 
 Interactive OpenAPI documentation is available at `/docs`; the machine-readable document is `/openapi.json`. All application endpoints are under `/api/v1`.
@@ -145,9 +164,9 @@ Tests use fake database sessions and mocked OSRM responses; they do not claim a 
 
 ## Current integration limits
 
-- The Android application is not yet wired to these endpoints: it currently calls OSRM directly and stores hazard reports locally. Android API client/token handling, response adaptation, and local-to-server status mapping remain integration work.
-- No traffic-data provider or OSM import job is configured; provider metadata and observation tables are read-only through this API.
-- OSRM routing remains unavailable until a trusted OSRM endpoint is configured.
+- The Android application routes end-to-end via the FastAPI backend endpoint `/api/v1/routing/routes`, which proxies and validates calls to OSRM. Release builds enforce HTTPS.
+- No live traffic-data provider or OSM import job is configured; provider metadata and observation tables are read-only through this API.
+- OSRM routing requires `CONTEXTROUTE_OSRM_BASE_URL` to be set to a reachable OSRM server instance.
 - Context-aware route reranking and personalized safety scoring are not implemented. OSRM alternatives are returned in provider order, with no fabricated score.
 - Administrative hazard status changes require `CONTEXTROUTE_ADMIN_API_TOKEN`.
 - The existing database's actual RLS policies and grants must be verified in the target Supabase project before deployment; this implementation does not alter them.

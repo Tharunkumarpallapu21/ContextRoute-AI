@@ -7,7 +7,7 @@ from alembic import op
 import sqlalchemy as sa
 
 revision = "0002_guest_sync"
-down_revision = "0001_initial"
+down_revision = "0001_initial_schema"
 branch_labels = None
 depends_on = None
 

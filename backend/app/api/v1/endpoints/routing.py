@@ -4,7 +4,7 @@ from fastapi import APIRouter, HTTPException, status
 
 from app.schemas.common import ApiResponse, SourceMetadata
 from app.schemas.routing import RouteRequest, RouteResponse
-from app.services.osrm import RoutingProviderUnavailable, calculate_routes
+from app.services.osrm import RoutingNoRouteFound, RoutingProviderUnavailable, calculate_routes
 
 router = APIRouter(prefix="/routing", tags=["routing"])
 
@@ -30,6 +30,11 @@ async def create_routes(payload: RouteRequest) -> ApiResponse[RouteResponse]:
                 attribution="Route estimates are not traffic-aware.",
             ),
         )
+    except RoutingNoRouteFound as err:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(err) or "No drivable route found between these locations.",
+        ) from None
     except RoutingProviderUnavailable:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,

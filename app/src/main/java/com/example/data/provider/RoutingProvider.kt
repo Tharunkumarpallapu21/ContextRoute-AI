@@ -1,7 +1,7 @@
 package com.example.data.provider
 
 import com.example.data.local.IndiaFormatters
-import com.example.BuildConfig
+import com.example.data.remote.BackendUrlValidator
 import com.example.data.model.DataSourceProvenance
 import com.example.data.model.GeoPoint
 import com.example.data.model.HazardReport
@@ -105,13 +105,15 @@ class OsrmRoutingProvider(
         localHazards: List<HazardReport>
     ): RoutingResult = withContext(Dispatchers.IO) {
         val osrmProfile = "driving"
-        val baseUrl = BuildConfig.CONTEXTROUTE_BACKEND_BASE_URL.trim().trimEnd('/')
-        if (baseUrl.isBlank()) {
+        val baseUrlResult = BackendUrlValidator.validateBaseUrl()
+        if (baseUrlResult.isFailure) {
+            val err = baseUrlResult.exceptionOrNull()
             return@withContext RoutingResult.Unavailable(
-                title = "Backend not configured",
-                reason = "Set CONTEXTROUTE_BACKEND_BASE_URL to the deployed ContextRoute API."
+                title = "Backend configuration error",
+                reason = err?.message ?: "Set CONTEXTROUTE_BACKEND_BASE_URL to the deployed ContextRoute API."
             )
         }
+        val baseUrl = baseUrlResult.getOrThrow()
         val payload = String.format(
             Locale.ENGLISH,
             "{\"origin\":{\"latitude\":%.6f,\"longitude\":%.6f},\"destination\":{\"latitude\":%.6f,\"longitude\":%.6f},\"alternatives\":true,\"max_alternatives\":2}",
@@ -128,16 +130,31 @@ class OsrmRoutingProvider(
 
         runCatching {
             client.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
                 if (!response.isSuccessful) {
+                    val serverDetail = parseBackendErrorMessage(body)
+                    val titleText = when (response.code) {
+                        400 -> "No routes available"
+                        503 -> "Routing service unavailable"
+                        else -> "Routing service error"
+                    }
+                    val reasonText = serverDetail.ifBlank {
+                        "The OSRM routing provider returned HTTP ${response.code}. No routes were found."
+                    }
                     return@withContext RoutingResult.Unavailable(
-                        title = "Routing service unavailable",
-                        reason = "The OSRM routing provider returned HTTP ${response.code}. No routes were invented."
+                        title = titleText,
+                        reason = reasonText
                     )
                 }
-                val body = response.body?.string().orEmpty()
                 val envelopeAdapter = moshi.adapter(BackendRoutingEnvelopeDto::class.java)
-                val envelope = envelopeAdapter.fromJson(body)
+                val envelope = runCatching { envelopeAdapter.fromJson(body) }.getOrNull()
                 val backendRoutes = envelope?.data?.routes.orEmpty()
+                if (backendRoutes.isEmpty()) {
+                    return@withContext RoutingResult.Unavailable(
+                        title = "No routes found",
+                        reason = "The routing provider returned zero routes for this start and destination."
+                    )
+                }
                 val osrmRoutes = backendRoutes.map { route ->
                     val legSteps = route.steps.orEmpty().map { step ->
                         OsrmStepDto(
@@ -163,10 +180,32 @@ class OsrmRoutingProvider(
                 )
             }
         }.getOrElse { err ->
-            RoutingResult.Unavailable(
-                title = "Routes unavailable right now",
-                reason = "Could not connect to the ContextRoute backend (${err.javaClass.simpleName}). Check the backend URL, cleartext policy, and server availability."
-            )
+            when (err) {
+                is java.net.UnknownHostException, is java.net.ConnectException -> {
+                    RoutingResult.Unavailable(
+                        title = "Backend unreachable",
+                        reason = "Could not connect to the ContextRoute backend (${err.javaClass.simpleName}). Check backend URL, network connectivity, and server availability."
+                    )
+                }
+                is java.net.SocketTimeoutException -> {
+                    RoutingResult.Unavailable(
+                        title = "Connection timeout",
+                        reason = "The request timed out while communicating with the routing backend. Please try again."
+                    )
+                }
+                is java.io.IOException -> {
+                    RoutingResult.Unavailable(
+                        title = "Network error",
+                        reason = "A network error occurred while reaching the routing backend (${err.message ?: "IOException"})."
+                    )
+                }
+                else -> {
+                    RoutingResult.Unavailable(
+                        title = "Routes unavailable right now",
+                        reason = "Could not connect to the ContextRoute backend (${err.javaClass.simpleName}). Check the backend URL, cleartext policy, and server availability."
+                    )
+                }
+            }
         }
     }
 
@@ -175,6 +214,17 @@ class OsrmRoutingProvider(
             .addLast(KotlinJsonAdapterFactory())
             .build()
         private val responseAdapter = moshi.adapter(OsrmResponseDto::class.java)
+
+        fun parseBackendErrorMessage(json: String): String {
+            if (json.isBlank()) return ""
+            return runCatching {
+                val detailMatch = Regex("\"detail\"\\s*:\\s*\"([^\"]+)\"").find(json)
+                if (detailMatch != null) return@runCatching detailMatch.groupValues[1]
+                val msgMatch = Regex("\"message\"\\s*:\\s*\"([^\"]+)\"").find(json)
+                if (msgMatch != null) return@runCatching msgMatch.groupValues[1]
+                ""
+            }.getOrDefault("")
+        }
 
         fun defaultOkHttpClient(): OkHttpClient = OkHttpClient.Builder()
             .connectTimeout(10, TimeUnit.SECONDS)
