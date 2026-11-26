@@ -486,6 +486,12 @@ fun ContextRouteApp(
                                 },
                                 onSavePersonalContact = emergencyViewModel::saveEmergencyContact,
                                 onRefreshLocation = emergencyViewModel::refreshLocation,
+                                onPlanDirections = { facility ->
+                                    routePlannerViewModel.planRouteToEmergencyFacility(facility)
+                                    val prefs = travelPrefsState
+                                    routePlannerViewModel.findRoutes(prefs)
+                                    homeNavController.navigate(HomeRoutes.ROUTE_ALTERNATIVES)
+                                },
                                 onFeedback = ::showFeedback
                             )
                         }

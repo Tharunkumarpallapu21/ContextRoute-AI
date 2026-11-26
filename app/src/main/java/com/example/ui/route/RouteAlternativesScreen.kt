@@ -85,10 +85,11 @@ fun RouteAlternativesScreen(
                     Column {
                         Text(
                             text = "Route Alternatives",
-                            style = MaterialTheme.typography.titleMedium
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "${uiState.startingLocation} → ${uiState.destinationLocation}",
+                            text = "${uiState.startingLocation.ifBlank { "GPS Location" }} → ${uiState.destinationLocation}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -124,7 +125,7 @@ fun RouteAlternativesScreen(
                     .fillMaxSize()
                     .widthIn(max = 840.dp)
             ) {
-                // Interactive map preview for route polylines
+                // Interactive map preview
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -151,7 +152,7 @@ fun RouteAlternativesScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(0.58f),
-                    shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
+                    shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
                     color = MaterialTheme.colorScheme.surface,
                     shadowElevation = 4.dp
                 ) {
@@ -204,6 +205,7 @@ fun RouteAlternativesScreen(
                                             Text(
                                                 text = unavailable.title,
                                                 style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.SemiBold,
                                                 color = MaterialTheme.colorScheme.onBackground
                                             )
                                         }
@@ -218,12 +220,14 @@ fun RouteAlternativesScreen(
                                         ) {
                                             OutlinedButton(
                                                 onClick = onEditLocations,
+                                                shape = RoundedCornerShape(10.dp),
                                                 modifier = Modifier.weight(1f)
                                             ) {
                                                 Text("Edit Locations")
                                             }
                                             Button(
                                                 onClick = onRetryFindRoutes,
+                                                shape = RoundedCornerShape(10.dp),
                                                 modifier = Modifier.weight(1f)
                                             ) {
                                                 Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -249,7 +253,9 @@ fun RouteAlternativesScreen(
                                     Text(
                                         text = "${routes.size} route(s) from ${success.providerName} (${success.profileUsed} profile)",
                                         style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        fontWeight = FontWeight.Medium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
                                     )
                                 }
 
@@ -272,7 +278,7 @@ fun RouteAlternativesScreen(
                                     .padding(20.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                OutlinedButton(onClick = onEditLocations) {
+                                OutlinedButton(onClick = onEditLocations, shape = RoundedCornerShape(10.dp)) {
                                     Text("Choose locations to find routes")
                                 }
                             }
@@ -300,24 +306,29 @@ private fun RouteAlternativeCard(
         shape = RoundedCornerShape(16.dp),
         color = if (isSelected) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surface,
         border = BorderStroke(
-            width = 1.dp,
-            color = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.45f) else MaterialTheme.colorScheme.outlineVariant
+            width = if (isSelected) 1.5.dp else 1.dp,
+            color = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.6f) else MaterialTheme.colorScheme.outlineVariant
         )
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            // Header Row: Icon + Label + Provenance Badge
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
                     Icon(
                         imageVector = Icons.Outlined.Route,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(22.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
@@ -326,8 +337,7 @@ private fun RouteAlternativeCard(
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onBackground,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
@@ -344,24 +354,26 @@ private fun RouteAlternativeCard(
                 }
             }
 
-            // Distance + ETA
+            // Duration + Distance Row
             Row(
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalAlignment = Alignment.CenterVertically
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.Bottom
             ) {
                 Text(
                     text = IndiaFormatters.formatEtaMinutes(route.durationMinutes),
                     style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
                 )
                 Text(
                     text = LocationHelper.formatDistanceKm(route.distanceKm),
                     style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onBackground
                 )
             }
 
-            // Characteristics
+            // Summary / Characteristics
             if (route.characteristics.isNotEmpty()) {
                 Text(
                     text = route.characteristics.joinToString(" • "),
@@ -370,7 +382,7 @@ private fun RouteAlternativeCard(
                 )
             }
 
-            // Factual suitability reasons
+            // Suitability Bullet Points
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 route.suitabilityReasons.forEach { reason ->
                     Text(
@@ -381,7 +393,7 @@ private fun RouteAlternativeCard(
                 }
             }
 
-            // Honest preference caveats
+            // Caveats
             if (route.preferenceCaveats.isNotEmpty()) {
                 Surface(
                     shape = RoundedCornerShape(10.dp),
@@ -407,6 +419,7 @@ private fun RouteAlternativeCard(
                 }
             }
 
+            // Action Buttons Row
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)

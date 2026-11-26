@@ -14,6 +14,34 @@ object IndiaFormatters {
         return formatter.format(Date(millis))
     }
 
+    fun computePlusCode(lat: Double, lon: Double, locality: String? = null): String {
+        val codeAlphabet = "23456789CFGHJMPQRVWX"
+        val adjLat = (lat + 90.0).coerceIn(0.0, 179.99999)
+        val adjLon = (lon + 180.0).coerceIn(0.0, 359.99999)
+
+        val c1 = codeAlphabet[(adjLat / 8.0).toInt().coerceIn(0, 19)]
+        val c2 = codeAlphabet[(adjLon / 18.0).toInt().coerceIn(0, 19)]
+        val latRem1 = (adjLat % 8.0) * 20.0 / 8.0
+        val lonRem1 = (adjLon % 18.0) * 20.0 / 18.0
+
+        val c3 = codeAlphabet[latRem1.toInt().coerceIn(0, 19)]
+        val c4 = codeAlphabet[lonRem1.toInt().coerceIn(0, 19)]
+        val latRem2 = (latRem1 % 1.0) * 20.0
+        val lonRem2 = (lonRem1 % 1.0) * 20.0
+
+        val c5 = codeAlphabet[latRem2.toInt().coerceIn(0, 19)]
+        val c6 = codeAlphabet[lonRem2.toInt().coerceIn(0, 19)]
+        val latRem3 = (latRem2 % 1.0) * 20.0
+        val lonRem3 = (lonRem2 % 1.0) * 20.0
+
+        val c7 = codeAlphabet[latRem3.toInt().coerceIn(0, 19)]
+        val c8 = codeAlphabet[lonRem3.toInt().coerceIn(0, 19)]
+
+        val shortCode = "$c1$c2$c3$c4+$c5$c6$c7$c8".substring(2)
+        val locSuffix = if (!locality.isNullOrBlank()) " $locality" else ""
+        return "$shortCode$locSuffix".trim()
+    }
+
     fun formatRelativeAge(
         createdMillis: Long,
         nowMillis: Long = System.currentTimeMillis()

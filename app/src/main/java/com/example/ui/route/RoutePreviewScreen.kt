@@ -1,5 +1,6 @@
 package com.example.ui.route
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -34,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -72,7 +74,8 @@ fun RoutePreviewScreen(
                 title = {
                     Text(
                         text = "Route Preview",
-                        style = MaterialTheme.typography.titleLarge
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold
                     )
                 },
                 navigationIcon = {
@@ -97,6 +100,7 @@ fun RoutePreviewScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
+            // Top ~58% map preview
             InteractiveVectorMap(
                 centerPoint = uiState.mapCenter,
                 zoomLevel = uiState.mapZoom,
@@ -115,26 +119,27 @@ fun RoutePreviewScreen(
                     .weight(0.58f)
             )
 
+            // Bottom ~42% route summary sheet
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(0.42f),
-                shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
+                shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
                 color = MaterialTheme.colorScheme.surface,
                 shadowElevation = 6.dp
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                        .padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Column(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth()
                             .verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         if (route != null) {
                             Row(
@@ -145,11 +150,12 @@ fun RoutePreviewScreen(
                                 Text(
                                     text = "${IndiaFormatters.formatEtaMinutes(route.durationMinutes)} (${LocationHelper.formatDistanceKm(route.distanceKm)})",
                                     style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.primary
                                 )
                                 Text(
                                     text = route.routeLabel,
-                                    style = MaterialTheme.typography.labelLarge,
+                                    style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -159,11 +165,21 @@ fun RoutePreviewScreen(
                             }
                         }
 
-                        Text(
-                            text = "From: ${uiState.startingLocation}\nTo: ${uiState.destinationLocation}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
+                        // From / To Address Block
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = "From: ${uiState.startingLocation.ifBlank { "GPS Location" }}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                            Text(
+                                text = "To: ${uiState.destinationLocation}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                        }
 
                         val contextParts = listOfNotNull(
                             travelPrefs.selectedVehicle?.label,
@@ -177,6 +193,7 @@ fun RoutePreviewScreen(
                             )
                         }
 
+                        // Secondary Action Buttons Row
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -184,6 +201,7 @@ fun RoutePreviewScreen(
                             OutlinedButton(
                                 onClick = onEditLocations,
                                 shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Text("Edit Locations", maxLines = 1)
@@ -191,6 +209,7 @@ fun RoutePreviewScreen(
                             OutlinedButton(
                                 onClick = onChangeRoute,
                                 shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Text("Change Route", maxLines = 1)
@@ -198,18 +217,23 @@ fun RoutePreviewScreen(
                         }
                     }
 
+                    // Primary Navigation CTA Button
                     Button(
                         onClick = onStartNavigation,
                         enabled = route != null,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(50.dp)
+                            .height(52.dp)
                             .testTag("start_navigation_button")
                     ) {
-                        Icon(Icons.Filled.Navigation, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Filled.Navigation, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Start Navigation")
+                        Text(
+                            text = "Start Navigation",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
                     }
                 }
             }

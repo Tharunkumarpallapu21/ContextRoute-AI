@@ -26,9 +26,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.LocationOn
@@ -720,12 +722,7 @@ private fun InteractiveMapPickerView(
     modifier: Modifier = Modifier
 ) {
     val isStart = target == LocationSearchTarget.STARTING_LOCATION
-    val headerTitle = if (isStart) "Pick Starting Location" else "Pick Destination"
-    val confirmLabel = if (isStart) {
-        stringResource(R.string.confirm_location)
-    } else {
-        stringResource(R.string.confirm_destination)
-    }
+    val headerTitle = if (isStart) "Select Starting Location" else "Select Destination"
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -733,10 +730,18 @@ private fun InteractiveMapPickerView(
             TopAppBar(
                 windowInsets = WindowInsets(0, 0, 0, 0),
                 title = {
-                    Text(
-                        text = headerTitle,
-                        style = MaterialTheme.typography.titleMedium
-                    )
+                    Column {
+                        Text(
+                            text = headerTitle,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "Tap map or search location",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 },
                 navigationIcon = {
                     IconButton(
@@ -768,9 +773,36 @@ private fun InteractiveMapPickerView(
                 isPickerMode = true,
                 showOsmTiles = settings.showOsmTiles,
                 allowNetworkTiles = uiState.isNetworkAvailable,
-                attributionBottomPaddingDp = 152
+                attributionBottomPaddingDp = 160
             )
 
+            // Floating Recenter Target Button
+            uiState.userGpsLocation?.let { gps ->
+                Surface(
+                    onClick = { onViewportChanged(gps, 14.5f) },
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 16.dp, end = 16.dp),
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    shadowElevation = 4.dp
+                ) {
+                    Box(
+                        modifier = Modifier.padding(12.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.MyLocation,
+                            contentDescription = "Recenter to GPS",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                }
+            }
+
+            // Bottom Location Readout Card
             Surface(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -778,20 +810,24 @@ private fun InteractiveMapPickerView(
                     .padding(16.dp),
                 shape = RoundedCornerShape(18.dp),
                 color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 shadowElevation = 6.dp
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Icon(
-                            imageVector = Icons.Filled.LocationOn,
+                            imageVector = Icons.Outlined.LocationOn,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(28.dp)
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(10.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = uiState.pickerResolvedName ?: String.format(
@@ -800,8 +836,8 @@ private fun InteractiveMapPickerView(
                                     uiState.pickerCenter.latitude,
                                     uiState.pickerCenter.longitude
                                 ),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onBackground,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
@@ -810,11 +846,23 @@ private fun InteractiveMapPickerView(
                                 text = if (uiState.isReverseGeocodingPicker) {
                                     "Looking up place name..."
                                 } else {
-                                    uiState.pickerResolvedSubtitle ?: "Pan or zoom map to position the pin"
+                                    "Tap map to reposition pin"
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                        }
+                        uiState.userGpsLocation?.let { gps ->
+                            IconButton(
+                                onClick = { onViewportChanged(gps, 14.5f) },
+                                modifier = Modifier.minimumInteractiveComponentSize()
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.MyLocation,
+                                    contentDescription = "Recenter GPS",
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            }
                         }
                     }
 
@@ -823,12 +871,20 @@ private fun InteractiveMapPickerView(
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp)
+                            .height(50.dp)
                             .testTag("confirm_map_picker_button")
                     ) {
-                        Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
+                        )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(confirmLabel)
+                        Text(
+                            text = "Continue",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
                     }
                 }
             }
