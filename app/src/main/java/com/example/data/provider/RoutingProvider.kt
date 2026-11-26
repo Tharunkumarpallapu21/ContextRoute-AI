@@ -165,7 +165,7 @@ class OsrmRoutingProvider(
         }.getOrElse { err ->
             RoutingResult.Unavailable(
                 title = "Routes unavailable right now",
-                reason = "Could not connect to the OSRM routing provider (${err.javaClass.simpleName}). Connect to the internet to fetch real routes."
+                reason = "Could not connect to the ContextRoute backend (${err.javaClass.simpleName}). Check the backend URL, cleartext policy, and server availability."
             )
         }
     }

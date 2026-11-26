@@ -22,10 +22,10 @@ The verified Supabase database is currently at `0001_initial`. Before applying p
 alembic current
 alembic history
 alembic upgrade 0001_initial:head --sql
-uvicorn app.main:app --reload
+uvicorn app.main:app --reload --host 0.0.0.0
 ```
 
-The offline command renders only revisions after `0001_initial`; it does not connect to or change a database. Review the rendered SQL and the target schema before a separately approved `alembic upgrade head`. The API listens on `http://127.0.0.1:8000`.
+The offline command renders SQL only; it does not connect to or change a database. The API listens on port 8000. For the Android emulator, set the root `.env` value `CONTEXTROUTE_BACKEND_BASE_URL=http://10.0.2.2:8000`; `10.0.2.2` routes from the emulator to the development host. For a physical device using Codespaces, forward port 8000 in VS Code, set its visibility to Public so the native app can reach the HTTPS forwarded URL without GitHub browser cookies, and set that URL as `CONTEXTROUTE_BACKEND_BASE_URL` in the root `.env`. Public forwarding exposes the API to the internet; retain authentication for writes and use HTTPS. Debug builds allow local cleartext HTTP, but release builds require an HTTPS backend URL. For a physical device using a local computer, use the computer's reachable LAN address and ensure the firewall allows the API port.
 The optional container image starts only the API and does not apply migrations during startup. Run reviewed migrations as a separate deployment step.
 
 ## Environment
