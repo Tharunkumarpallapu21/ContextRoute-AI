@@ -5,14 +5,18 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.data.model.DataSourceProvenance
 import com.example.data.model.GeoPoint
 import com.example.data.model.GeocodedPlace
+import com.example.data.model.GeocodingResult
 import com.example.data.model.HazardCategory
 import com.example.data.model.LocationSearchTarget
+import com.example.data.model.ReverseGeocodeResult
 import com.example.data.model.RouteAlternative
 import com.example.data.model.RoutingResult
 import com.example.data.model.TravelPreferencesState
+import com.example.data.provider.GeocodingProvider
 import com.example.ui.navigation.RoutePlannerViewModel
 import com.example.ui.report.ReportFlowStep
 import com.example.ui.report.ReportHazardViewModel
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -30,6 +34,37 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+
+private class UnavailableGeocodingProvider : GeocodingProvider {
+    override suspend fun searchIndia(query: String): GeocodingResult {
+        return GeocodingResult.Success(emptyList())
+    }
+    override suspend fun reverseGeocode(point: GeoPoint): ReverseGeocodeResult {
+        return ReverseGeocodeResult.Unavailable("Place name unavailable offline")
+    }
+}
+
+private class DelayedControllableGeocodingProvider : GeocodingProvider {
+    val pointA = GeoPoint(12.0, 77.0)
+    val pointB = GeoPoint(13.0, 78.0)
+
+    val deferredA = CompletableDeferred<ReverseGeocodeResult>()
+    val deferredB = CompletableDeferred<ReverseGeocodeResult>()
+
+    override suspend fun searchIndia(query: String): GeocodingResult {
+        return GeocodingResult.Success(emptyList())
+    }
+
+    override suspend fun reverseGeocode(point: GeoPoint): ReverseGeocodeResult {
+        return if (point.latitude == pointA.latitude && point.longitude == pointA.longitude) {
+            deferredA.await()
+        } else if (point.latitude == pointB.latitude && point.longitude == pointB.longitude) {
+            deferredB.await()
+        } else {
+            ReverseGeocodeResult.Success("Other Place", "Other Subtitle")
+        }
+    }
+}
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -108,6 +143,65 @@ class MapPickerViewModelTest {
         viewModel.openMapPicker(LocationSearchTarget.DESTINATION)
         assertEquals(destPoint, viewModel.uiState.value.pickerCenter)
         assertEquals(LocationSearchTarget.DESTINATION, viewModel.uiState.value.pickerTarget)
+    }
+
+    // Task 1: Offline & unavailable reverse-geocoding fallback test
+    @Test
+    fun `reverseGeocodePickerPoint handles unavailable reverse geocoding gracefully`() = runTest {
+        val fakeProvider = UnavailableGeocodingProvider()
+        val viewModel = RoutePlannerViewModel(geocodingProvider = fakeProvider)
+
+        val point = GeoPoint(13.6288, 79.4192)
+        viewModel.openMapPicker(LocationSearchTarget.DESTINATION)
+        viewModel.onMapPickerViewportChanged(point, 14.0f)
+
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        testScheduler.advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isReverseGeocodingPicker)
+        assertNull(viewModel.uiState.value.pickerResolvedName)
+        assertNotNull(viewModel.uiState.value.pickerResolvedSubtitle)
+        assertTrue(viewModel.uiState.value.pickerResolvedSubtitle!!.contains("Place name unavailable offline"))
+
+        // Confirm selection with coordinate fallback
+        val originalStart = viewModel.uiState.value.startSelection
+        viewModel.confirmMapPickerSelection()
+
+        assertEquals("Pinned location (13.6288, 79.4192)", viewModel.uiState.value.destinationSelection.label)
+        assertEquals(point, viewModel.uiState.value.destinationSelection.coordinates)
+        assertEquals(originalStart, viewModel.uiState.value.startSelection)
+    }
+
+    // Task 2: Stale async reverse-geocoding cancellation test
+    @Test
+    fun `stale async reverse geocoding responses do not overwrite newer viewport selection`() = runTest {
+        val fakeProvider = DelayedControllableGeocodingProvider()
+        val viewModel = RoutePlannerViewModel(geocodingProvider = fakeProvider)
+
+        viewModel.openMapPicker(LocationSearchTarget.DESTINATION)
+
+        // 1. Move to Point A
+        viewModel.onMapPickerViewportChanged(fakeProvider.pointA, 14.0f)
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+
+        // 2. Move to Point B before Point A completes
+        viewModel.onMapPickerViewportChanged(fakeProvider.pointB, 14.0f)
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+
+        // 3. Complete Point A's delayed response first (which was cancelled by Point B update)
+        fakeProvider.deferredA.complete(ReverseGeocodeResult.Success("Stale Address A", "Stale Subtitle A"))
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+
+        // 4. Complete Point B's delayed response
+        fakeProvider.deferredB.complete(ReverseGeocodeResult.Success("Correct Address B", "Correct Subtitle B"))
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        testScheduler.advanceUntilIdle()
+
+        // Assert: pickerCenter equals Point B, and resolved name is Address B (never Stale Address A)
+        assertEquals(fakeProvider.pointB, viewModel.uiState.value.pickerCenter)
+        assertEquals("Correct Address B", viewModel.uiState.value.pickerResolvedName)
+        assertEquals("Correct Subtitle B", viewModel.uiState.value.pickerResolvedSubtitle)
+        assertFalse(viewModel.uiState.value.isReverseGeocodingPicker)
     }
 
     // Part C.11 & Phase 3: Viewport updates, zoom clamping, reverse geocoding & POI selection
