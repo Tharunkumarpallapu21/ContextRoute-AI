@@ -144,23 +144,21 @@ def nearby_places(
 ) -> PagedResponse[PlaceOut]:
     if radius_m > settings.max_nearby_radius_m:
         raise HTTPException(status_code=422, detail=f"radius_m must not exceed {settings.max_nearby_radius_m}.")
-    params = {
+    params: dict[str, Any] = {
         "latitude": latitude,
         "longitude": longitude,
         "radius_m": radius_m,
-        "category": category,
         "limit": page_size,
         "offset": (page - 1) * page_size,
     }
-    filters = """
-        p.is_active = TRUE
-        AND ST_DWithin(
-            p.location,
-            ST_SetSRID(ST_MakePoint(:longitude, :latitude), 4326)::geography,
-            :radius_m
-        )
-        AND (:category IS NULL OR c.slug = :category)
-    """
+    where_parts = [
+        "p.is_active = TRUE",
+        "ST_DWithin(p.location, ST_SetSRID(ST_MakePoint(:longitude, :latitude), 4326)::geography, :radius_m)",
+    ]
+    if category is not None:
+        params["category"] = category
+        where_parts.append("c.slug = :category")
+    filters = " AND ".join(where_parts)
     total = db.execute(
         text(
             "SELECT count(*) FROM places p LEFT JOIN place_categories c ON c.id = p.category_id "
