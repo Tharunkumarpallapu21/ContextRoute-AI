@@ -4,35 +4,19 @@ services:
     env: python
     plan: free
     rootDir: backend
-    buildCommand: "pip install --upgrade pip && pip install -r requirements.txt"
+    buildCommand: "pip install --upgrade pip && pip install ."
     startCommand: "uvicorn app.main:app --host 0.0.0.0 --port $PORT"
     healthCheckPath: /health
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.10
-      - key: ENVIRONMENT
+      - key: CONTEXTROUTE_ENVIRONMENT
         value: production
-      - key: DEBUG
-        value: "false"
-      - key: LOG_LEVEL
-        value: INFO
-      - key: ALLOWED_HOSTS
-        value: "*"
-      - key: API_V1_STR
+      - key: CONTEXTROUTE_API_V1_PREFIX
         value: /api/v1
-      - key: OSRM_BASE_URL
+      - key: CONTEXTROUTE_OSRM_BASE_URL
         value: https://router.project-osrm.org
-      - key: NOMINATIM_BASE_URL
-        value: https://nominatim.openstreetmap.org
-      - key: EXTERNAL_PROVIDER_USER_AGENT
-        value: ContextRouteAI-Backend/1.0 (BTech-Project)
-      - key: EXTERNAL_PROVIDER_TIMEOUT_SECONDS
-        value: "10.0"
-      - key: PROVIDER_CACHE_TTL_SECONDS
-        value: "3600"
-      - key: SECRET_KEY
-        generateValue: true
-      - key: DATABASE_URL
+      - key: CONTEXTROUTE_OSRM_TIMEOUT_SECONDS
+        value: "8.0"
+      - key: CONTEXTROUTE_DATABASE_URL
         sync: false
-      - key: DB_PREPARE_THRESHOLD
-        value: "0"

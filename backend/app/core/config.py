@@ -25,7 +25,10 @@ class Settings(BaseSettings):
     def normalize_osrm_base_url(cls, value: str | None) -> str | None:
         if value is None or not value.strip():
             return None
-        return value.rstrip("/")
+        v = value.strip().rstrip("/")
+        if v.endswith("/route/v1"):
+            v = v[:-9].rstrip("/")
+        return v if v else None
 
     @field_validator("admin_api_token", mode="before")
     @classmethod

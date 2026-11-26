@@ -15,7 +15,7 @@ services:
     env: python
     plan: free
     rootDir: backend
-    buildCommand: "pip install --upgrade pip && pip install -r requirements.txt"
+    buildCommand: "pip install --upgrade pip && pip install ."
     startCommand: "uvicorn app.main:app --host 0.0.0.0 --port $PORT"
     healthCheckPath: /health
 ```
@@ -29,12 +29,11 @@ services:
 3. Connect your GitHub repository. Render will automatically detect `render.yaml`.
 4. Configure required Environment Variables in the Render Dashboard:
    - `PYTHON_VERSION`: `3.12.10`
-   - `ENVIRONMENT`: `production`
-   - `DEBUG`: `false`
-   - `ALLOWED_HOSTS`: `*`
-   - `DATABASE_URL`: `postgresql+psycopg://postgres.ref:PASSWORD@aws-0-region.pooler.supabase.com:6543/postgres?sslmode=require`
-   - `DB_PREPARE_THRESHOLD`: `0`
-   - `SECRET_KEY`: `<Generate a random 32-byte secret string>`
+   - `CONTEXTROUTE_ENVIRONMENT`: `production`
+   - `CONTEXTROUTE_DATABASE_URL`: `postgresql+psycopg://postgres.idtcbgpujqiyimdvtpgg:<YOUR_URL_ENCODED_PASSWORD>@aws-1-ap-south-1.pooler.supabase.com:5432/postgres?sslmode=require`
+   - `CONTEXTROUTE_OSRM_BASE_URL`: `https://router.project-osrm.org`
+   - `CONTEXTROUTE_OSRM_TIMEOUT_SECONDS`: `8.0`
+   - `CONTEXTROUTE_ADMIN_API_TOKEN`: `<Generate a random 32+ character secret string>`
 5. Click **Apply**. Render will trigger the initial build and deployment.
 
 ---
@@ -48,7 +47,7 @@ services:
    ```
 3. Verify readiness & database connectivity probe:
    ```bash
-   curl https://contextroute-backend.onrender.com/health/ready
+   curl https://contextroute-backend.onrender.com/api/v1/health/ready
    ```
 
 ---
