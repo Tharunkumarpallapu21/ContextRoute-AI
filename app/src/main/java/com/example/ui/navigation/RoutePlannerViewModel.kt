@@ -96,6 +96,7 @@ data class RoutePlannerUiState(
     val currentStepIndex: Int = 0,
     val remainingDistanceKm: Double? = null,
     val remainingMinutes: Int? = null,
+    val useValhallaRouting: Boolean = false,
     val wizardState: RouteWizardState = RouteWizardState()
 ) {
     val canFindRoutes: Boolean
@@ -161,7 +162,11 @@ class RoutePlannerViewModel(
         clientProv.attachContext(appCtx)
 
         activeGeocodingProvider = BackendGeocodingProvider(clientProv, geocodingProvider)
-        activeRoutingProvider = BackendRoutingProvider(clientProv, routingProvider)
+        activeRoutingProvider = if (_uiState.value.useValhallaRouting) {
+            com.example.data.provider.ValhallaRoutingProvider()
+        } else {
+            BackendRoutingProvider(clientProv, routingProvider)
+        }
 
         val syncMgr = OfflineSyncManager(clientProv, hStore)
         offlineSyncManager = syncMgr
@@ -190,6 +195,15 @@ class RoutePlannerViewModel(
         val ctx = appContext ?: return
         _uiState.update {
             it.copy(isNetworkAvailable = LocationHelper.isNetworkAvailable(ctx))
+        }
+    }
+
+    fun setUseValhallaRouting(enabled: Boolean, valhallaUrlOverride: String? = null) {
+        _uiState.update { it.copy(useValhallaRouting = enabled) }
+        activeRoutingProvider = if (enabled) {
+            com.example.data.provider.ValhallaRoutingProvider(valhallaUrlOverride = valhallaUrlOverride)
+        } else {
+            routingProvider
         }
     }
 
