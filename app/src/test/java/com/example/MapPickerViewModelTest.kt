@@ -5,8 +5,13 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.data.model.DataSourceProvenance
 import com.example.data.model.GeoPoint
 import com.example.data.model.GeocodedPlace
+import com.example.data.model.HazardCategory
 import com.example.data.model.LocationSearchTarget
+import com.example.data.model.RouteAlternative
+import com.example.data.model.RoutingResult
+import com.example.data.model.TravelPreferencesState
 import com.example.ui.navigation.RoutePlannerViewModel
+import com.example.ui.report.ReportFlowStep
 import com.example.ui.report.ReportHazardViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -44,6 +49,7 @@ class MapPickerViewModelTest {
         Dispatchers.resetMain()
     }
 
+    // Part C.10: Map picker fallbacks
     @Test
     fun `openMapPicker uses target selection coordinate when present`() = runTest {
         val viewModel = RoutePlannerViewModel()
@@ -74,7 +80,7 @@ class MapPickerViewModelTest {
     }
 
     @Test
-    fun `openMapPicker respects fallback order for destination`() = runTest {
+    fun `openMapPicker respects destination target selection coordinates`() = runTest {
         val viewModel = RoutePlannerViewModel()
 
         val destPoint = GeoPoint(15.3647, 75.1240) // Hubballi
@@ -93,6 +99,7 @@ class MapPickerViewModelTest {
         assertEquals(LocationSearchTarget.DESTINATION, viewModel.uiState.value.pickerTarget)
     }
 
+    // Part C.11: Viewport updates, zoom clamping & picker confirmation
     @Test
     fun `map picker viewport updates and zoom clamping work as expected`() = runTest {
         val viewModel = RoutePlannerViewModel()
@@ -105,6 +112,12 @@ class MapPickerViewModelTest {
 
         viewModel.onMapPickerViewportChanged(newCenter, 2.0f) // Under min zoom
         assertEquals(4.0f, viewModel.uiState.value.pickerZoom, 0.01f)
+
+        viewModel.zoomIn()
+        assertEquals(6.4f, viewModel.uiState.value.mapZoom, 0.1f)
+
+        viewModel.zoomOut()
+        assertEquals(5.2f, viewModel.uiState.value.mapZoom, 0.1f)
     }
 
     @Test
@@ -121,6 +134,44 @@ class MapPickerViewModelTest {
         assertEquals(selectedPoint, viewModel.uiState.value.destinationSelection.coordinates)
     }
 
+    // Part C.13: Route selection & alternative handling
+    @Test
+    fun `selectRouteAlternative updates selected index and route safely`() = runTest {
+        val viewModel = RoutePlannerViewModel()
+
+        viewModel.selectGeocodedPlace(
+            LocationSearchTarget.STARTING_LOCATION,
+            GeocodedPlace("p1", "Start", "Addr", GeoPoint(12.0, 77.0), DataSourceProvenance.ACTUAL_PROVIDER)
+        )
+        viewModel.selectGeocodedPlace(
+            LocationSearchTarget.DESTINATION,
+            GeocodedPlace("p2", "End", "Addr", GeoPoint(13.0, 78.0), DataSourceProvenance.ACTUAL_PROVIDER)
+        )
+
+        viewModel.findRoutes(TravelPreferencesState())
+        assertEquals(0, viewModel.uiState.value.selectedRouteIndex)
+
+        viewModel.selectRouteAlternative(1)
+        assertEquals(1, viewModel.uiState.value.selectedRouteIndex)
+    }
+
+    // Part C.14: Navigation state transitions
+    @Test
+    fun `startNavigationSession and endNavigationSession manage isNavigating state cleanly`() = runTest {
+        val viewModel = RoutePlannerViewModel()
+
+        assertFalse(viewModel.uiState.value.isNavigating)
+
+        // Attempt start with no selected route
+        viewModel.startNavigationSession()
+        assertFalse(viewModel.uiState.value.isNavigating)
+
+        // End navigation
+        viewModel.endNavigationSession()
+        assertFalse(viewModel.uiState.value.isNavigating)
+    }
+
+    // Part C.15: Hazard report submission & hazard map picker
     @Test
     fun `ReportHazardViewModel hazard map picker open, update viewport, recenter, confirm`() = runTest {
         val hazardViewModel = ReportHazardViewModel(app)
@@ -138,5 +189,26 @@ class MapPickerViewModelTest {
         assertEquals(pickedLocation.latitude, hazardViewModel.uiState.value.selectedLatitude)
         assertEquals(pickedLocation.longitude, hazardViewModel.uiState.value.selectedLongitude)
         assertTrue(hazardViewModel.uiState.value.locationName.contains("14.4426, 79.9865") || hazardViewModel.uiState.value.locationName.isNotBlank())
+    }
+
+    @Test
+    fun `ReportHazardViewModel validates category selection and report step flow`() = runTest {
+        val hazardViewModel = ReportHazardViewModel(app)
+
+        assertFalse(hazardViewModel.uiState.value.canReview)
+        hazardViewModel.onSelectCategory(HazardCategory.POTHOLE)
+        assertTrue(hazardViewModel.uiState.value.canReview)
+
+        hazardViewModel.onDescriptionChange("Deep pothole near highway junction")
+        hazardViewModel.goToReview()
+        assertEquals(ReportFlowStep.REVIEW, hazardViewModel.uiState.value.step)
+
+        hazardViewModel.backToEdit()
+        assertEquals(ReportFlowStep.COMPOSE, hazardViewModel.uiState.value.step)
+
+        hazardViewModel.startNewReport()
+        assertNull(hazardViewModel.uiState.value.selectedCategory)
+        assertEquals("", hazardViewModel.uiState.value.description)
+        assertEquals(ReportFlowStep.COMPOSE, hazardViewModel.uiState.value.step)
     }
 }
