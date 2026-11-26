@@ -59,15 +59,32 @@ object PhotoStorageHelper {
         }
     }
 
+    fun createCameraImageUri(context: Context): Uri {
+        val tempFile = File(
+            File(context.cacheDir, "camera_photos").apply { if (!exists()) mkdirs() },
+            "camera_hazard_${System.currentTimeMillis()}.jpg"
+        )
+        return androidx.core.content.FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            tempFile
+        )
+    }
+
     suspend fun copyAndOptimizePickedPhoto(
         context: Context,
         uri: Uri
     ): PhotoSaveResult = withContext(Dispatchers.IO) {
         runCatching {
+            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                ?: return@withContext PhotoSaveResult.Error("Could not read selected image.")
+
+            if (bytes.isEmpty()) {
+                return@withContext PhotoSaveResult.Error("Selected image file is empty.")
+            }
+
             val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            context.contentResolver.openInputStream(uri)?.use { stream ->
-                BitmapFactory.decodeStream(stream, null, boundsOpts)
-            } ?: return@withContext PhotoSaveResult.Error("Could not read selected image.")
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, boundsOpts)
 
             if (boundsOpts.outWidth <= 0 || boundsOpts.outHeight <= 0) {
                 return@withContext PhotoSaveResult.Error("Unsupported or corrupted image file.")
@@ -82,9 +99,8 @@ object PhotoStorageHelper {
             val decodeOpts = BitmapFactory.Options().apply {
                 inSampleSize = sampleSize
             }
-            val bitmap = context.contentResolver.openInputStream(uri)?.use { stream ->
-                BitmapFactory.decodeStream(stream, null, decodeOpts)
-            } ?: return@withContext PhotoSaveResult.Error("Unable to decode the selected photo.")
+            val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, decodeOpts)
+                ?: return@withContext PhotoSaveResult.Error("Unable to decode the selected photo.")
 
             val targetFile = File(
                 getPhotoDir(context),

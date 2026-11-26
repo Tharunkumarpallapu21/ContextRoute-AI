@@ -3,9 +3,10 @@ package com.example.ui.report
 import android.Manifest
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -33,6 +34,7 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.MyLocation
+import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -54,12 +56,16 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -67,6 +73,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.local.IndiaFormatters
+import com.example.data.local.PhotoStorageHelper
 import com.example.data.model.AppSettingsState
 import com.example.data.model.HazardCategory
 import com.example.data.model.HazardReport
@@ -83,10 +90,33 @@ fun ReportHazardScreen(
     onReturnHome: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val photoPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri ->
+    val context = LocalContext.current
+
+    val galleryPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
         viewModel.onPhotoPicked(uri)
+    }
+
+    var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
+    val cameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture()
+    ) { success: Boolean ->
+        if (success && pendingCameraUri != null) {
+            viewModel.onPhotoPicked(pendingCameraUri)
+        }
+    }
+
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted: Boolean ->
+        if (granted) {
+            val uri = PhotoStorageHelper.createCameraImageUri(context)
+            pendingCameraUri = uri
+            cameraLauncher.launch(uri)
+        } else {
+            viewModel.onPhotoPicked(null)
+        }
     }
 
     val gpsPermissionLauncher = rememberLauncherForActivityResult(
@@ -94,12 +124,9 @@ fun ReportHazardScreen(
     ) { perms ->
         val granted = perms[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
             perms[Manifest.permission.ACCESS_COARSE_LOCATION] == true
-        if (granted) {
-            viewModel.fetchCurrentGpsLocation()
-        } else {
-            viewModel.fetchCurrentGpsLocation()
-        }
+        viewModel.fetchCurrentGpsLocation()
     }
+
     // Map Picker Modal for Hazard Location
     if (uiState.showMapPickerDialog) {
         AlertDialog(
@@ -199,7 +226,8 @@ fun ReportHazardScreen(
                 title = {
                     Text(
                         text = stringResource(R.string.report_title),
-                        style = MaterialTheme.typography.titleLarge
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold
                     )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -217,26 +245,25 @@ fun ReportHazardScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .widthIn(max = 800.dp)
+                    .widthIn(max = 760.dp)
             ) {
+                // Segmented Tab Toggle: New Report vs My Reports
                 SingleChoiceSegmentedButtonRow(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 6.dp)
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
                 ) {
                     SegmentedButton(
                         selected = !uiState.showHistoryTab,
                         onClick = { viewModel.setShowHistoryTab(false) },
-                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                        modifier = Modifier.testTag("report_new_tab")
+                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2)
                     ) {
                         Text("New Report")
                     }
                     SegmentedButton(
                         selected = uiState.showHistoryTab,
                         onClick = { viewModel.setShowHistoryTab(true) },
-                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                        modifier = Modifier.testTag("report_history_tab")
+                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)
                     ) {
                         Text("My Reports (${uiState.reportHistory.size})")
                     }
@@ -251,9 +278,10 @@ fun ReportHazardScreen(
                 } else {
                     when (uiState.step) {
                         ReportFlowStep.COMPOSE -> {
-                            ComposeReportView(
+                            ComposeHazardReportForm(
                                 uiState = uiState,
                                 onSelectCategory = viewModel::onSelectCategory,
+                                onDescriptionChange = viewModel::onDescriptionChange,
                                 onLocationNameChange = viewModel::onLocationNameChange,
                                 onFetchGps = {
                                     gpsPermissionLauncher.launch(
@@ -264,116 +292,63 @@ fun ReportHazardScreen(
                                     )
                                 },
                                 onOpenMapPicker = viewModel::openMapPicker,
-                                onDescriptionChange = viewModel::onDescriptionChange,
-                                onAttachPhoto = {
-                                    photoPickerLauncher.launch(
-                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                                    )
-                                },
+                                onChoosePhoto = { galleryPickerLauncher.launch("image/*") },
+                                onTakePhoto = { cameraPermissionLauncher.launch(Manifest.permission.CAMERA) },
                                 onRemovePhoto = viewModel::removeAttachedPhoto,
                                 onReviewClick = viewModel::goToReview
                             )
                         }
-
                         ReportFlowStep.REVIEW -> {
-                            ReviewReportView(
+                            ReviewHazardReportView(
                                 uiState = uiState,
-                                onBackToEdit = viewModel::backToEdit,
-                                onSubmit = viewModel::submitLocalReport
+                                onEditClick = viewModel::backToEdit,
+                                onSubmitClick = viewModel::submitLocalReport
                             )
                         }
-
                         ReportFlowStep.CONFIRMATION -> {
-                            ConfirmationReportView(
-                                report = uiState.lastSavedReport,
-                                onViewReport = {
-                                    uiState.lastSavedReport?.let { saved ->
-                                        viewModel.setShowHistoryTab(true)
-                                        viewModel.openReportDetails(saved)
-                                    }
-                                },
-                                onReportAnother = viewModel::startNewReport,
-                                onReturnHome = {
-                                    viewModel.startNewReport()
-                                    onReturnHome()
-                                }
+                            ReportConfirmationView(
+                                lastSavedReport = uiState.lastSavedReport,
+                                onStartNew = viewModel::startNewReport,
+                                onReturnHome = onReturnHome
                             )
                         }
                     }
                 }
-
             }
         }
     }
 }
 
 @Composable
-private fun ComposeReportView(
+private fun ComposeHazardReportForm(
     uiState: ReportHazardUiState,
     onSelectCategory: (HazardCategory) -> Unit,
+    onDescriptionChange: (String) -> Unit,
     onLocationNameChange: (String) -> Unit,
     onFetchGps: () -> Unit,
     onOpenMapPicker: () -> Unit,
-    onDescriptionChange: (String) -> Unit,
-    onAttachPhoto: () -> Unit,
+    onChoosePhoto: () -> Unit,
+    onTakePhoto: () -> Unit,
     onRemovePhoto: () -> Unit,
     onReviewClick: () -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        item(key = "cat_title") {
-            Text(
-                text = "1. Select Hazard Category",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-        }
-
-        val pairs = ReportCategory.entries.chunked(2)
-        items(pairs.size) { rowIdx ->
-            val rowItems = pairs[rowIdx]
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                rowItems.forEach { category ->
-                    val isSelected = uiState.selectedCategory == category.hazardCategory
-                    Surface(
-                        modifier = Modifier
-                            .weight(1f)
-                            .minimumInteractiveComponentSize()
-                            .clip(RoundedCornerShape(16.dp))
-                            .clickable { onSelectCategory(category.hazardCategory) }
-                            .testTag("hazard_cat_${category.hazardCategory.id}"),
-                        shape = RoundedCornerShape(16.dp),
-                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer
-                        else MaterialTheme.colorScheme.surfaceContainerLow
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(104.dp)
-                                .padding(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            HazardBadgeIcon(category, size = 44.dp)
-                            Text(
-                                text = category.label,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                }
-                if (rowItems.size == 1) {
-                    Spacer(modifier = Modifier.weight(1f))
-                }
+        item(key = "category_section") {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "1. Hazard Category",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+                HazardCategoryGrid(
+                    selectedCategory = uiState.selectedCategory,
+                    onSelectCategory = onSelectCategory
+                )
             }
         }
 
@@ -382,6 +357,7 @@ private fun ComposeReportView(
                 Text(
                     text = "2. Location (Optional)",
                     style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onBackground
                 )
                 OutlinedTextField(
@@ -390,7 +366,9 @@ private fun ComposeReportView(
                     label = { Text("Road name, landmark, or area") },
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("report_location_input")
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -399,6 +377,7 @@ private fun ComposeReportView(
                     OutlinedButton(
                         onClick = onFetchGps,
                         enabled = !uiState.isFetchingGps,
+                        shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.weight(1f)
                     ) {
                         Icon(Icons.Outlined.MyLocation, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -407,6 +386,7 @@ private fun ComposeReportView(
                     }
                     OutlinedButton(
                         onClick = onOpenMapPicker,
+                        shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.weight(1f)
                     ) {
                         Icon(Icons.Outlined.Map, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -429,6 +409,7 @@ private fun ComposeReportView(
                 Text(
                     text = "3. Road Condition Details",
                     style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onBackground
                 )
                 OutlinedTextField(
@@ -450,6 +431,7 @@ private fun ComposeReportView(
                 Text(
                     text = "4. Attach Photo (Optional)",
                     style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onBackground
                 )
                 if (uiState.isAttachingPhoto) {
@@ -468,22 +450,39 @@ private fun ComposeReportView(
                 }
                 val photoPath = uiState.attachedPhotoPath
                 if (photoPath == null) {
-                    OutlinedButton(
-                        onClick = onAttachPhoto,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .testTag("attach_hazard_photo_button")
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Icon(Icons.Outlined.AddPhotoAlternate, contentDescription = null)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Choose Photo")
+                        OutlinedButton(
+                            onClick = onChoosePhoto,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("attach_hazard_photo_button")
+                        ) {
+                            Icon(Icons.Outlined.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Choose Photo")
+                        }
+                        OutlinedButton(
+                            onClick = onTakePhoto,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("take_hazard_photo_button")
+                        ) {
+                            Icon(Icons.Outlined.PhotoCamera, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Take Photo")
+                        }
                     }
                 } else {
                     Surface(
                         shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLow
+                        color = MaterialTheme.colorScheme.surfaceVariant
                     ) {
                         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             LocalPhotoPreview(
@@ -497,10 +496,13 @@ private fun ComposeReportView(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                OutlinedButton(onClick = onAttachPhoto, modifier = Modifier.weight(1f)) {
-                                    Text("Replace")
+                                OutlinedButton(onClick = onChoosePhoto, shape = RoundedCornerShape(10.dp), modifier = Modifier.weight(1f)) {
+                                    Text("Choose New")
                                 }
-                                OutlinedButton(onClick = onRemovePhoto, modifier = Modifier.weight(1f)) {
+                                OutlinedButton(onClick = onTakePhoto, shape = RoundedCornerShape(10.dp), modifier = Modifier.weight(1f)) {
+                                    Text("Retake Photo")
+                                }
+                                OutlinedButton(onClick = onRemovePhoto, shape = RoundedCornerShape(10.dp), modifier = Modifier.weight(1f)) {
                                     Text("Remove", color = MaterialTheme.colorScheme.error)
                                 }
                             }
@@ -520,105 +522,66 @@ private fun ComposeReportView(
                     .height(50.dp)
                     .testTag("review_hazard_report_button")
             ) {
-                Text("Review Report")
+                Text(
+                    text = "Review Report",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
             }
         }
     }
 }
 
 @Composable
-private fun ReviewReportView(
-    uiState: ReportHazardUiState,
-    onBackToEdit: () -> Unit,
-    onSubmit: () -> Unit
+private fun HazardCategoryGrid(
+    selectedCategory: HazardCategory?,
+    onSelectCategory: (HazardCategory) -> Unit
 ) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        item(key = "review_card") {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Text(
-                        text = "Review Hazard Report",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                    Text(
-                        text = "Category: ${uiState.selectedCategory?.let { ReportCategory.from(it).label }.orEmpty()}",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Text(
-                        text = "Location: ${uiState.locationName.ifBlank { "Not specified" }}",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Text(
-                        text = "Details: ${uiState.description.ifBlank { "No additional text provided" }}",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    uiState.attachedPhotoPath?.let { path ->
-                        LocalPhotoPreview(
-                            photoPath = path,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(160.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                        )
-                    }
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant
-                    ) {
-                        Text(
-                            text = "This report will be saved locally on your device. No remote backend is connected in this release.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(10.dp)
-                        )
-                    }
-                }
-            }
-        }
-
-        uiState.saveErrorMessage?.let { err ->
-            item(key = "save_err") {
-                Text(text = err, color = MaterialTheme.colorScheme.error)
-            }
-        }
-
-        item(key = "review_actions") {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        HazardCategory.entries.chunked(2).forEach { rowCategories ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                OutlinedButton(
-                    onClick = onBackToEdit,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp)
-                ) {
-                    Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Edit")
+                rowCategories.forEach { cat ->
+                    val isSelected = cat == selectedCategory
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { onSelectCategory(cat) },
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(
+                            width = if (isSelected) 1.5.dp else 1.dp,
+                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+                        )
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            val catConfig = ReportCategory.from(cat)
+                            Icon(
+                                imageVector = catConfig.icon,
+                                contentDescription = null,
+                                tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(22.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = catConfig.label,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
                 }
-                Button(
-                    onClick = onSubmit,
-                    enabled = !uiState.isSaving,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp)
-                        .testTag("submit_hazard_report_button")
-                ) {
-                    Text(if (uiState.isSaving) "Saving..." else "Save Locally")
+                if (rowCategories.size == 1) {
+                    Spacer(modifier = Modifier.weight(1f))
                 }
             }
         }
@@ -626,78 +589,188 @@ private fun ReviewReportView(
 }
 
 @Composable
-private fun ConfirmationReportView(
-    report: HazardReport?,
-    onViewReport: () -> Unit,
-    onReportAnother: () -> Unit,
+private fun ReviewHazardReportView(
+    uiState: ReportHazardUiState,
+    onEditClick: () -> Unit,
+    onSubmitClick: () -> Unit
+) {
+    val category = uiState.selectedCategory ?: return
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        ) {
+            Column(
+                modifier = Modifier.padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = "Review Road Hazard Report",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val catConfig = ReportCategory.from(category)
+                    Icon(
+                        imageVector = catConfig.icon,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = catConfig.label,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+
+                Text(
+                    text = "Location: ${uiState.locationName.ifBlank { "Location not specified" }}",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+
+                if (uiState.description.isNotBlank()) {
+                    Text(
+                        text = "Details: ${uiState.description}",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+
+                uiState.attachedPhotoPath?.let { path ->
+                    LocalPhotoPreview(
+                        photoPath = path,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(180.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                    )
+                }
+
+                uiState.saveErrorMessage?.let { err ->
+                    Text(
+                        text = err,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            OutlinedButton(
+                onClick = onEditClick,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .height(50.dp)
+            ) {
+                Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("Edit")
+            }
+
+            Button(
+                onClick = onSubmitClick,
+                enabled = !uiState.isSaving,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .height(50.dp)
+                    .testTag("submit_hazard_report_button")
+            ) {
+                if (uiState.isSaving) {
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Saving...")
+                } else {
+                    Text("Submit Report", fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReportConfirmationView(
+    lastSavedReport: HazardReport?,
+    onStartNew: () -> Unit,
     onReturnHome: () -> Unit
 ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(20.dp),
+            .padding(24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow
+            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
         ) {
             Column(
-                modifier = Modifier.padding(20.dp),
+                modifier = Modifier.padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                HazardBadgeIcon(
-                    ReportCategory.from(report?.hazardType ?: HazardCategory.OTHER_HAZARD),
-                    size = 48.dp,
-                    displaySeverity = ReportSeverity.CONFIRMED
-                )
                 Text(
-                    text = "Report Saved Locally",
+                    text = "Hazard Report Saved",
                     style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onBackground
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
                 )
-                if (report != null) {
+                lastSavedReport?.let { r ->
                     Text(
-                        text = "Local Reference ID: ${report.reportId}",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary
+                        text = "Report ID: ${r.reportId}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = "${ReportCategory.from(report.hazardType).label} • ${report.localStatus.label}",
-                        style = MaterialTheme.typography.bodyMedium,
+                        text = r.syncStatusLabel,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Text(
-                    text = "Stored safely on this device and available in Route Details and Report History.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            }
+        }
 
-                Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(24.dp))
 
-                Button(
-                    onClick = onViewReport,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("View Report")
-                }
-                OutlinedButton(
-                    onClick = onReportAnother,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Report Another Hazard")
-                }
-                TextButton(
-                    onClick = onReturnHome,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Return Home")
-                }
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Button(
+                onClick = onStartNew,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+            ) {
+                Text("Report Another Hazard")
+            }
+            OutlinedButton(
+                onClick = onReturnHome,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+            ) {
+                Text("Return to Map")
             }
         }
     }
@@ -749,21 +822,25 @@ private fun ReportHistoryList(
                     .clip(RoundedCornerShape(14.dp))
                     .clickable { onOpenReport(report) },
                 shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow
+                color = MaterialTheme.colorScheme.surfaceVariant
             ) {
                 Row(
                     modifier = Modifier.padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    HazardBadgeIcon(
-                        ReportCategory.from(report.hazardType),
-                        size = 36.dp
+                    val catConfig = ReportCategory.from(report.hazardType)
+                    Icon(
+                        imageVector = catConfig.icon,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(28.dp)
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = ReportCategory.from(report.hazardType).label,
+                            text = catConfig.label,
                             style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onBackground
                         )
                         Text(

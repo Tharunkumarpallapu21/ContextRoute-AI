@@ -3,10 +3,10 @@ package com.example.ui.emergency
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
+import android.provider.ContactsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,6 +42,7 @@ import androidx.compose.material.icons.outlined.LocalPolice
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.MedicalServices
 import androidx.compose.material.icons.outlined.MyLocation
+import androidx.compose.material.icons.outlined.PersonSearch
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.AlertDialog
@@ -110,6 +111,47 @@ fun EmergencyAssistanceScreen(
         if (granted) onRefreshLocation()
     }
 
+    val contactPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickContact()
+    ) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        runCatching {
+            val resolver = context.contentResolver
+            resolver.query(uri, null, null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val idIdx = cursor.getColumnIndex(ContactsContract.Contacts._ID)
+                    val nameIdx = cursor.getColumnIndex(ContactsContract.Contacts.DISPLAY_NAME)
+                    val contactId = if (idIdx >= 0) cursor.getString(idIdx) else null
+                    val contactName = if (nameIdx >= 0) cursor.getString(nameIdx).orEmpty() else ""
+
+                    var contactPhone = ""
+                    if (!contactId.isNullOrBlank()) {
+                        resolver.query(
+                            ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                            null,
+                            "${ContactsContract.CommonDataKinds.Phone.CONTACT_ID} = ?",
+                            arrayOf(contactId),
+                            null
+                        )?.use { pCursor ->
+                            if (pCursor.moveToFirst()) {
+                                val pIdx = pCursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER)
+                                if (pIdx >= 0) contactPhone = pCursor.getString(pIdx).orEmpty()
+                            }
+                        }
+                    }
+                    if (contactPhone.isNotBlank()) {
+                        onSavePersonalContact(contactName, contactPhone)
+                        onFeedback("Saved contact: ${contactName.ifBlank { contactPhone }}")
+                    } else {
+                        onFeedback("No phone number found for this contact.")
+                    }
+                }
+            }
+        }.onFailure {
+            onFeedback("Could not read contact from phone book.")
+        }
+    }
+
     fun openDialer(number: String) {
         val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number"))
         runCatching {
@@ -147,10 +189,22 @@ fun EmergencyAssistanceScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "Saved locally on this device only. Enter contact name and phone number.",
+                        text = "Saved locally on this device only. Select from phone contacts or enter manually.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    OutlinedButton(
+                        onClick = {
+                            showContactEditor = false
+                            contactPickerLauncher.launch(null)
+                        },
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Outlined.PersonSearch, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Pick from Phone Contacts")
+                    }
                     OutlinedTextField(
                         value = nameInput,
                         onValueChange = { nameInput = it },
@@ -487,7 +541,7 @@ fun EmergencyAssistanceScreen(
                     ) {
                         Column(
                             modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -538,6 +592,16 @@ fun EmergencyAssistanceScreen(
                                         Spacer(modifier = Modifier.width(4.dp))
                                         Text("Call")
                                     }
+                                }
+                            } else {
+                                OutlinedButton(
+                                    onClick = { contactPickerLauncher.launch(null) },
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Icon(Icons.Outlined.PersonSearch, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text("Pick from Phone Contacts")
                                 }
                             }
                         }

@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.outlined.Emergency
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.AddAlert
 import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
@@ -364,6 +365,12 @@ fun LiveNavigationScreen(
                     routeOverviewRequest++
                 }
             )
+            NavigationFloatingButton(
+                icon = Icons.Outlined.Emergency,
+                contentDescription = "Emergency Assistance 112",
+                tint = MaterialTheme.colorScheme.error,
+                onClick = onOpenEmergency
+            )
         }
 
         Row(
@@ -406,10 +413,10 @@ fun LiveNavigationScreen(
                 text = currentStep?.roadName?.takeIf(String::isNotBlank) ?: uiState.destinationLocation,
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = 10.dp)
+                    .padding(horizontal = 8.dp)
                     .clip(RoundedCornerShape(50))
                     .background(NavigationBlue)
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
                 color = NavigationWhite,
                 style = MaterialTheme.typography.labelLarge,
                 textAlign = TextAlign.Center,
@@ -417,25 +424,52 @@ fun LiveNavigationScreen(
                 overflow = TextOverflow.Ellipsis
             )
 
-            Surface(
-                modifier = Modifier.testTag("navigation_report_hazard_button"),
-                shape = RoundedCornerShape(50),
-                color = NavigationWhite,
-                shadowElevation = 3.dp,
-                onClick = { reportSheetVisible = true }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                Surface(
+                    modifier = Modifier.testTag("navigation_report_hazard_button"),
+                    shape = RoundedCornerShape(50),
+                    color = NavigationWhite,
+                    shadowElevation = 3.dp,
+                    onClick = { reportSheetVisible = true }
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.AddAlert,
-                        contentDescription = null,
-                        tint = NavigationBlue,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Text("Report", color = NavigationText, style = MaterialTheme.typography.labelLarge)
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.AddAlert,
+                            contentDescription = null,
+                            tint = NavigationBlue,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text("Report", color = NavigationText, style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+
+                Surface(
+                    modifier = Modifier.testTag("navigation_emergency_button"),
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.error,
+                    shadowElevation = 3.dp,
+                    onClick = onOpenEmergency
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Emergency,
+                            contentDescription = "112 Emergency Help",
+                            tint = Color.White,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text("112", color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }
