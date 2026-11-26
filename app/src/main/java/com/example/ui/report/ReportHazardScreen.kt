@@ -56,6 +56,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -75,9 +76,10 @@ import com.example.R
 import com.example.data.local.IndiaFormatters
 import com.example.data.local.PhotoStorageHelper
 import com.example.data.model.AppSettingsState
+import com.example.data.model.GeoPoint
 import com.example.data.model.HazardCategory
 import com.example.data.model.HazardReport
-import com.example.ui.map.InteractiveVectorMap
+import com.example.ui.map.HomeMapLibre
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -129,6 +131,7 @@ fun ReportHazardScreen(
 
     // Map Picker Modal for Hazard Location
     if (uiState.showMapPickerDialog) {
+        var recenterTrigger by remember { mutableIntStateOf(0) }
         AlertDialog(
             onDismissRequest = viewModel::closeMapPicker,
             title = { Text("Pin Hazard Location") },
@@ -139,13 +142,15 @@ fun ReportHazardScreen(
                         .height(280.dp)
                         .clip(RoundedCornerShape(12.dp))
                 ) {
-                    InteractiveVectorMap(
+                    HomeMapLibre(
                         centerPoint = uiState.pickerCenter,
                         zoomLevel = uiState.pickerZoom,
-                        onViewportChanged = viewModel::onMapPickerViewportChanged,
+                        userGpsLocation = uiState.selectedLatitude?.let { lat ->
+                            uiState.selectedLongitude?.let { lon -> GeoPoint(lat, lon) }
+                        },
                         isPickerMode = true,
-                        showOsmTiles = settings.showOsmTiles,
-                        attributionBottomPaddingDp = 8
+                        recenterTrigger = recenterTrigger,
+                        onViewportChanged = viewModel::onMapPickerViewportChanged
                     )
                 }
             },

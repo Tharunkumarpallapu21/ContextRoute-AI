@@ -28,6 +28,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import com.example.ui.map.HomeMapLibre
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -721,6 +725,7 @@ private fun InteractiveMapPickerView(
     onConfirmClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var recenterTrigger by remember { mutableIntStateOf(0) }
     val isStart = target == LocationSearchTarget.STARTING_LOCATION
     val headerTitle = if (isStart) "Select Starting Location" else "Select Destination"
 
@@ -765,21 +770,19 @@ private fun InteractiveMapPickerView(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            InteractiveVectorMap(
+            com.example.ui.map.HomeMapLibre(
                 centerPoint = uiState.pickerCenter,
                 zoomLevel = uiState.pickerZoom,
-                onViewportChanged = onViewportChanged,
                 userGpsLocation = uiState.userGpsLocation,
                 isPickerMode = true,
-                showOsmTiles = settings.showOsmTiles,
-                allowNetworkTiles = uiState.isNetworkAvailable,
-                attributionBottomPaddingDp = 160
+                recenterTrigger = recenterTrigger,
+                onViewportChanged = onViewportChanged
             )
 
             // Floating Recenter Target Button
-            uiState.userGpsLocation?.let { gps ->
+            uiState.userGpsLocation?.let { _ ->
                 Surface(
-                    onClick = { onViewportChanged(gps, 14.5f) },
+                    onClick = { recenterTrigger++ },
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(top = 16.dp, end = 16.dp),

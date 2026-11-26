@@ -269,8 +269,7 @@ fun ContextRouteApp(
                                         centerMapIfIdle = true,
                                         setAsStartIfUnset = true
                                     )
-                                },
-                                onTileLoadStatusChanged = routePlannerViewModel::onTileLoadStatusChanged
+                                }
                             )
                         }
 

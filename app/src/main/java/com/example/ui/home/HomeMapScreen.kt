@@ -69,7 +69,6 @@ fun HomeMapScreen(
     onOpenProfile: () -> Unit,
     onLocationPermissionResult: (Boolean) -> Unit,
     onRetryGps: () -> Unit,
-    onTileLoadStatusChanged: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
