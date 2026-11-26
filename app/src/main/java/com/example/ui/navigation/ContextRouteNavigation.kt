@@ -3,6 +3,7 @@ package com.example.ui.navigation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
@@ -170,7 +171,13 @@ fun ContextRouteApp(
 
     val homeBackStackEntry by homeNavController.currentBackStackEntryAsState()
     val currentHomeRoute = homeBackStackEntry?.destination?.route
-    val showBottomBar = !(activeTab == BottomNavTab.HOME && currentHomeRoute == HomeRoutes.LIVE_NAVIGATION)
+    val exploreBackStackEntry by exploreNavController.currentBackStackEntryAsState()
+    val currentExploreRoute = exploreBackStackEntry?.destination?.route
+    val showBottomBar = when (activeTab) {
+        BottomNavTab.HOME -> currentHomeRoute == HomeRoutes.HOME_MAP
+        BottomNavTab.EXPLORE -> currentExploreRoute == ExploreRoutes.EXPLORE_HOME
+        BottomNavTab.REPORT -> true
+    }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -213,6 +220,7 @@ fun ContextRouteApp(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
         ) {
             when (activeTab) {
                 BottomNavTab.HOME -> {
@@ -344,7 +352,8 @@ fun ContextRouteApp(
                                 onNextVehicleClick = {
                                     homeNavController.navigate(HomeRoutes.VEHICLE_PREFERENCES)
                                 },
-                                onDoneClick = { homeNavController.popBackStack() }
+                                onDoneClick = { homeNavController.popBackStack() },
+                                routeHazards = routePlannerUiState.selectedRoute?.nearbyHazards.orEmpty()
                             )
                         }
 
@@ -418,16 +427,24 @@ fun ContextRouteApp(
                         composable(HomeRoutes.LIVE_NAVIGATION) {
                             LiveNavigationScreen(
                                 uiState = routePlannerUiState,
-                                settings = profileUiState.settings,
                                 onViewportChanged = routePlannerViewModel::onMapViewportChanged,
                                 onOpenRouteOverview = {
                                     homeNavController.navigate(HomeRoutes.ROUTE_DETAILS)
                                 },
-                                onOpenAssistance = {
-                                    homeNavController.navigate(HomeRoutes.NAVIGATION_ASSISTANCE)
+                                onSubmitQuickReport = { category, point ->
+                                    reportHazardViewModel.submitQuickReport(
+                                        category.hazardCategory,
+                                        point
+                                    )
                                 },
                                 onOpenEmergency = {
                                     homeNavController.navigate(HomeRoutes.EMERGENCY_ASSISTANCE)
+                                },
+                                onOpenTravelContext = {
+                                    homeNavController.navigate(HomeRoutes.TRAVEL_CONTEXT)
+                                },
+                                onOpenSettings = {
+                                    homeNavController.navigate(HomeRoutes.SETTINGS)
                                 },
                                 onEndNavigation = {
                                     routePlannerViewModel.endNavigationSession()

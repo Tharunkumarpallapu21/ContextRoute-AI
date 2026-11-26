@@ -46,6 +46,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -235,10 +236,32 @@ fun IconSelectionCard(
 }
 
 @Composable
+fun <T> IconSelectionList(
+    items: List<IconSelectionItem<T>>,
+    isSelected: (T) -> Boolean,
+    onItemClick: (T) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        items.forEach { item ->
+            key(item.testTag) {
+                TravelContextOptionRow(
+                    label = item.label,
+                    description = item.clarification,
+                    icon = item.icon,
+                    selected = isSelected(item.value),
+                    onClick = { onItemClick(item.value) },
+                    modifier = Modifier.testTag(item.testTag)
+                )
+            }
+        }
+    }
+}
+
+@Composable
 fun TravelContextSection(
     selectedPurpose: TravelPurpose?,
     onPurposeClick: (TravelPurpose) -> Unit,
-    columns: Int = 3,
     modifier: Modifier = Modifier
 ) {
     val items = remember {
@@ -289,11 +312,10 @@ fun TravelContextSection(
             color = MaterialTheme.colorScheme.onBackground
         )
         Spacer(modifier = Modifier.height(10.dp))
-        IconSelectionGrid(
+        IconSelectionList(
             items = items,
             isSelected = { it == selectedPurpose },
-            onItemClick = onPurposeClick,
-            columns = columns
+            onItemClick = onPurposeClick
         )
     }
 }
@@ -302,7 +324,6 @@ fun TravelContextSection(
 fun TravellingWithSection(
     selectedOptions: Set<TravellingWithOption>,
     onOptionClick: (TravellingWithOption) -> Unit,
-    columns: Int = 3,
     modifier: Modifier = Modifier
 ) {
     val items = remember {
@@ -353,11 +374,10 @@ fun TravellingWithSection(
             color = MaterialTheme.colorScheme.onBackground
         )
         Spacer(modifier = Modifier.height(10.dp))
-        IconSelectionGrid(
+        IconSelectionList(
             items = items,
             isSelected = { selectedOptions.contains(it) },
-            onItemClick = onOptionClick,
-            columns = columns
+            onItemClick = onOptionClick
         )
     }
 }
@@ -366,7 +386,6 @@ fun TravellingWithSection(
 fun AssistanceOptionsSection(
     selectedOptions: Set<AssistanceRequirement>,
     onOptionClick: (AssistanceRequirement) -> Unit,
-    columns: Int = 2,
     modifier: Modifier = Modifier
 ) {
     val items = remember {
@@ -416,11 +435,10 @@ fun AssistanceOptionsSection(
             color = MaterialTheme.colorScheme.onBackground
         )
         Spacer(modifier = Modifier.height(10.dp))
-        IconSelectionGrid(
+        IconSelectionList(
             items = items,
             isSelected = { selectedOptions.contains(it) },
-            onItemClick = onOptionClick,
-            columns = columns
+            onItemClick = onOptionClick
         )
     }
 }

@@ -1,49 +1,77 @@
-from typing import Generator, Optional
-from fastapi import Depends, Header
+import hashlib
+import hmac
+from collections.abc import Generator
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import Depends, Header, HTTPException, status
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.core.exceptions import UnauthorizedError
-from app.core.security import hash_token
-from app.db.session import get_db
-from app.models.guest_session import GuestDeviceSession
-from app.repositories.guest_session_repository import GuestSessionRepository
+from app.core.config import settings
+from app.db.session import SessionLocal
 
-def get_db_session() -> Generator[Session, None, None]:
-    """Dependency for injecting a database session."""
-    yield from get_db()
 
-def get_required_guest_token(
-    x_guest_token: Optional[str] = Header(None, alias="X-Guest-Token")
-) -> str:
-    """Extracts required X-Guest-Token header or raises 401 UnauthorizedError."""
-    if not x_guest_token or not x_guest_token.strip():
-        raise UnauthorizedError("X-Guest-Token header is required for this operation.")
-    return x_guest_token.strip()
+def get_db() -> Generator[Session, None, None]:
+    session = SessionLocal()
+    try:
+        yield session
+    finally:
+        session.close()
 
-def get_current_guest_session(
-    db: Session = Depends(get_db_session),
-    x_guest_token: Optional[str] = Header(None, alias="X-Guest-Token")
-) -> GuestDeviceSession:
-    """Extracts required X-Guest-Token header, hashes it, and resolves active non-expired session."""
-    if not x_guest_token or not x_guest_token.strip():
-        raise UnauthorizedError("X-Guest-Token header is required for this operation.")
 
-    raw_token = x_guest_token.strip()
-    token_hash = hash_token(raw_token)
+def require_guest_device(
+    authorization: Annotated[str | None, Header()] = None,
+    x_device_id: Annotated[UUID | None, Header()] = None,
+    db: Session = Depends(get_db),
+) -> UUID:
+    scheme, separator, token = (authorization or "").partition(" ")
+    if scheme.lower() != "bearer" or not separator or x_device_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="A registered device ID and bearer token are required.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
 
-    token_record = GuestSessionRepository.get_active_token_record_by_hash(db, token_hash)
-    if not token_record or not token_record.session or token_record.session.is_revoked:
-        raise UnauthorizedError("Guest session token is invalid or expired.")
+    token = token.strip()
+    if not token or len(token) > 256:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid device credentials.")
 
-    GuestSessionRepository.touch_last_active(db, token_record.session)
-    return token_record.session
+    credentials = db.execute(
+        text(
+            "SELECT token_hash, token_expires_at FROM device_installations "
+            "WHERE id = :device_id AND revoked_at IS NULL "
+            "AND token_expires_at > NOW()"
+        ),
+        {"device_id": x_device_id},
+    ).mappings().first()
+    presented_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    stored_hash = credentials["token_hash"] if credentials is not None else None
+    if not isinstance(stored_hash, str) or not hmac.compare_digest(stored_hash, presented_hash):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid device credentials.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    db.execute(
+        text("UPDATE device_installations SET last_seen_at = NOW() WHERE id = :device_id"),
+        {"device_id": x_device_id},
+    )
+    db.commit()
+    return x_device_id
 
-def get_optional_guest_session(
-    db: Session = Depends(get_db_session),
-    x_guest_token: Optional[str] = Header(None, alias="X-Guest-Token")
-) -> Optional[GuestDeviceSession]:
-    """Returns None if X-Guest-Token is omitted; validates strictly if provided."""
-    if not x_guest_token or not x_guest_token.strip():
-        return None
 
-    return get_current_guest_session(db=db, x_guest_token=x_guest_token)
+def require_admin_token(
+    x_admin_token: Annotated[str | None, Header()] = None,
+) -> None:
+    configured_token = settings.admin_api_token
+    if configured_token is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Administrative status updates are not configured.",
+        )
+    if x_admin_token is None or not hmac.compare_digest(
+        configured_token.get_secret_value(),
+        x_admin_token,
+    ):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Administrative authorization required.")

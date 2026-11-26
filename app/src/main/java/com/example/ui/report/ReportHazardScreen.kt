@@ -6,7 +6,6 @@ import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,6 +15,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,20 +28,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AddPhotoAlternate
-import androidx.compose.material.icons.outlined.Block
-import androidx.compose.material.icons.outlined.CarCrash
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Construction
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Flood
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.MyLocation
-import androidx.compose.material.icons.outlined.Nature
-import androidx.compose.material.icons.outlined.ReportProblem
-import androidx.compose.material.icons.outlined.Terrain
-import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -68,7 +59,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -110,7 +100,6 @@ fun ReportHazardScreen(
             viewModel.fetchCurrentGpsLocation()
         }
     }
-
     // Map Picker Modal for Hazard Location
     if (uiState.showMapPickerDialog) {
         AlertDialog(
@@ -150,7 +139,7 @@ fun ReportHazardScreen(
     uiState.viewingReport?.let { report ->
         AlertDialog(
             onDismissRequest = viewModel::closeReportDetails,
-            title = { Text(report.hazardType.label) },
+            title = { Text(ReportCategory.from(report.hazardType).label) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
@@ -206,6 +195,7 @@ fun ReportHazardScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
+                windowInsets = WindowInsets(0, 0, 0, 0),
                 title = {
                     Text(
                         text = stringResource(R.string.report_title),
@@ -311,6 +301,7 @@ fun ReportHazardScreen(
                         }
                     }
                 }
+
             }
         }
     }
@@ -341,8 +332,7 @@ private fun ComposeReportView(
             )
         }
 
-        // 2-column icon-first grid of 8 approved categories
-        val pairs = HazardCategory.entries.chunked(2)
+        val pairs = ReportCategory.entries.chunked(2)
         items(pairs.size) { rowIdx ->
             val rowItems = pairs[rowIdx]
             Row(
@@ -350,35 +340,32 @@ private fun ComposeReportView(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 rowItems.forEach { category ->
-                    val isSelected = uiState.selectedCategory == category
+                    val isSelected = uiState.selectedCategory == category.hazardCategory
                     Surface(
                         modifier = Modifier
                             .weight(1f)
                             .minimumInteractiveComponentSize()
-                            .clip(RoundedCornerShape(14.dp))
-                            .clickable { onSelectCategory(category) }
-                            .testTag("hazard_cat_${category.id}"),
-                        shape = RoundedCornerShape(14.dp),
-                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(
-                            width = if (isSelected) 1.5.dp else 1.dp,
-                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
-                        )
+                            .clip(RoundedCornerShape(16.dp))
+                            .clickable { onSelectCategory(category.hazardCategory) }
+                            .testTag("hazard_cat_${category.hazardCategory.id}"),
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer
+                        else MaterialTheme.colorScheme.surfaceContainerLow
                     ) {
                         Column(
-                            modifier = Modifier.padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(104.dp)
+                                .padding(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Icon(
-                                imageVector = hazardIconFor(category),
-                                contentDescription = null,
-                                tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            HazardBadgeIcon(category, size = 44.dp)
                             Text(
                                 text = category.label,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onBackground,
-                                maxLines = 2,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
@@ -496,7 +483,7 @@ private fun ComposeReportView(
                 } else {
                     Surface(
                         shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                        color = MaterialTheme.colorScheme.surfaceContainerLow
                     ) {
                         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             LocalPhotoPreview(
@@ -554,8 +541,7 @@ private fun ReviewReportView(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                color = MaterialTheme.colorScheme.surfaceContainerLow
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -567,7 +553,7 @@ private fun ReviewReportView(
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
-                        text = "Category: ${uiState.selectedCategory?.label.orEmpty()}",
+                        text = "Category: ${uiState.selectedCategory?.let { ReportCategory.from(it).label }.orEmpty()}",
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -656,19 +642,17 @@ private fun ConfirmationReportView(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+            color = MaterialTheme.colorScheme.surfaceContainerLow
         ) {
             Column(
                 modifier = Modifier.padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.CheckCircle,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(48.dp)
+                HazardBadgeIcon(
+                    ReportCategory.from(report?.hazardType ?: HazardCategory.OTHER_HAZARD),
+                    size = 48.dp,
+                    displaySeverity = ReportSeverity.CONFIRMED
                 )
                 Text(
                     text = "Report Saved Locally",
@@ -683,7 +667,7 @@ private fun ConfirmationReportView(
                         color = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        text = "${report.hazardType.label} • ${report.localStatus.label}",
+                        text = "${ReportCategory.from(report.hazardType).label} • ${report.localStatus.label}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -765,22 +749,20 @@ private fun ReportHistoryList(
                     .clip(RoundedCornerShape(14.dp))
                     .clickable { onOpenReport(report) },
                 shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                color = MaterialTheme.colorScheme.surfaceContainerLow
             ) {
                 Row(
                     modifier = Modifier.padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = hazardIconFor(report.hazardType),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
+                    HazardBadgeIcon(
+                        ReportCategory.from(report.hazardType),
+                        size = 36.dp
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = report.hazardType.label,
+                            text = ReportCategory.from(report.hazardType).label,
                             style = MaterialTheme.typography.titleSmall,
                             color = MaterialTheme.colorScheme.onBackground
                         )
@@ -841,15 +823,4 @@ private fun LocalPhotoPreview(
             }
         }
     }
-}
-
-private fun hazardIconFor(category: HazardCategory): ImageVector = when (category) {
-    HazardCategory.POTHOLE -> Icons.Outlined.Terrain
-    HazardCategory.DAMAGED_ROAD -> Icons.Outlined.ReportProblem
-    HazardCategory.ROAD_CONSTRUCTION -> Icons.Outlined.Construction
-    HazardCategory.WATERLOGGING -> Icons.Outlined.Flood
-    HazardCategory.ACCIDENT_OBSTRUCTION -> Icons.Outlined.CarCrash
-    HazardCategory.FALLEN_TREE -> Icons.Outlined.Nature
-    HazardCategory.ROAD_BLOCKAGE -> Icons.Outlined.Block
-    HazardCategory.OTHER_HAZARD -> Icons.Outlined.WarningAmber
 }

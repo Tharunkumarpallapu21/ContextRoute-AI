@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -40,12 +42,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.local.IndiaFormatters
 import com.example.data.local.LocationHelper
 import com.example.data.model.DataSourceProvenance
 import com.example.data.model.HazardReport
+import com.example.ui.report.HazardBadgeIcon
+import com.example.ui.report.ReportCategory
 import com.example.ui.navigation.RoutePlannerUiState
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -63,10 +68,13 @@ fun RouteDetailsScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
+                windowInsets = WindowInsets(0, 0, 0, 0),
                 title = {
                     Text(
                         text = route?.let { "${it.routeLabel} Details" } ?: "Route Details",
-                        style = MaterialTheme.typography.titleLarge
+                        style = MaterialTheme.typography.titleLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 },
                 navigationIcon = {
@@ -88,8 +96,8 @@ fun RouteDetailsScreen(
         bottomBar = {
             if (route != null) {
                 Surface(
-                    color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                    modifier = Modifier.navigationBarsPadding(),
+                    color = MaterialTheme.colorScheme.surface
                 ) {
                     Button(
                         onClick = onContinueToPreview,
@@ -168,7 +176,9 @@ fun RouteDetailsScreen(
                                 Text(
                                     text = "Highways: ${route.highwayNames.joinToString(", ")}",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                             route.tollNote?.let { note ->
@@ -260,8 +270,7 @@ fun RouteDetailsScreen(
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                            color = MaterialTheme.colorScheme.surfaceContainerLow
                         ) {
                             Row(
                                 modifier = Modifier.padding(12.dp),
@@ -278,7 +287,9 @@ fun RouteDetailsScreen(
                                     Text(
                                         text = step.instruction,
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onBackground
+                                        color = MaterialTheme.colorScheme.onBackground,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = LocationHelper.formatDistanceKm(step.distanceMeters / 1000.0),
@@ -376,10 +387,9 @@ private fun CommunityHazardRow(hazard: HazardReport) {
             modifier = Modifier.padding(12.dp),
             verticalAlignment = Alignment.Top
         ) {
-            Icon(
-                imageVector = Icons.Outlined.ReportProblem,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.error
+            HazardBadgeIcon(
+                ReportCategory.from(hazard.hazardType),
+                size = 36.dp
             )
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -388,7 +398,7 @@ private fun CommunityHazardRow(hazard: HazardReport) {
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = hazard.hazardType.label,
+                        text = ReportCategory.from(hazard.hazardType).label,
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onBackground
                     )

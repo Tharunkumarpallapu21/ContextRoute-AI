@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.local.HazardReportStore
-import com.example.data.local.IndiaFormatters
 import com.example.data.local.LocationFetchResult
 import com.example.data.local.LocationHelper
 import com.example.data.local.RecentSearchesStore
@@ -40,6 +39,7 @@ import com.example.data.remote.OfflineSyncManager
 import com.example.data.repository.LocalExploreRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -88,6 +88,8 @@ data class RoutePlannerUiState(
     val localHazards: List<HazardReport> = emptyList(),
     val isNavigating: Boolean = false,
     val liveUserLocation: GeoPoint? = null,
+    val liveSpeedMetersPerSecond: Float? = null,
+    val liveBearingDegrees: Float? = null,
     val liveGpsMessage: String? = null,
     val currentStepIndex: Int = 0,
     val remainingDistanceKm: Double? = null,
@@ -135,6 +137,7 @@ class RoutePlannerViewModel(
     private var searchJob: Job? = null
     private var reverseGeocodeJob: Job? = null
     private var liveTrackingJob: Job? = null
+    private var routingJob: Job? = null
 
     private var activeGeocodingProvider: GeocodingProvider = geocodingProvider
     private var activeRoutingProvider: RoutingProvider = routingProvider
@@ -859,7 +862,8 @@ class RoutePlannerViewModel(
             )
         }
 
-        viewModelScope.launch {
+        routingJob?.cancel()
+        routingJob = viewModelScope.launch {
             recentSearchesStore?.recordEntry(
                 kind = SearchEntryKind.ROUTE_PAIR,
                 primaryLabel = state.destinationSelection.label,
@@ -874,6 +878,7 @@ class RoutePlannerViewModel(
 
             val ctx = appContext
             if (ctx != null && !LocationHelper.isNetworkAvailable(ctx)) {
+                if (!isActive) return@launch
                 _uiState.update {
                     it.copy(
                         isLoadingRoutes = false,
@@ -892,6 +897,8 @@ class RoutePlannerViewModel(
                 preferences = preferences,
                 localHazards = _uiState.value.localHazards
             )
+
+            if (!isActive) return@launch
 
             val focusCenter = GeoPoint(
                 (startCoords.latitude + destCoords.latitude) / 2.0,
@@ -920,6 +927,8 @@ class RoutePlannerViewModel(
                 currentStepIndex = 0,
                 remainingDistanceKm = route.distanceKm,
                 remainingMinutes = route.durationMinutes,
+                liveSpeedMetersPerSecond = null,
+                liveBearingDegrees = null,
                 liveGpsMessage = null
             )
         }
@@ -951,7 +960,8 @@ class RoutePlannerViewModel(
                             it.copy(
                                 liveUserLocation = livePt,
                                 userGpsLocation = livePt,
-                                mapCenter = livePt,
+                                liveSpeedMetersPerSecond = fetch.speedMetersPerSecond,
+                                liveBearingDegrees = fetch.bearingDegrees,
                                 currentStepIndex = nextStepIdx,
                                 remainingDistanceKm = remDist,
                                 remainingMinutes = remMin,

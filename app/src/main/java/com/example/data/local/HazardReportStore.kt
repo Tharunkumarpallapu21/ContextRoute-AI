@@ -12,6 +12,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.example.data.model.HazardCategory
 import com.example.data.model.HazardLocalStatus
 import com.example.data.model.HazardReport
+import com.example.data.remote.BackendApiClient
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
@@ -148,8 +149,8 @@ class HazardReportStore(private val context: Context) {
                 locationName = locationName.trim().ifEmpty { "Location not specified" },
                 photoPath = photoPath,
                 createdAtMillis = System.currentTimeMillis(),
-                localStatus = HazardLocalStatus.SAVED_LOCALLY,
-                syncStatusLabel = "Saved locally on this device (no backend sync configured)"
+                localStatus = HazardLocalStatus.PENDING_SYNC,
+                syncStatusLabel = "Saved locally; submitting to backend"
             )
 
             context.hazardReportsDataStore.edit { prefs ->
@@ -157,7 +158,34 @@ class HazardReportStore(private val context: Context) {
                 val updated = listOf(report) + current
                 prefs[reportsKey] = HazardReportJsonCodec.encode(updated)
             }
-            report
+            val submitted = runCatching {
+                BackendApiClient(context).submitHazard(
+                    category = category,
+                    description = description,
+                    latitude = latitude,
+                    longitude = longitude
+                )
+            }
+            val finalReport = if (submitted.isSuccess) {
+                report.copy(
+                    reportId = submitted.getOrThrow(),
+                    localStatus = HazardLocalStatus.SAVED_LOCALLY,
+                    syncStatusLabel = "Submitted to ContextRoute backend"
+                )
+            } else {
+                report.copy(
+                    localStatus = HazardLocalStatus.FAILED,
+                    syncStatusLabel = "Saved locally; backend submission failed"
+                )
+            }
+            context.hazardReportsDataStore.edit { prefs ->
+                val current = HazardReportJsonCodec.decode(prefs[reportsKey])
+                val updated = current.map {
+                    if (it.reportId == report.reportId) finalReport else it
+                }
+                prefs[reportsKey] = HazardReportJsonCodec.encode(updated)
+            }
+            finalReport
         }
     }
 

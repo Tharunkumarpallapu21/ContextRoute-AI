@@ -280,6 +280,21 @@ class ReportHazardViewModel(application: Application) : AndroidViewModel(applica
         }
     }
 
+    suspend fun submitQuickReport(
+        category: HazardCategory,
+        location: GeoPoint?
+    ): Result<HazardReport> =
+        store.saveReport(
+            category = category,
+            description = "",
+            latitude = location?.latitude,
+            longitude = location?.longitude,
+            locationName = location?.let {
+                String.format(Locale.ENGLISH, "%.5f, %.5f", it.latitude, it.longitude)
+            } ?: "Location not specified",
+            photoPath = null
+        )
+
     fun startNewReport() {
         _uiState.update {
             it.copy(

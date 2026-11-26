@@ -1,45 +1,55 @@
-from typing import Any, Dict, List, Optional
-from pydantic import BaseModel, Field
-from app.schemas.hazards import HazardReportItem
+import math
+from typing import Any, Literal
 
-class GeoPointSchema(BaseModel):
-    latitude: float = Field(..., ge=-90.0, le=90.0)
-    longitude: float = Field(..., ge=-180.0, le=180.0)
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from app.schemas.geo import Coordinates
 
 
-class RouteStepSchema(BaseModel):
+class RouteRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    origin: Coordinates
+    destination: Coordinates
+    alternatives: bool = True
+    max_alternatives: int = Field(default=2, ge=0, le=2)
+
+
+class RouteStepOut(BaseModel):
     instruction: str
-    road_name: str
+    name: str
     distance_meters: float
     duration_seconds: float
-    maneuver_location: Optional[GeoPointSchema] = None
+    maneuver: dict[str, Any]
 
 
-class RouteAlternativeSchema(BaseModel):
-    route_id: str
-    route_label: str
-    distance_km: float
-    duration_minutes: int
-    characteristics: List[str]
-    highway_names: List[str]
-    toll_note: Optional[str] = None
-    road_condition_note: Optional[str] = None
-    suitability_reasons: List[str]
-    preference_caveats: List[str]
-    nearby_hazards: List[HazardReportItem]
-    geometry: List[GeoPointSchema]
-    steps: List[RouteStepSchema]
-    provenance: str = "ACTUAL_PROVIDER"
+class RouteGeometryOut(BaseModel):
+    type: Literal["LineString"]
+    coordinates: list[tuple[float, float]] = Field(min_length=2, max_length=100_000)
+
+    @field_validator("coordinates")
+    @classmethod
+    def validate_coordinates(cls, value: list[tuple[float, float]]) -> list[tuple[float, float]]:
+        for longitude, latitude in value:
+            if (
+                not math.isfinite(longitude)
+                or not math.isfinite(latitude)
+                or not -180 <= longitude <= 180
+                or not -90 <= latitude <= 90
+            ):
+                raise ValueError("route geometry contains invalid coordinates")
+        return value
 
 
-class RouteCalculateRequest(BaseModel):
-    start: GeoPointSchema
-    destination: GeoPointSchema
-    preferences: Optional[Dict[str, Any]] = None
+class RouteOut(BaseModel):
+    distance_meters: float = Field(ge=0, le=50_000_000)
+    duration_seconds: float = Field(ge=0, le=10_000_000)
+    geometry: RouteGeometryOut
+    steps: list[RouteStepOut]
 
 
-class RouteCalculateResponse(BaseModel):
-    status: str = "SUCCESS"
-    provider_name: str
-    profile_used: str
-    routes: List[RouteAlternativeSchema]
+class RouteResponse(BaseModel):
+    routes: list[RouteOut]
+    provider: str
+    estimate_type: str = "static_route_estimate"
+    traffic_aware: bool = False

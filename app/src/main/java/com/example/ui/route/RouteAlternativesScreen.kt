@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -46,6 +47,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.local.IndiaFormatters
@@ -78,6 +80,7 @@ fun RouteAlternativesScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
+                windowInsets = WindowInsets(0, 0, 0, 0),
                 title = {
                     Column {
                         Text(
@@ -88,7 +91,8 @@ fun RouteAlternativesScreen(
                             text = "${uiState.startingLocation} → ${uiState.destinationLocation}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 },
@@ -124,7 +128,7 @@ fun RouteAlternativesScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(220.dp)
+                        .weight(0.42f)
                         .background(MaterialTheme.colorScheme.surfaceVariant)
                 ) {
                     InteractiveVectorMap(
@@ -143,126 +147,134 @@ fun RouteAlternativesScreen(
                     )
                 }
 
-                when {
-                    uiState.isLoadingRoutes -> {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(24.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                CircularProgressIndicator()
-                                Text(
-                                    text = "Requesting real routes from OSRM...",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-
-                    uiState.routingResult is RoutingResult.Unavailable -> {
-                        val unavailable = uiState.routingResult
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(20.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(16.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(0.58f),
+                    shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    shadowElevation = 4.dp
+                ) {
+                    when {
+                        uiState.isLoadingRoutes -> {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(24.dp),
+                                contentAlignment = Alignment.Center
                             ) {
                                 Column(
-                                    modifier = Modifier.padding(20.dp),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.WarningAmber,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary
-                                        )
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text(
-                                            text = unavailable.title,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = MaterialTheme.colorScheme.onBackground
-                                        )
-                                    }
+                                    CircularProgressIndicator()
                                     Text(
-                                        text = unavailable.reason,
+                                        text = "Requesting real routes from OSRM...",
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                }
+                            }
+                        }
+
+                        uiState.routingResult is RoutingResult.Unavailable -> {
+                            val unavailable = uiState.routingResult
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(20.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(16.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainerLow
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(20.dp),
+                                        verticalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
-                                        OutlinedButton(
-                                            onClick = onEditLocations,
-                                            modifier = Modifier.weight(1f)
-                                        ) {
-                                            Text("Edit Locations")
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.WarningAmber,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary
+                                            )
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Text(
+                                                text = unavailable.title,
+                                                style = MaterialTheme.typography.titleMedium,
+                                                color = MaterialTheme.colorScheme.onBackground
+                                            )
                                         }
-                                        Button(
-                                            onClick = onRetryFindRoutes,
-                                            modifier = Modifier.weight(1f)
+                                        Text(
+                                            text = unavailable.reason,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                                         ) {
-                                            Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
-                                            Spacer(modifier = Modifier.width(6.dp))
-                                            Text("Retry")
+                                            OutlinedButton(
+                                                onClick = onEditLocations,
+                                                modifier = Modifier.weight(1f)
+                                            ) {
+                                                Text("Edit Locations")
+                                            }
+                                            Button(
+                                                onClick = onRetryFindRoutes,
+                                                modifier = Modifier.weight(1f)
+                                            ) {
+                                                Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                                                Spacer(modifier = Modifier.width(6.dp))
+                                                Text("Retry")
+                                            }
                                         }
                                     }
                                 }
                             }
                         }
-                    }
 
-                    routes.isNotEmpty() -> {
-                        LazyColumn(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .testTag("route_alternatives_list"),
-                            contentPadding = PaddingValues(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            item(key = "provider_note") {
-                                val success = uiState.routingResult as RoutingResult.Success
-                                Text(
-                                    text = "${routes.size} route(s) from ${success.providerName} (${success.profileUsed} profile)",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
+                        routes.isNotEmpty() -> {
+                            LazyColumn(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .testTag("route_alternatives_list"),
+                                contentPadding = PaddingValues(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                item(key = "provider_note") {
+                                    val success = uiState.routingResult as RoutingResult.Success
+                                    Text(
+                                        text = "${routes.size} route(s) from ${success.providerName} (${success.profileUsed} profile)",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
 
-                            itemsIndexed(routes, key = { _, route -> route.routeId }) { index, route ->
-                                RouteAlternativeCard(
-                                    route = route,
-                                    isSelected = index == uiState.selectedRouteIndex,
-                                    onSelect = { onSelectRoute(index) },
-                                    onViewDetails = { onOpenRouteDetails(index) },
-                                    onPreview = { onOpenRoutePreview(index) }
-                                )
+                                itemsIndexed(routes, key = { _, route -> route.routeId }) { index, route ->
+                                    RouteAlternativeCard(
+                                        route = route,
+                                        isSelected = index == uiState.selectedRouteIndex,
+                                        onSelect = { onSelectRoute(index) },
+                                        onViewDetails = { onOpenRouteDetails(index) },
+                                        onPreview = { onOpenRoutePreview(index) }
+                                    )
+                                }
                             }
                         }
-                    }
 
-                    else -> {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(20.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            OutlinedButton(onClick = onEditLocations) {
-                                Text("Choose locations to find routes")
+                        else -> {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(20.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                OutlinedButton(onClick = onEditLocations) {
+                                    Text("Choose locations to find routes")
+                                }
                             }
                         }
                     }
@@ -286,10 +298,10 @@ private fun RouteAlternativeCard(
             .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onSelect),
         shape = RoundedCornerShape(16.dp),
-        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.38f) else MaterialTheme.colorScheme.surface,
+        color = if (isSelected) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surface,
         border = BorderStroke(
-            width = if (isSelected) 1.5.dp else 1.dp,
-            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+            width = 1.dp,
+            color = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.45f) else MaterialTheme.colorScheme.outlineVariant
         )
     ) {
         Column(
@@ -312,7 +324,10 @@ private fun RouteAlternativeCard(
                         text = route.routeLabel,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onBackground
+                        color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
                 }
 

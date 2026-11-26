@@ -1,90 +1,67 @@
 from datetime import datetime
-from typing import List, Optional
-from pydantic import BaseModel, Field, field_validator
+from enum import StrEnum
+from uuid import UUID
 
-MAX_PHOTO_BASE64_BYTES = 1_400_000  # ~1 MB decoded image string threshold
+from pydantic import BaseModel, ConfigDict, Field
 
-class HazardSubmitRequest(BaseModel):
-    client_report_id: str = Field(..., min_length=3, max_length=100)
-    hazard_type: str = Field(..., min_length=2, max_length=50)
-    description: str = Field(..., min_length=3, max_length=2000)
-    latitude: float = Field(..., ge=-90.0, le=90.0)
-    longitude: float = Field(..., ge=-180.0, le=180.0)
-    location_name: str = Field(..., min_length=1, max_length=255)
-    photo_base64: Optional[str] = Field(None, description="Optional base64 JPEG photo string (max 1 MB)")
-    created_at_millis: Optional[int] = Field(None, description="Client creation timestamp")
-
-    @field_validator("photo_base64")
-    @classmethod
-    def validate_photo_size(cls, v: Optional[str]) -> Optional[str]:
-        if v and len(v) > MAX_PHOTO_BASE64_BYTES:
-            raise ValueError("Photo payload exceeds 1 MB limit to protect server memory.")
-        return v
+from app.schemas.geo import Coordinates
 
 
-class HazardSubmitResponse(BaseModel):
-    report_id: str
-    client_report_id: str
-    status: str = "SYNCED"
-    sync_status_label: str = "Community-reported"
-    created_at_millis: int
+class HazardType(StrEnum):
+    POTHOLE = "pothole"
+    ROADBLOCK = "roadblock"
+    ROAD_BLOCKAGE = "road_blockage"
+    CONSTRUCTION = "construction"
+    ROAD_CONSTRUCTION = "road_construction"
+    ACCIDENT = "accident"
+    ACCIDENT_OBSTRUCTION = "accident_obstruction"
+    OBJECT_ON_ROAD = "object_on_road"
+    FLOODED_ROAD = "flooded_road"
+    WATERLOGGING = "waterlogging"
+    CONGESTION = "congestion"
+    LOW_VISIBILITY = "low_visibility"
+    ROAD_DAMAGE = "road_damage"
+    DAMAGED_ROAD = "damaged_road"
+    FALLEN_TREE = "fallen_tree"
+    LANE_CLOSURE = "lane_closure"
+    UNSAFE_UNLIT_STRETCH = "unsafe_unlit_stretch"
+    OTHER = "other"
+    OTHER_HAZARD = "other_hazard"
 
 
-class HazardReportItem(BaseModel):
-    report_id: str
+class HazardSeverity(StrEnum):
+    LOW = "low"
+    MODERATE = "moderate"
+    HIGH = "high"
+
+
+class HazardCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    hazard_type: HazardType
+    coordinates: Coordinates
+    description: str | None = Field(default=None, max_length=1000)
+    direction_of_travel: str | None = Field(default=None, max_length=40)
+    severity: HazardSeverity | None = None
+
+
+class HazardOut(BaseModel):
+    id: UUID
     hazard_type: str
-    description: str
-    latitude: float
-    longitude: float
-    location_name: str
-    photo_path: Optional[str] = None
-    created_at_millis: int
-    local_status: str = "SAVED_LOCALLY"
-    sync_status_label: str = "Community-reported"
-
-
-class NearbyHazardsResponse(BaseModel):
-    hazards: List[HazardReportItem]
-
-
-class HazardSyncItemResult(BaseModel):
-    client_report_id: str
-    server_report_id: str
-    status: str = "SYNCED"
-    message: str = "Successfully synchronized"
-
-
-class HazardSyncBatchRequest(BaseModel):
-    reports: List[HazardSubmitRequest] = Field(..., max_length=50)
-
-
-class HazardSyncBatchResponse(BaseModel):
-    synced_count: int
-    results: List[HazardSyncItemResult]
-
-
-class HazardStatusDetailResponse(BaseModel):
-    report_id: str
-    hazard_type: str
+    description: str | None
+    coordinates: Coordinates
+    direction_of_travel: str | None
+    severity: str | None
     status: str
-    location_name: str
-    created_at_millis: int
-    resolved_at_millis: Optional[int] = None
-
-
-class HazardStatusUpdateRequest(BaseModel):
-    status: str = Field(..., description="Target status: RESOLVED or DISMISSED")
-
-    @field_validator("status")
-    @classmethod
-    def validate_status(cls, v: str) -> str:
-        upper = v.upper().strip()
-        if upper not in ("RESOLVED", "DISMISSED"):
-            raise ValueError("Status must be RESOLVED or DISMISSED")
-        return upper
-
-
-class HazardStatusUpdateResponse(BaseModel):
-    report_id: str
-    status: str
+    source: str
+    submitted_at: datetime
+    expires_at: datetime | None
     updated_at: datetime
+    distance_meters: float | None = None
+
+
+class HazardStatusUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: str = Field(pattern="^(pending_review|verified|rejected|resolved|expired)$")
+    reason: str | None = Field(default=None, max_length=1000)

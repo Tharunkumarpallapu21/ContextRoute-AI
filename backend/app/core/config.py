@@ -1,55 +1,68 @@
-import logging
-from typing import Any
-from pydantic import field_validator
+from functools import lru_cache
+
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import make_url
+from sqlalchemy.exc import ArgumentError
 
 class Settings(BaseSettings):
-    PROJECT_NAME: str = "ContextRoute AI Backend"
-    API_V1_STR: str = "/api/v1"
-    ENVIRONMENT: str = "development"
-    DEBUG: bool = True
-    LOG_LEVEL: str = "INFO"
-    ALLOWED_HOSTS: str = "*"
+    model_config = SettingsConfigDict(env_prefix="CONTEXTROUTE_", env_file=".env", extra="ignore")
+    app_name: str = "ContextRoute AI API"
+    environment: str = "development"
+    api_v1_prefix: str = "/api/v1"
+    database_url: str = "postgresql+psycopg://contextroute:change-this-local-development-password@localhost:5432/contextroute"
+    cors_origins: list[str] = Field(default_factory=list)
+    osrm_base_url: str | None = None
+    osrm_timeout_seconds: float = Field(default=8.0, gt=0, le=60)
+    max_nearby_radius_m: int = Field(default=50_000, ge=100, le=500_000)
+    provider_stale_after_seconds: int = Field(default=3_600, ge=1)
+    guest_token_lifetime_days: int = Field(default=90, ge=1, le=3650)
+    admin_api_token: SecretStr | None = None
+    device_registration_rate_limit_per_minute: int = Field(default=10, ge=1, le=1000)
 
-    DATABASE_URL: str = "postgresql+psycopg://postgres:postgres@localhost:5432/postgres"
-    DB_PREPARE_THRESHOLD: int | None = None
-
-    SECRET_KEY: str = "default_development_secret_key_change_in_production_32bytes"
-    TOKEN_EXPIRE_DAYS: int = 365
-    RATE_LIMIT_PER_MINUTE: int = 100
-
-    OSRM_BASE_URL: str = "https://router.project-osrm.org"
-    NOMINATIM_BASE_URL: str = "https://nominatim.openstreetmap.org"
-    EXTERNAL_PROVIDER_USER_AGENT: str = "ContextRouteAI-Backend/1.0 (BTech-Project)"
-    EXTERNAL_PROVIDER_TIMEOUT_SECONDS: float = 10.0
-    PROVIDER_CACHE_TTL_SECONDS: int = 3600
-
-    model_config = SettingsConfigDict(
-        env_file=".env",
-        env_file_encoding="utf-8",
-        case_sensitive=True,
-        extra="ignore"
-    )
-
-    @field_validator("DATABASE_URL", mode="before")
+    @field_validator("osrm_base_url")
     @classmethod
-    def assemble_db_connection(cls, v: Any) -> str:
-        if not isinstance(v, str):
-            return "postgresql+psycopg://postgres:postgres@localhost:5432/postgres"
-        url = v.trim() if hasattr(v, "trim") else v.strip()
+    def normalize_osrm_base_url(cls, value: str | None) -> str | None:
+        if value is None or not value.strip():
+            return None
+        return value.rstrip("/")
 
-        # Normalize database protocol prefix to use SQLAlchemy + psycopg3 driver
-        if url.startswith("postgres://"):
-            url = url.replace("postgres://", "postgresql+psycopg://", 1)
-        elif url.startswith("postgresql://") and not url.startswith("postgresql+psycopg://"):
-            url = url.replace("postgresql://", "postgresql+psycopg://", 1)
+    @field_validator("admin_api_token", mode="before")
+    @classmethod
+    def empty_admin_token_is_unconfigured(cls, value: SecretStr | str | None) -> SecretStr | str | None:
+        return None if value == "" else value
 
-        return url
+    @field_validator("environment")
+    @classmethod
+    def normalize_environment(cls, value: str) -> str:
+        return value.strip().lower()
 
-    @property
-    def cors_origins(self) -> list[str]:
-        if self.ALLOWED_HOSTS == "*":
-            return ["*"]
-        return [host.strip() for host in self.ALLOWED_HOSTS.split(",") if host.strip()]
+    @model_validator(mode="after")
+    def validate_production_configuration(self) -> "Settings":
+        if self.environment not in {"production", "prod"}:
+            return self
 
-settings = Settings()
+        try:
+            database_url = make_url(self.database_url)
+        except (ArgumentError, TypeError, ValueError):
+            raise ValueError("Production requires a valid PostgreSQL database URL.") from None
+
+        if (
+            database_url.drivername not in {"postgresql", "postgresql+psycopg"}
+            or not database_url.host
+            or not database_url.database
+            or database_url.host.lower() in {"localhost", "127.0.0.1", "::1"}
+            or self.database_url
+            == "postgresql+psycopg://contextroute:change-this-local-development-password@localhost:5432/contextroute"
+        ):
+            raise ValueError("Production requires an explicitly configured, non-local PostgreSQL database URL.")
+
+        if self.admin_api_token is not None and len(self.admin_api_token.get_secret_value()) < 32:
+            raise ValueError("The production administrative token must be at least 32 characters.")
+        return self
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
+
+settings = get_settings()
