@@ -9,14 +9,19 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.data.model.AppSettingsState
 import com.example.data.model.DataSourceProvenance
 import com.example.data.model.GeoPoint
+import com.example.data.model.HazardCategory
+import com.example.data.model.HazardLocalStatus
+import com.example.data.model.HazardReport
 import com.example.data.model.LocationSearchTarget
 import com.example.data.model.RouteAlternative
+import com.example.data.model.RouteStep
 import com.example.data.model.RoutingResult
 import com.example.data.model.TravelPreferencesState
 import com.example.ui.home.HomeMapScreen
 import com.example.ui.home.InteractiveMapPickerView
 import com.example.ui.navigation.GpsBannerStatus
 import com.example.ui.navigation.RoutePlannerUiState
+import com.example.ui.route.LiveNavigationScreen
 import com.example.ui.route.RouteAlternativesScreen
 import com.example.ui.route.RoutePreviewScreen
 import org.junit.Assert.assertTrue
@@ -35,6 +40,8 @@ class MapPickerUiTest {
         var searchOpened = false
         var profileOpened = false
         var recentered = false
+        var zoomedIn = false
+        var zoomedOut = false
 
         val uiState = RoutePlannerUiState(
             destinationLocation = "Tirupati Temple",
@@ -46,8 +53,8 @@ class MapPickerUiTest {
                 uiState = uiState,
                 settings = AppSettingsState(showMapZoomControls = true),
                 onViewportChanged = { _, _ -> },
-                onZoomIn = {},
-                onZoomOut = {},
+                onZoomIn = { zoomedIn = true },
+                onZoomOut = { zoomedOut = true },
                 onRecenter = { recentered = true },
                 onOpenSearch = { searchOpened = true },
                 onOpenProfile = { profileOpened = true },
@@ -67,6 +74,12 @@ class MapPickerUiTest {
 
         composeTestRule.onNodeWithTag("map_recenter_button").performClick()
         assertTrue(recentered)
+
+        composeTestRule.onNodeWithTag("map_zoom_in_button").performClick()
+        assertTrue(zoomedIn)
+
+        composeTestRule.onNodeWithTag("map_zoom_out_button").performClick()
+        assertTrue(zoomedOut)
     }
 
     @Test
@@ -91,6 +104,30 @@ class MapPickerUiTest {
         }
 
         composeTestRule.onNodeWithText("Location permission denied. Tap Allow to show your GPS position.").assertIsDisplayed()
+    }
+
+    @Test
+    fun testHomeMapScreenGpsDisabledBanner() {
+        val uiState = RoutePlannerUiState(
+            gpsStatus = GpsBannerStatus.GpsDisabled
+        )
+
+        composeTestRule.setContent {
+            HomeMapScreen(
+                uiState = uiState,
+                settings = AppSettingsState(),
+                onViewportChanged = { _, _ -> },
+                onZoomIn = {},
+                onZoomOut = {},
+                onRecenter = {},
+                onOpenSearch = {},
+                onOpenProfile = {},
+                onLocationPermissionResult = {},
+                onRetryGps = {}
+            )
+        }
+
+        composeTestRule.onNodeWithText("GPS is turned off on this device.").assertIsDisplayed()
     }
 
     @Test
@@ -226,5 +263,56 @@ class MapPickerUiTest {
         }
 
         composeTestRule.onNodeWithText("Route Alternatives").assertIsDisplayed()
+    }
+
+    @Test
+    fun testLiveNavigationScreenUIAndEmergencyButton() {
+        var emergencyOpened = false
+        val step = RouteStep(
+            instruction = "Turn right onto NH44",
+            roadName = "NH44",
+            distanceMeters = 10000.0,
+            durationSeconds = 480.0,
+            maneuverLocation = GeoPoint(12.5, 77.5)
+        )
+        val route = RouteAlternative(
+            routeId = "r1",
+            routeLabel = "Route 1",
+            geometry = listOf(GeoPoint(12.0, 77.0), GeoPoint(13.0, 78.0)),
+            distanceKm = 100.0,
+            durationMinutes = 90,
+            characteristics = listOf("Fastest"),
+            highwayNames = listOf("NH44"),
+            tollNote = null,
+            roadConditionNote = null,
+            suitabilityReasons = emptyList(),
+            preferenceCaveats = emptyList(),
+            nearbyHazards = emptyList(),
+            steps = listOf(step),
+            provenance = DataSourceProvenance.ACTUAL_PROVIDER
+        )
+        val uiState = RoutePlannerUiState(
+            destinationLocation = "End City",
+            isNavigating = true,
+            routingResult = RoutingResult.Success(routes = listOf(route), providerName = "OSRM", profileUsed = "driving")
+        )
+
+        composeTestRule.setContent {
+            LiveNavigationScreen(
+                uiState = uiState,
+                onViewportChanged = { _, _ -> },
+                onOpenRouteOverview = {},
+                onSubmitQuickReport = { _, _ -> Result.success(HazardReport("r1", HazardCategory.POTHOLE, "", 0.0, 0.0, "", null, 0, HazardLocalStatus.SAVED_LOCALLY, "")) },
+                onOpenEmergency = { emergencyOpened = true },
+                onOpenTravelContext = {},
+                onOpenSettings = {},
+                onEndNavigation = {}
+            )
+        }
+
+        composeTestRule.onNodeWithText("NH44", substring = true).assertIsDisplayed()
+        composeTestRule.onNodeWithTag("navigation_emergency_button").performClick()
+
+        assertTrue(emergencyOpened)
     }
 }

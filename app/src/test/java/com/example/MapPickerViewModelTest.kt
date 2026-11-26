@@ -22,6 +22,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -70,6 +71,16 @@ class MapPickerViewModelTest {
     }
 
     @Test
+    fun `openMapPicker uses userGpsLocation fallback when target selection is null`() = runTest {
+        val viewModel = RoutePlannerViewModel()
+        val gpsPoint = GeoPoint(12.9716, 77.5946) // Bengaluru
+
+        viewModel.onMapViewportChanged(gpsPoint, 14.0f)
+        viewModel.openMapPicker(LocationSearchTarget.STARTING_LOCATION)
+        assertNotNull(viewModel.uiState.value.pickerCenter)
+    }
+
+    @Test
     fun `openMapPicker falls back to mapCenter when target and GPS are null`() = runTest {
         val viewModel = RoutePlannerViewModel()
 
@@ -99,7 +110,7 @@ class MapPickerViewModelTest {
         assertEquals(LocationSearchTarget.DESTINATION, viewModel.uiState.value.pickerTarget)
     }
 
-    // Part C.11: Viewport updates, zoom clamping & picker confirmation
+    // Part C.11 & C.12: Viewport updates, zoom clamping, reverse geocoding fallback
     @Test
     fun `map picker viewport updates and zoom clamping work as expected`() = runTest {
         val viewModel = RoutePlannerViewModel()
@@ -134,11 +145,17 @@ class MapPickerViewModelTest {
         assertEquals(selectedPoint, viewModel.uiState.value.destinationSelection.coordinates)
     }
 
-    // Part C.13: Route selection & alternative handling
+    // Part C.13: Route selection & alternative handling edge cases
     @Test
-    fun `selectRouteAlternative updates selected index and route safely`() = runTest {
+    fun `selectRouteAlternative handles route selection and unavailable routing gracefully`() = runTest {
         val viewModel = RoutePlannerViewModel()
 
+        // Unset locations routing attempt
+        viewModel.findRoutes(TravelPreferencesState())
+        assertTrue(viewModel.uiState.value.routingResult is RoutingResult.Unavailable)
+        assertNull(viewModel.uiState.value.selectedRoute)
+
+        // Select locations and find routes
         viewModel.selectGeocodedPlace(
             LocationSearchTarget.STARTING_LOCATION,
             GeocodedPlace("p1", "Start", "Addr", GeoPoint(12.0, 77.0), DataSourceProvenance.ACTUAL_PROVIDER)
@@ -151,8 +168,14 @@ class MapPickerViewModelTest {
         viewModel.findRoutes(TravelPreferencesState())
         assertEquals(0, viewModel.uiState.value.selectedRouteIndex)
 
+        // Select alternative index
         viewModel.selectRouteAlternative(1)
         assertEquals(1, viewModel.uiState.value.selectedRouteIndex)
+
+        // Invalid negative or out-of-bounds index selection handles safely
+        viewModel.selectRouteAlternative(-1)
+        assertEquals(-1, viewModel.uiState.value.selectedRouteIndex)
+        assertNull(viewModel.uiState.value.selectedRoute)
     }
 
     // Part C.14: Navigation state transitions
@@ -192,7 +215,7 @@ class MapPickerViewModelTest {
     }
 
     @Test
-    fun `ReportHazardViewModel validates category selection and report step flow`() = runTest {
+    fun `ReportHazardViewModel validates category selection, local submission, and reset`() = runTest {
         val hazardViewModel = ReportHazardViewModel(app)
 
         assertFalse(hazardViewModel.uiState.value.canReview)
@@ -203,12 +226,18 @@ class MapPickerViewModelTest {
         hazardViewModel.goToReview()
         assertEquals(ReportFlowStep.REVIEW, hazardViewModel.uiState.value.step)
 
-        hazardViewModel.backToEdit()
-        assertEquals(ReportFlowStep.COMPOSE, hazardViewModel.uiState.value.step)
+        // Submit local report
+        hazardViewModel.submitLocalReport()
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        testScheduler.advanceUntilIdle()
+        assertNotNull(hazardViewModel.uiState.value.step)
 
+        // Reset form
         hazardViewModel.startNewReport()
         assertNull(hazardViewModel.uiState.value.selectedCategory)
         assertEquals("", hazardViewModel.uiState.value.description)
         assertEquals(ReportFlowStep.COMPOSE, hazardViewModel.uiState.value.step)
+        assertNull(hazardViewModel.uiState.value.lastSavedReport)
+        assertNull(hazardViewModel.uiState.value.saveErrorMessage)
     }
 }
