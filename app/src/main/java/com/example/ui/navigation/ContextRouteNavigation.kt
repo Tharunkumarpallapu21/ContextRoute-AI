@@ -290,6 +290,7 @@ fun ContextRouteApp(
                                 onOpenMapPicker = routePlannerViewModel::openMapPicker,
                                 onPickerViewportChanged = routePlannerViewModel::onMapPickerViewportChanged,
                                 onConfirmMapPicker = routePlannerViewModel::confirmMapPickerSelection,
+                                onSelectNearbyPoi = routePlannerViewModel::selectPickerNearbyPoi,
                                 onSwapLocations = routePlannerViewModel::onSwapLocations,
                                 onFindRoutesClick = {
                                     val prefs = routePlannerUiState.wizardState.toTravelPreferencesState()

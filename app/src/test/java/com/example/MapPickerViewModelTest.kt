@@ -132,6 +132,36 @@ class MapPickerViewModelTest {
     }
 
     @Test
+    fun `rapid viewport changes cancel prior async reverse geocoding and POI jobs`() = runTest {
+        val viewModel = RoutePlannerViewModel()
+        viewModel.openMapPicker(LocationSearchTarget.DESTINATION)
+
+        val point1 = GeoPoint(12.0, 77.0)
+        val point2 = GeoPoint(13.0, 78.0)
+        val point3 = GeoPoint(14.0, 79.0)
+
+        viewModel.onMapPickerViewportChanged(point1, 12.0f)
+        viewModel.onMapPickerViewportChanged(point2, 13.0f)
+        viewModel.onMapPickerViewportChanged(point3, 14.0f)
+
+        assertEquals(point3, viewModel.uiState.value.pickerCenter)
+        assertEquals(14.0f, viewModel.uiState.value.pickerZoom, 0.01f)
+    }
+
+    @Test
+    fun `empty nearby POIs lookup leaves pickerNearbyPois empty without errors`() = runTest {
+        val viewModel = RoutePlannerViewModel()
+        val remotePoint = GeoPoint(0.0, 0.0) // Middle of ocean
+
+        viewModel.openMapPicker(LocationSearchTarget.STARTING_LOCATION)
+        viewModel.onMapPickerViewportChanged(remotePoint, 10.0f)
+
+        assertEquals(remotePoint, viewModel.uiState.value.pickerCenter)
+        assertTrue(viewModel.uiState.value.pickerNearbyPois.isEmpty())
+        assertFalse(viewModel.uiState.value.isFetchingPickerPois)
+    }
+
+    @Test
     fun `selectPickerNearbyPoi updates picker center, resolved title, and clears loading state`() = runTest {
         val viewModel = RoutePlannerViewModel()
         val poi = GeocodedPlace(

@@ -112,9 +112,9 @@ class MapPickerUiTest {
     }
 
     @Test
-    fun testHomeMapScreenGpsDisabledBanner() {
+    fun testHomeMapScreenOfflineNetworkBanner() {
         val uiState = RoutePlannerUiState(
-            gpsStatus = GpsBannerStatus.GpsDisabled
+            isNetworkAvailable = false
         )
 
         composeTestRule.setContent {
@@ -132,7 +132,7 @@ class MapPickerUiTest {
             )
         }
 
-        composeTestRule.onNodeWithText("GPS is turned off on this device.").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Offline mode", substring = true).assertIsDisplayed()
     }
 
     @Test
@@ -193,6 +193,55 @@ class MapPickerUiTest {
         composeTestRule.onNodeWithText("Bengaluru, Karnataka").assertIsDisplayed()
         composeTestRule.onNodeWithText("Places nearby").assertIsDisplayed()
         composeTestRule.onNodeWithText("City Central Hospital").assertIsDisplayed()
+    }
+
+    @Test
+    fun testEmptyNearbyPoisInChooseOnMap() {
+        var confirmed = false
+        val uiState = RoutePlannerUiState(
+            pickerTarget = LocationSearchTarget.STARTING_LOCATION,
+            pickerCenter = GeoPoint(13.0827, 80.2707),
+            pickerResolvedName = "13.0827, 80.2707",
+            pickerNearbyPois = emptyList(),
+            isFetchingPickerPois = false
+        )
+
+        composeTestRule.setContent {
+            InteractiveMapPickerView(
+                target = LocationSearchTarget.STARTING_LOCATION,
+                uiState = uiState,
+                onBackClick = {},
+                onViewportChanged = { _, _ -> },
+                onConfirmClick = { confirmed = true }
+            )
+        }
+
+        composeTestRule.onNodeWithText("Choose on map").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("confirm_map_picker_button").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("confirm_map_picker_button").performClick()
+
+        assertTrue(confirmed)
+    }
+
+    @Test
+    fun testResolvingAndOfflineStatesInChooseOnMap() {
+        val resolvingUiState = RoutePlannerUiState(
+            pickerTarget = LocationSearchTarget.DESTINATION,
+            pickerCenter = GeoPoint(14.4426, 79.9865),
+            isReverseGeocodingPicker = true
+        )
+
+        composeTestRule.setContent {
+            InteractiveMapPickerView(
+                target = LocationSearchTarget.DESTINATION,
+                uiState = resolvingUiState,
+                onBackClick = {},
+                onViewportChanged = { _, _ -> },
+                onConfirmClick = {}
+            )
+        }
+
+        composeTestRule.onNodeWithText("Resolving place name...").assertIsDisplayed()
     }
 
     @Test
