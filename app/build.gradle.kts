@@ -48,13 +48,15 @@ android {
       isCrunchPngs = false
       isMinifyEnabled = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-      buildConfigField("String", "BACKEND_BASE_URL", "\"https://contextroute-backend.onrender.com/api/v1/\"")
+      buildConfigField("String", "BACKEND_BASE_URL", "\"https://contextroute-backend.onrender.com\"")
+      buildConfigField("String", "CONTEXTROUTE_BACKEND_BASE_URL", "\"https://contextroute-backend.onrender.com\"")
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("release")
     }
     debug {
-      buildConfigField("String", "BACKEND_BASE_URL", "\"http://10.0.2.2:8000/api/v1/\"")
+      buildConfigField("String", "BACKEND_BASE_URL", "\"https://contextroute-backend.onrender.com\"")
+      buildConfigField("String", "CONTEXTROUTE_BACKEND_BASE_URL", "\"https://contextroute-backend.onrender.com\"")
       if (debugKeystoreFile.exists()) {
         signingConfig = signingConfigs.getByName("debugConfig")
       }
