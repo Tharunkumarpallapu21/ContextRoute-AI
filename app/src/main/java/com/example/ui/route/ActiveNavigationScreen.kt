@@ -1,7 +1,6 @@
 package com.example.ui.route
 
 import android.content.Intent
-import android.speech.tts.TextToSpeech
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,8 +23,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.VolumeOff
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.outlined.Emergency
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.AddAlert
@@ -33,7 +30,6 @@ import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.ShareLocation
 import androidx.compose.material.icons.rounded.SatelliteAlt
-import androidx.compose.material.icons.rounded.Traffic
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Navigation
 import androidx.compose.material.icons.rounded.ArrowUpward
@@ -60,7 +56,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.material3.rememberStandardBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
@@ -111,11 +106,9 @@ fun LiveNavigationScreen(
     val context = LocalContext.current
     var isFollowingUser by remember { mutableStateOf(true) }
     var routeOverviewRequest by remember { mutableStateOf(0) }
-    var voiceMuted by remember { mutableStateOf(false) }
     var reportSheetVisible by remember { mutableStateOf(false) }
     var sheetMode by remember { mutableStateOf(NavigationSheetMode.MENU) }
     var directionsQuery by remember { mutableStateOf("") }
-    var trafficEnabled by remember { mutableStateOf(false) }
     var satelliteEnabled by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
     val NavigationBlue = colors.primary
@@ -124,30 +117,6 @@ fun LiveNavigationScreen(
     val NavigationText = colors.onSurface
     val NavigationSecondaryText = colors.onSurfaceVariant
     var stableBearing by remember(route?.routeId) { mutableDoubleStateOf(0.0) }
-    var textToSpeechReady by remember { mutableStateOf(false) }
-    val textToSpeech = remember(context) {
-        TextToSpeech(context) { status ->
-            textToSpeechReady = status == TextToSpeech.SUCCESS
-        }
-    }
-    LaunchedEffect(textToSpeech, textToSpeechReady) {
-        if (textToSpeechReady) {
-            textToSpeech.setLanguage(Locale.Builder().setLanguage("en").setRegion("IN").build())
-        }
-    }
-
-    DisposableEffect(textToSpeech) {
-        onDispose {
-            textToSpeech.stop()
-            textToSpeech.shutdown()
-        }
-    }
-    LaunchedEffect(currentStep?.instruction, voiceMuted, textToSpeechReady) {
-        val instruction = currentStep?.instruction
-        if (!voiceMuted && textToSpeechReady && !instruction.isNullOrBlank()) {
-            textToSpeech.speak(instruction, TextToSpeech.QUEUE_FLUSH, null, "route-step")
-        }
-    }
 
     val snapped = remember(uiState.liveUserLocation, route?.geometry) {
         uiState.liveUserLocation?.let { point ->
@@ -201,8 +170,6 @@ fun LiveNavigationScreen(
                 onModeChange = { sheetMode = it },
                 directionsQuery = directionsQuery,
                 onDirectionsQueryChange = { directionsQuery = it },
-                trafficEnabled = trafficEnabled,
-                onTrafficChanged = { trafficEnabled = it },
                 satelliteEnabled = satelliteEnabled,
                 onSatelliteChanged = { satelliteEnabled = it },
                 contextLabel = "${uiState.wizardContext.label} • ${uiState.wizardVehicle.label}",
@@ -349,12 +316,6 @@ fun LiveNavigationScreen(
                 contentDescription = "Re-center and follow route",
                 tint = NavigationBlue,
                 onClick = { isFollowingUser = true }
-            )
-            NavigationFloatingButton(
-                icon = if (voiceMuted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
-                contentDescription = if (voiceMuted) "Unmute voice guidance" else "Mute voice guidance",
-                tint = NavigationText,
-                onClick = { voiceMuted = !voiceMuted }
             )
             NavigationFloatingButton(
                 icon = Icons.AutoMirrored.Rounded.AltRoute,
@@ -504,8 +465,6 @@ private fun NavigationExpandedSheet(
     onModeChange: (NavigationSheetMode) -> Unit,
     directionsQuery: String,
     onDirectionsQueryChange: (String) -> Unit,
-    trafficEnabled: Boolean,
-    onTrafficChanged: (Boolean) -> Unit,
     satelliteEnabled: Boolean,
     onSatelliteChanged: (Boolean) -> Unit,
     contextLabel: String,
@@ -630,14 +589,6 @@ private fun NavigationExpandedSheet(
                         label = "Directions",
                         onClick = { onModeChange(NavigationSheetMode.DIRECTIONS) },
                         testTag = "expanded_directions"
-                    )
-                }
-                item {
-                    NavigationSwitchRow(
-                        icon = Icons.Rounded.Traffic,
-                        label = "Show traffic on map",
-                        checked = trafficEnabled,
-                        onCheckedChange = onTrafficChanged
                     )
                 }
                 item {
