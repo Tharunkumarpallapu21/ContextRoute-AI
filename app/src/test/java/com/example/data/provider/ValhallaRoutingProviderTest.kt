@@ -1,9 +1,13 @@
 package com.example.data.provider
 
 import com.example.data.local.IndiaFormatters
+import com.example.data.model.AssistanceRequirement
 import com.example.data.model.GeoPoint
+import com.example.data.model.RoutePreferenceOption
 import com.example.data.model.RoutingResult
 import com.example.data.model.TravelPreferencesState
+import com.example.data.model.TravelPurpose
+import com.example.data.model.TravellingWithOption
 import com.example.data.model.ValhallaLegDto
 import com.example.data.model.ValhallaManeuverDto
 import com.example.data.model.ValhallaResponseDto
@@ -165,6 +169,77 @@ class ValhallaRoutingProviderTest {
         assertTrue(json.contains("\"use_highways\":0.0"))
         assertTrue(json.contains("\"use_tolls\":0.0"))
         assertFalse(json.contains("avoid_bad_surfaces"))
+    }
+
+
+    @Test
+    fun `taxi highway and toll costing is disclosed as applied and preserves provider order`() {
+        val shape = encodePolyline6(listOf(13.0827 to 80.2707, 13.6288 to 79.4192))
+        val response = ValhallaResponseDto(
+            trip = ValhallaTripDto(
+                summary = ValhallaSummaryDto(length = 85.0, time = 4800.0),
+                legs = listOf(ValhallaLegDto(
+                    summary = ValhallaSummaryDto(length = 85.0, time = 4800.0),
+                    shape = shape,
+                    maneuvers = emptyList()
+                )),
+                status = 0
+            ),
+            alternates = emptyList(),
+            status = 0
+        )
+        val result = ValhallaRoutingProvider.parseValhallaTripResponse(
+            response,
+            TravelPreferencesState(
+                selectedVehicle = VehicleType.TAXI,
+                routePreferences = setOf(RoutePreferenceOption.AVOID_HIGHWAYS, RoutePreferenceOption.AVOID_TOLLS)
+            ),
+            emptyList(),
+            profileUsed = "taxi"
+        ) as RoutingResult.Success
+
+        val route = result.routes.single()
+        assertTrue(route.preferenceCaveats.any { it.contains("Provider costing was configured to reduce highway use") })
+        assertTrue(route.preferenceCaveats.any { it.contains("Provider costing was configured to prefer roads without mapped tolls") })
+        assertTrue(route.suitabilityReasons.any { it.contains("provider order preserved") })
+        assertFalse(route.preferenceCaveats.any { it.contains("did not affect route order") })
+    }
+
+    @Test
+    fun `pedestrian senior pregnancy and night context preserve provider costing order`() {
+        val shape = encodePolyline6(listOf(13.0827 to 80.2707, 13.6288 to 79.4192))
+        val response = ValhallaResponseDto(
+            trip = ValhallaTripDto(
+                summary = ValhallaSummaryDto(length = 85.0, time = 4800.0),
+                legs = listOf(ValhallaLegDto(
+                    summary = ValhallaSummaryDto(length = 85.0, time = 4800.0),
+                    shape = shape,
+                    maneuvers = emptyList()
+                )),
+                status = 0
+            ),
+            alternates = emptyList(),
+            status = 0
+        )
+        val result = ValhallaRoutingProvider.parseValhallaTripResponse(
+            response,
+            TravelPreferencesState(
+                selectedVehicle = VehicleType.WALKING,
+                selectedPurpose = TravelPurpose.NIGHT_TRAVEL,
+                travellingWith = setOf(TravellingWithOption.SENIORS),
+                assistanceRequirements = setOf(AssistanceRequirement.PREGNANCY_SUPPORT),
+                routePreferences = setOf(RoutePreferenceOption.AVOID_HIGHWAYS)
+            ),
+            emptyList(),
+            profileUsed = "pedestrian"
+        ) as RoutingResult.Success
+
+        val route = result.routes.single()
+        assertTrue(route.suitabilityReasons.any { it.contains("provider order preserved") })
+        assertFalse(route.suitabilityReasons.any { it.contains("Trip purpose") && it.contains("did not affect ranking") })
+        assertFalse(route.suitabilityReasons.any { it.contains("Traveler composition") && it.contains("did not affect ranking") })
+        assertFalse(route.suitabilityReasons.any { it.contains("Assistance requirements") && it.contains("did not affect ranking") })
+        assertTrue(route.preferenceCaveats.any { it.contains("Highway avoidance is not supported") })
     }
 
     @Test
