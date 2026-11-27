@@ -60,7 +60,7 @@ class LocalExploreRepository : ExploreRepository {
             state = "Kerala",
             region = IndiaRegion.SOUTH,
             shortIntroduction = "Rolling tea estates and cool Western Ghats valleys in Idukki.",
-            description = "Situated in Kerala's Western Ghats, Munnar is known for expansive emerald tea plantations, winding hill roads, misty viewpoints, and pleasant year-round weather.",
+            description = "Situated in Kerala's Western Ghats, Munnar is known for expansive emerald tea plantations, winding hill roads, misty viewpoints.",
             images = listOf(R.drawable.img_dest_munnar),
             highlights = listOf("Tea Museum & Estates", "Top Station Viewpoint", "Mattupetty Dam"),
             latitude = 10.0889,
@@ -68,7 +68,7 @@ class LocalExploreRepository : ExploreRepository {
             nearbyAttractions = listOf("Eravikulam National Park", "Attukad Waterfalls"),
             facilities = null,
             accessibilityInformation = null,
-            travelNotes = "Hill roads include hairpin bends; daytime travel is generally clearer during monsoon mist.",
+            travelNotes = "Weather and visibility vary by season; check local forecasts and road advisories before travel.",
             isFeatured = true,
             isFamilyFriendly = true
         ),
