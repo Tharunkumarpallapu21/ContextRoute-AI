@@ -121,7 +121,7 @@ class CachedRouteRepositoryTest {
                 originLonKey = normO.second,
                 destLatKey = normD.first,
                 destLonKey = normD.second,
-                costingMode = "auto",
+                costingMode = "valhalla",
                 profileId = profileId,
                 routeJson = json,
                 schemaVersion = 2,
@@ -152,7 +152,7 @@ class CachedRouteRepositoryTest {
                 originLonKey = normO.second,
                 destLatKey = normD.first,
                 destLonKey = normD.second,
-                costingMode = "auto",
+                costingMode = "valhalla",
                 profileId = profileId,
                 routeJson = oldJson,
                 schemaVersion = 2,
@@ -171,7 +171,7 @@ class CachedRouteRepositoryTest {
         assertTrue(result is RouteResult.LiveNetwork)
         assertEquals(1, fakeProvider.callCount)
 
-        val updatedEntity = dao.find(normO.first, normO.second, normD.first, normD.second, "auto", profileId)
+        val updatedEntity = dao.find(normO.first, normO.second, normD.first, normD.second, "valhalla", profileId)
         assertNotNull(updatedEntity)
         assertEquals(currentTime, updatedEntity?.cachedAtMillis)
     }
@@ -189,7 +189,7 @@ class CachedRouteRepositoryTest {
                 originLonKey = normO.second,
                 destLatKey = normD.first,
                 destLonKey = normD.second,
-                costingMode = "auto",
+                costingMode = "valhalla",
                 profileId = profileId,
                 routeJson = json,
                 schemaVersion = 2,
@@ -222,7 +222,7 @@ class CachedRouteRepositoryTest {
                 originLonKey = normO.second,
                 destLatKey = normD.first,
                 destLonKey = normD.second,
-                costingMode = "auto",
+                costingMode = "valhalla",
                 profileId = profileId,
                 routeJson = json,
                 schemaVersion = 2,
@@ -237,7 +237,7 @@ class CachedRouteRepositoryTest {
         val result = repo.getRoute(origin, destination, prefs, profileId)
 
         assertTrue(result is RouteResult.Error)
-        assertNull(dao.find(normO.first, normO.second, normD.first, normD.second, "auto", profileId))
+        assertNull(dao.find(normO.first, normO.second, normD.first, normD.second, "valhalla", profileId))
     }
 
     // 5. Cache miss, online — inserts new row
@@ -253,7 +253,7 @@ class CachedRouteRepositoryTest {
 
         assertTrue(result is RouteResult.LiveNetwork)
         assertEquals(1, dao.count())
-        assertNotNull(dao.find(normO.first, normO.second, normD.first, normD.second, "auto", profileId))
+        assertNotNull(dao.find(normO.first, normO.second, normD.first, normD.second, "valhalla", profileId))
     }
 
     // 6. Cache miss, offline — returns Error
@@ -308,7 +308,7 @@ class CachedRouteRepositoryTest {
                 originLonKey = normO.second,
                 destLatKey = normD.first,
                 destLonKey = normD.second,
-                costingMode = "auto",
+                costingMode = "valhalla",
                 profileId = profileId,
                 routeJson = "old_schema_json",
                 schemaVersion = 0, // Mismatched
@@ -325,7 +325,7 @@ class CachedRouteRepositoryTest {
         val result = repo.getRoute(origin, destination, prefs, profileId)
 
         assertTrue(result is RouteResult.LiveNetwork)
-        val newEntity = dao.find(normO.first, normO.second, normD.first, normD.second, "auto", profileId)
+        val newEntity = dao.find(normO.first, normO.second, normD.first, normD.second, "valhalla", profileId)
         assertNotNull(newEntity)
         assertEquals(2, newEntity?.schemaVersion)
     }
@@ -344,7 +344,7 @@ class CachedRouteRepositoryTest {
                     originLonKey = 500L,
                     destLatKey = 999L,
                     destLonKey = 888L,
-                    costingMode = "auto",
+                    costingMode = "valhalla",
                     profileId = profileId,
                     routeJson = serializeRoutes(listOf(sampleRoute)),
                     schemaVersion = 2,
@@ -362,7 +362,7 @@ class CachedRouteRepositoryTest {
                 originLonKey = normO.second,
                 destLatKey = normD.first,
                 destLonKey = normD.second,
-                costingMode = "auto",
+                costingMode = "valhalla",
                 profileId = profileId,
                 routeJson = "old_schema_json",
                 schemaVersion = 0,
@@ -378,7 +378,7 @@ class CachedRouteRepositoryTest {
 
         // Correct: 5 untouched + 1 new = 6
         for (i in otherOrigins) {
-            assertNotNull("Row with originLatKey=$i should NOT have been evicted", dao.find(i, 500L, 999L, 888L, "auto", profileId))
+            assertNotNull("Row with originLatKey=$i should NOT have been evicted", dao.find(i, 500L, 999L, 888L, "valhalla", profileId))
         }
         assertEquals(6, dao.count())
     }
@@ -397,7 +397,7 @@ class CachedRouteRepositoryTest {
                     originLonKey = 500L,
                     destLatKey = 999L,
                     destLonKey = 888L,
-                    costingMode = "auto",
+                    costingMode = "valhalla",
                     profileId = profileId,
                     routeJson = serializeRoutes(listOf(sampleRoute)),
                     schemaVersion = 2,
@@ -415,7 +415,7 @@ class CachedRouteRepositoryTest {
                 originLonKey = normO.second,
                 destLatKey = normD.first,
                 destLonKey = normD.second,
-                costingMode = "auto",
+                costingMode = "valhalla",
                 profileId = profileId,
                 routeJson = "{corrupt_invalid_json}",
                 schemaVersion = 2,
@@ -435,7 +435,7 @@ class CachedRouteRepositoryTest {
 
         // Verify 5 other rows survived + 1 replaced row = 6 total
         for (i in otherOrigins) {
-            assertNotNull("Row with originLatKey=$i should NOT have been evicted", dao.find(i, 500L, 999L, 888L, "auto", profileId))
+            assertNotNull("Row with originLatKey=$i should NOT have been evicted", dao.find(i, 500L, 999L, 888L, "valhalla", profileId))
         }
         assertEquals(6, dao.count())
     }
@@ -454,7 +454,7 @@ class CachedRouteRepositoryTest {
                     originLonKey = 500L,
                     destLatKey = 999L,
                     destLonKey = 888L,
-                    costingMode = "auto",
+                    costingMode = "valhalla",
                     profileId = profileId,
                     routeJson = serializeRoutes(listOf(sampleRoute)),
                     schemaVersion = 2,
@@ -473,7 +473,7 @@ class CachedRouteRepositoryTest {
                 originLonKey = normO.second,
                 destLatKey = normD.first,
                 destLonKey = normD.second,
-                costingMode = "auto",
+                costingMode = "valhalla",
                 profileId = profileId,
                 routeJson = serializeRoutes(listOf(sampleRoute)),
                 schemaVersion = 2,
@@ -494,7 +494,7 @@ class CachedRouteRepositoryTest {
 
         // Verify 5 fresh rows survived and stale row was deleted (5 total remaining)
         for (i in otherOrigins) {
-            assertNotNull("Row with originLatKey=$i should NOT have been evicted", dao.find(i, 500L, 999L, 888L, "auto", profileId))
+            assertNotNull("Row with originLatKey=$i should NOT have been evicted", dao.find(i, 500L, 999L, 888L, "valhalla", profileId))
         }
         assertEquals(5, dao.count())
     }
@@ -525,8 +525,8 @@ class CachedRouteRepositoryTest {
         val normB_O = CacheKeyNormalizer.normalize(originB)
         val normB_D = CacheKeyNormalizer.normalize(destB)
 
-        assertNotNull(dao.find(normA_O.first, normA_O.second, normA_D.first, normA_D.second, "auto", profileId))
-        assertNotNull(dao.find(normB_O.first, normB_O.second, normB_D.first, normB_D.second, "auto", profileId))
+        assertNotNull(dao.find(normA_O.first, normA_O.second, normA_D.first, normA_D.second, "valhalla", profileId))
+        assertNotNull(dao.find(normB_O.first, normB_O.second, normB_D.first, normB_D.second, "valhalla", profileId))
     }
 
     // 8. forceRefresh = true bypasses fresh cache and updates room row in place
@@ -541,7 +541,7 @@ class CachedRouteRepositoryTest {
                 originLonKey = normO.second,
                 destLatKey = normD.first,
                 destLonKey = normD.second,
-                costingMode = "auto",
+                costingMode = "valhalla",
                 profileId = profileId,
                 routeJson = json,
                 schemaVersion = 2,
@@ -563,7 +563,7 @@ class CachedRouteRepositoryTest {
         assertEquals(1, fakeProvider.callCount)
         assertEquals(1, dao.count()) // Overwritten in-place without duplicate rows
 
-        val updatedEntity = dao.find(normO.first, normO.second, normD.first, normD.second, "auto", profileId)
+        val updatedEntity = dao.find(normO.first, normO.second, normD.first, normD.second, "valhalla", profileId)
         assertNotNull(updatedEntity)
         assertEquals(currentTime, updatedEntity?.cachedAtMillis)
         assertTrue(updatedEntity?.routeJson?.contains("Updated Route via forceRefresh") == true)
@@ -617,7 +617,7 @@ class CachedRouteRepositoryTest {
                     originLonKey = 50L,
                     destLatKey = 100L,
                     destLonKey = 150L,
-                    costingMode = "auto",
+                    costingMode = "valhalla",
                     profileId = profileId,
                     routeJson = "json_$i",
                     schemaVersion = 2,
@@ -636,9 +636,9 @@ class CachedRouteRepositoryTest {
 
         assertEquals(200, dao.count())
         // Oldest row (originLatKey = 1L) should be evicted
-        assertNull(dao.find(1L, 50L, 100L, 150L, "auto", profileId))
+        assertNull(dao.find(1L, 50L, 100L, 150L, "valhalla", profileId))
         // New row (201st) is present
-        assertNotNull(dao.find(normNewO.first, normNewO.second, normNewD.first, normNewD.second, "auto", profileId))
+        assertNotNull(dao.find(normNewO.first, normNewO.second, normNewD.first, normNewD.second, "valhalla", profileId))
     }
 
     // 10. Deserialization failure treats as cache miss
@@ -652,7 +652,7 @@ class CachedRouteRepositoryTest {
                 originLonKey = normO.second,
                 destLatKey = normD.first,
                 destLonKey = normD.second,
-                costingMode = "auto",
+                costingMode = "valhalla",
                 profileId = profileId,
                 routeJson = "{not_a_valid_json_string}",
                 schemaVersion = 2,
@@ -669,7 +669,7 @@ class CachedRouteRepositoryTest {
         val result = repo.getRoute(origin, destination, prefs, profileId)
 
         assertTrue(result is RouteResult.LiveNetwork)
-        val updatedEntity = dao.find(normO.first, normO.second, normD.first, normD.second, "auto", profileId)
+        val updatedEntity = dao.find(normO.first, normO.second, normD.first, normD.second, "valhalla", profileId)
         assertNotNull(updatedEntity)
         assertTrue(updatedEntity?.routeJson?.contains("r1") == true)
     }
