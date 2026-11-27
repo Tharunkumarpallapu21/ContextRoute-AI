@@ -301,7 +301,6 @@ fun ProfileScreen(
                         com.example.data.model.VehicleType.CAR -> "Car"
                         com.example.data.model.VehicleType.SUV -> "SUV"
                         com.example.data.model.VehicleType.HEAVY_VEHICLE -> "Heavy Vehicle"
-                        com.example.data.model.VehicleType.AUTO_CAB -> "Auto / Cab"
                         com.example.data.model.VehicleType.AUTO -> "Auto"
                         com.example.data.model.VehicleType.TAXI -> "Cab"
                         com.example.data.model.VehicleType.BUS -> "Bus"
