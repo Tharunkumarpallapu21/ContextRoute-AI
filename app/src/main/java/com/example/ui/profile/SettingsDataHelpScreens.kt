@@ -563,7 +563,7 @@ fun HelpAboutScreen(
                     InfoCard(
                         icon = Icons.Outlined.Info,
                         title = "Data Classification & Limitations",
-                        body = "• Provider data: Real OpenStreetMap Nominatim search/reverse geocoding and OSRM route geometry/ETA when online.\n• Community-reported data: Road hazards saved locally on this device by you.\n• Local demo data: Bundled Pan-India destinations, nearby facilities, and emergency facility directory (operating hours & unverified local numbers are not claimed).\n• Unavailable: Live traffic congestion, official road-surface quality ratings, real-time toll fee ₹ calculations, and server-verified hazard sync are not active in this local-first release."
+                        body = "• Provider data: OpenStreetMap Nominatim search/reverse geocoding, OpenFreeMap vector basemap on Home, and OSRM road geometry with static duration estimates when online.\n• Community reports: User-submitted hazards are unverified unless the backend explicitly returns a verified status. Failed or offline submissions remain on this device for retry.\n• Local sample content: Bundled Pan-India destination examples are labelled as sample/demo content.\n• Unavailable: Nearby business/facility listings and emergency-facility directory are withheld until a verified source is connected. Live traffic, official road-surface ratings, real-time toll costs, and emergency dispatch are not provided."
                     )
                 }
 
