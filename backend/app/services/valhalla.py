@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 logger = logging.getLogger(__name__)
 _CACHE_MAX_ITEMS = 100
 _cache: dict[str, tuple[float, RouteResponse]] = {}
-_cache_lock = asyncio.Lock()
+_cache_lock = threading.RLock()
 _route_lock_registry: weakref.WeakValueDictionary[tuple[int, str], asyncio.Lock] = weakref.WeakValueDictionary()
 _route_lock_registry_guard = threading.Lock()
 
@@ -303,7 +303,7 @@ async def calculate_valhalla_routes(origin_latitude: float, origin_longitude: fl
             db.rollback()
             logger.exception("Persistent Valhalla route cache read failed; continuing to provider")
     if transport is None and not force_refresh:
-        async with _cache_lock:
+        with _cache_lock:
             cached = _cache.get(cache_key)
             if cached and time.monotonic() - cached[0] < settings.provider_cache_ttl_seconds:
                 return cached[1].model_copy(update={"is_cached": True})
