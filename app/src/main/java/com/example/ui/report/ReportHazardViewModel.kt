@@ -66,7 +66,14 @@ class ReportHazardViewModel(application: Application) : AndroidViewModel(applica
     init {
         viewModelScope.launch {
             store.reportsFlow.collect { history ->
-                _uiState.update { it.copy(reportHistory = history) }
+                _uiState.update { current ->
+                    current.copy(
+                        reportHistory = history,
+                        viewingReport = current.viewingReport?.let { selected ->
+                            history.firstOrNull { it.reportId == selected.reportId }
+                        }
+                    )
+                }
             }
         }
     }
