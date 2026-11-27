@@ -43,11 +43,26 @@ class RouteRankingEngineTest {
     @Test
     fun `highway preference ranks fewer identified highway references first`() {
         val ranked = RouteRankingEngine.rank(
-            listOf(route("fast-highway", 25, 35.0, listOf("NH16", "NH48")), route("slower-local", 40, 42.0)),
+            listOf(route("fast-highway", 25, 35.0, listOf("NH16", "NH48")), route("slower-local", 40, 42.0, listOf("SH1")) ),
             TravelPreferencesState(routePreferences = setOf(RoutePreferenceOption.AVOID_HIGHWAYS))
         )
         assertEquals("slower-local", ranked.first().routeId)
-        assertTrue(ranked.first().preferenceCaveats.any { it.contains("missing references do not prove") })
+        assertTrue(ranked.first().preferenceCaveats.any { it.contains("additional untagged highway segments") })
+    }
+
+    @Test
+    fun `missing highway references do not make a route appear highway free`() {
+        val ranked = RouteRankingEngine.rank(
+            listOf(
+                route("fast-known-highway", 25, 35.0, listOf("NH16")),
+                route("slower-unknown", 40, 42.0)
+            ),
+            TravelPreferencesState(routePreferences = setOf(RoutePreferenceOption.AVOID_HIGHWAYS))
+        )
+        assertEquals("fast-known-highway", ranked.first().routeId)
+        assertTrue(ranked.first().preferenceCaveats.any {
+            it.contains("highway avoidance did not change route order")
+        })
     }
 
     @Test
