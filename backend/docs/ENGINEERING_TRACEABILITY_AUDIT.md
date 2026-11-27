@@ -142,3 +142,31 @@ Artifact SHA-256: `38c98dd8de13967864eda43c5ad28e5805e6e9220d634d93d108c744104e0
 - Compare route alternatives against a trusted navigation reference in multiple Indian urban/rural routes; record provider, timestamp and discrepancies.
 
 **Acceptance decision:** CI/build verification is green for commit `5b84a682`, but the product is **not acceptance-ready or release-ready**. The highest-priority blockers remain genuine context-aware ranking with a configured capable provider and validated evidence, Android integration for verified Nearby/Emergency catalogues, route-wide hazard coverage, and physical-device navigation validation. No production secrets, paid services, live database migrations or deployments were introduced by this verification.
+
+
+## CI verification — commit 7e5ad463 (2026-11-27)
+
+**GitHub Actions run:** [#228](https://github.com/Tharunkumarpallapu21/New-context-Ai-App/actions/runs/46007999869)  
+**Head:** `codex/contextroute-ai-engineering` at `7e5ad4636a707d0616122685c9076f74da559cd5`  
+**Result:** workflow completed successfully. This run verifies the routing-explanation correction and its regression test on the latest code at that commit.
+
+| Check | Result | Evidence / qualification |
+|---|---|---|
+| Android unit tests | PASS | Workflow job completed successfully |
+| Android lint | PASS | Workflow job completed successfully |
+| Debug APK assembly | PASS | Workflow job completed successfully |
+| APK artifact upload | PASS | `contextroute-debug-apk`, artifact ID `15203296283`, 35,844,399 bytes |
+| Python source compilation | PASS | Workflow job completed successfully |
+| Backend pytest | PASS | Workflow job completed successfully; four integration tests remain skipped as recorded in the PR status |
+| Alembic migration graph | PASS | Workflow job completed successfully |
+
+Artifact SHA-256: `e89240be1631ba8c56a00b686d6c71ec4072be83672cf246bb5572e85b4d87cc`. Artifact retention expiry: 2026-12-11. This is a debug build, not a signed production release.
+
+### Routing-context honesty corrections
+
+- Commit `d55f20783274af0ec0981ded44e2404119a2493f` corrected active OSRM route explanations so journey purpose, traveler composition and accessibility are not described as ranking inputs when OSRM does not consume them.
+- Commit `7e5ad4636a707d0616122685c9076f74da559cd5` added a regression test that prevents unsupported context from being presented as tailored routing.
+
+These changes improve correctness and regression protection; they do not implement context-aware ranking. The active OSRM provider still lacks the evidence and costing capabilities required to rank routes using those contexts. The acceptance limitations and physical-device checklist above remain in force.
+
+**Acceptance decision remains unchanged:** CI and debug APK verification are green for `7e5ad463`, but ContextRoute AI is not acceptance-ready or release-ready. Do not infer live traffic, verified route-wide hazards, vehicle/toll restrictions, populated verified facility catalogues, production migration, deployment, or physical-device validation from this CI run.
