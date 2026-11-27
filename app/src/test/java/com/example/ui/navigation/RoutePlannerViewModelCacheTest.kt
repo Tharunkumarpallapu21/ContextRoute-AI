@@ -163,7 +163,7 @@ class RoutePlannerViewModelCacheTest {
                 originLatKey = normO.first, originLonKey = normO.second,
                 destLatKey = normD.first, destLonKey = normD.second,
                 costingMode = "auto", profileId = "default_profile",
-                routeJson = json, schemaVersion = 1,
+                routeJson = json, schemaVersion = 2,
                 cachedAtMillis = now - 1000L, expiresAtMillis = now + 100000L
             )
         )
@@ -211,7 +211,7 @@ class RoutePlannerViewModelCacheTest {
                 originLatKey = normO.first, originLonKey = normO.second,
                 destLatKey = normD.first, destLonKey = normD.second,
                 costingMode = "auto", profileId = "default_profile",
-                routeJson = json, schemaVersion = 1,
+                routeJson = json, schemaVersion = 2,
                 cachedAtMillis = now - 2 * 24 * 60 * 60 * 1000L,
                 expiresAtMillis = now - 1000L // Expired but stale fallback
             )
@@ -331,6 +331,7 @@ class RoutePlannerViewModelCacheTest {
         mockProvider.result = RoutingResult.Success(listOf(mockRoute2), "OSRM", "driving")
 
         val prefsWithProfile = TravelPreferencesState(selectedProfileId = "commute_profile")
+        val cacheVariant = com.example.data.cache.CacheKeyNormalizer.buildPreferenceFingerprint("auto", "commute_profile", prefsWithProfile)
         val getRouteRes = repo.getRoute(p1, p2, prefsWithProfile, "commute_profile", forceRefresh = true)
 
         assertTrue(getRouteRes is com.example.data.cache.RouteResult.LiveNetwork)
@@ -341,7 +342,7 @@ class RoutePlannerViewModelCacheTest {
             com.example.data.cache.CacheKeyNormalizer.normalize(p1).second,
             com.example.data.cache.CacheKeyNormalizer.normalize(p2).first,
             com.example.data.cache.CacheKeyNormalizer.normalize(p2).second,
-            "auto",
+            cacheVariant,
             "commute_profile"
         )
         assertNotNull(updatedEntity)
@@ -379,8 +380,8 @@ class RoutePlannerViewModelCacheTest {
             CachedRouteEntity(
                 originLatKey = normO.first, originLonKey = normO.second,
                 destLatKey = normD.first, destLonKey = normD.second,
-                costingMode = "auto", profileId = "senior_profile",
-                routeJson = json, schemaVersion = 1,
+                costingMode = com.example.data.cache.CacheKeyNormalizer.buildPreferenceFingerprint("auto", "senior_profile", TravelPreferencesState(selectedProfileId = "senior_profile")), profileId = "senior_profile",
+                routeJson = json, schemaVersion = 2,
                 cachedAtMillis = now - 2 * 24 * 60 * 60 * 1000L,
                 expiresAtMillis = now - 1000L // Stale cache
             )
