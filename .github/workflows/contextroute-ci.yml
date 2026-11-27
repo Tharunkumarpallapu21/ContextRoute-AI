@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: contextroute-ci-${{ github.event.pull_request.head.sha || github.sha }}
+  group: contextroute-ci-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 permissions:
