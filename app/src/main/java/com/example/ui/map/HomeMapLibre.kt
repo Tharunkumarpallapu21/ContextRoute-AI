@@ -47,7 +47,7 @@ import com.example.data.model.GeoPoint
 import com.example.data.model.HazardReport
 import com.example.ui.report.HazardBadgeIcon
 import com.example.ui.report.ReportCategory
-import org.maplibre.android.MapLibre
+import com.example.diagnostics.StartupDiagnostics
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
@@ -117,6 +117,7 @@ fun HomeMapLibre(
 
     LaunchedEffect(appContext, mapInitializationAttempt) {
         mapInitializationError = null
+        StartupDiagnostics.recordStage(appContext, "home_map_initialization")
         withFrameNanos { }
         try {
             MapLibreNetworkConfig.initializeMapLibre(appContext)
@@ -124,6 +125,7 @@ fun HomeMapLibre(
             try {
                 candidate.onCreate(null)
                 mapView = candidate
+                StartupDiagnostics.recordStage(appContext, "home_map_view_created")
             } catch (failure: Exception) {
                 candidate.onDestroy()
                 throw failure
@@ -134,9 +136,11 @@ fun HomeMapLibre(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
+            StartupDiagnostics.recordFailure(appContext, "map_view_initialization_failed", failure)
             Log.e("ContextRouteMap", "MapView initialization failed", failure)
             mapInitializationError = "The map could not be initialized. You can retry."
         } catch (failure: LinkageError) {
+            StartupDiagnostics.recordFailure(appContext, "maplibre_native_initialization_failed", failure)
             Log.e("ContextRouteMap", "MapLibre native library initialization failed", failure)
             mapInitializationError = "Map components are unavailable on this device. You can retry."
         }
@@ -268,8 +272,9 @@ fun HomeMapLibre(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-            activeMapView.onPause()
-            activeMapView.onStop()
+            val currentState = lifecycleOwner.lifecycle.currentState
+            if (currentState.isAtLeast(Lifecycle.State.RESUMED)) activeMapView.onPause()
+            if (currentState.isAtLeast(Lifecycle.State.STARTED)) activeMapView.onStop()
             activeMapView.onDestroy()
         }
     }
@@ -369,17 +374,21 @@ fun HomeMapLibre(
 
                 styleIsReady = true
                 } catch (failure: Exception) {
+                    StartupDiagnostics.recordFailure(appContext, "map_style_configuration_failed", failure)
                     Log.e("ContextRouteMap", "MapLibre style configuration failed", failure)
                     mapInitializationError = "The map style could not be loaded. You can retry."
                 } catch (failure: LinkageError) {
+                    StartupDiagnostics.recordFailure(appContext, "map_native_style_configuration_failed", failure)
                     Log.e("ContextRouteMap", "MapLibre native style configuration failed", failure)
                     mapInitializationError = "Map rendering is unavailable on this device. You can retry."
                 }
             }
             } catch (failure: Exception) {
+                StartupDiagnostics.recordFailure(appContext, "map_async_setup_failed", failure)
                 Log.e("ContextRouteMap", "MapLibre map/style setup failed", failure)
                 mapInitializationError = "The map could not be prepared. You can retry."
             } catch (failure: LinkageError) {
+                StartupDiagnostics.recordFailure(appContext, "map_native_setup_failed", failure)
                 Log.e("ContextRouteMap", "MapLibre native map setup failed", failure)
                 mapInitializationError = "Map rendering is unavailable on this device. You can retry."
             }

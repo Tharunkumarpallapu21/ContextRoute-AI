@@ -62,6 +62,7 @@ import com.example.BuildConfig
 import com.example.R
 import com.example.data.local.IndiaFormatters
 import com.example.data.model.AppearanceMode
+import com.example.diagnostics.StartupDiagnostics
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -482,6 +483,7 @@ fun HelpAboutScreen(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
@@ -554,6 +556,42 @@ fun HelpAboutScreen(
                         title = "Map & Routing Attribution",
                         body = "Map rendering: MapLibre Native with the OpenFreeMap Positron public vector style; review OpenFreeMap terms and attribution before release. Geographic data: © OpenStreetMap contributors (openstreetmap.org/copyright).\nRouting: OSRM public demo endpoint; static ETA only, not live-traffic-aware, subject to fair-use limits and no uptime guarantee.\nGeocoding: OpenStreetMap Nominatim public service, used only for explicit user searches under its usage policy.\nExplore: bundled destinations are labelled local demo content. Nearby businesses and emergency facilities are unavailable until a verified directory is connected."
                     )
+                }
+
+                item(key = "startup_diagnostics") {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "Startup diagnostics",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "The log contains the last startup stage and any saved fatal exception. It is stored on this device and shared only when you tap the button.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Button(onClick = {
+                                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_TEXT, StartupDiagnostics.export(context))
+                                }
+                                context.startActivity(
+                                    Intent.createChooser(shareIntent, "Share ContextRoute diagnostics")
+                                )
+                            }) {
+                                Text("Share diagnostic log")
+                            }
+                        }
+                    }
                 }
 
                 item(key = "privacy") {
