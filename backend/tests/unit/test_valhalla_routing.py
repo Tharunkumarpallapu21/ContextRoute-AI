@@ -82,3 +82,28 @@ def test_purpose_and_traveler_preferences_are_not_claimed_as_applied():
     assert applied == []
     assert any("Journey purpose was recorded but is not a Valhalla costing input" in note for note in notes)
     assert any("Traveler composition was recorded" in note for note in notes)
+
+
+@pytest.mark.asyncio
+async def test_valhalla_health_probe_requires_a_valid_status_and_loaded_tiles(monkeypatch):
+    monkeypatch.setattr("app.services.valhalla.settings.valhalla_base_url", "https://valhalla.example.test")
+
+    async def healthy_handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/status"
+        return httpx.Response(200, json={"version": "3.5.1", "tileset_last_modified": 1234})
+
+    healthy = await __import__("app.services.valhalla", fromlist=["check_valhalla_health"]).check_valhalla_health(
+        transport=httpx.MockTransport(healthy_handler)
+    )
+    assert healthy["configured"] is True
+    assert healthy["healthy"] is True
+    assert healthy["version"] == "3.5.1"
+
+    async def no_tiles_handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"version": "3.5.1", "has_tiles": False})
+
+    not_ready = await __import__("app.services.valhalla", fromlist=["check_valhalla_health"]).check_valhalla_health(
+        transport=httpx.MockTransport(no_tiles_handler)
+    )
+    assert not_ready["healthy"] is False
+    assert "no routing tiles" in not_ready["reason"].lower()
