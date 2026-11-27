@@ -21,6 +21,7 @@ class RouteStepOut(BaseModel):
     distance_meters: float
     duration_seconds: float
     maneuver: dict[str, Any]
+    ref: str | None = None
 
 
 class RouteGeometryOut(BaseModel):
