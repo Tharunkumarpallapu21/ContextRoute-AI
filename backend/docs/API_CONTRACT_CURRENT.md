@@ -107,3 +107,16 @@ These limitations must be preserved in Android route caveats. Do not claim traff
 The active Android route provider is `app/src/main/java/com/example/data/provider/RoutingProvider.kt` (`OsrmRoutingProvider`). It posts the current request shape, parses the `data.routes` envelope, maps GeoJSON coordinates to `GeoPoint`, and applies the deterministic client-side `RouteRankingEngine`.
 
 The older `ContextRouteApiService.calculateRoute` / `BackendRoutingProvider` request DTO is a legacy contract and is not the active route path. Do not wire it back without first aligning it with this document and the backend Pydantic schema.
+
+
+## Geocoding endpoints
+
+The geocoding router is registered under `/api/v1/geocoding`:
+
+- `GET /search?query=...`: explicit user-submitted India location search. Calls backend Nominatim proxy when no cached response exists.
+- `GET /reverse?lat=...&lon=...`: reverse geocoding through the backend proxy.
+- `GET /suggestions?query=...`: cache-only suggestions. It must not issue a new Nominatim request and returns an empty list when there is no cached explicit-search result.
+
+The Android search UI updates local directory results while the user types. It calls `/search` only when the user presses the Search icon/button or the keyboard Search action. The public Nominatim service does not permit client-side autocomplete.
+
+The backend Nominatim client uses `CONTEXTROUTE_NOMINATIM_BASE_URL`, `CONTEXTROUTE_EXTERNAL_PROVIDER_TIMEOUT_SECONDS`, `CONTEXTROUTE_EXTERNAL_PROVIDER_USER_AGENT` and `CONTEXTROUTE_PROVIDER_CACHE_TTL_SECONDS`. Its one-request-per-second throttle is process-local; it is not a distributed limiter across multiple backend instances.
