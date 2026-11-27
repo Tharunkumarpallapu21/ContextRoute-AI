@@ -36,7 +36,13 @@ object CacheKeyNormalizer {
         costingMode: String,
         profileId: String,
         preferences: TravelPreferencesState
-    ): String = buildList {
+    ): String {
+        val hasRouteContext = preferences.selectedProfileId != null ||
+            preferences.selectedPurpose != null || preferences.selectedVehicle != null ||
+            preferences.travellingWith.isNotEmpty() || preferences.assistanceRequirements.isNotEmpty() ||
+            preferences.routePreferences.isNotEmpty() || preferences.unsupportedSelections.isNotEmpty()
+        if (!hasRouteContext) return costingMode
+        return buildList {
         add("costing=$costingMode")
         add("profile=$profileId")
         add("selectedProfile=${preferences.selectedProfileId.orEmpty()}")
@@ -46,7 +52,8 @@ object CacheKeyNormalizer {
         preferences.assistanceRequirements.map { it.id }.sorted().forEach { add("assistance=$it") }
         preferences.routePreferences.map { it.id }.sorted().forEach { add("route=$it") }
         preferences.unsupportedSelections.sorted().forEach { add("unsupported=$it") }
-    }.joinToString("|")
+        }.joinToString("|")
+    }
 
     /**
      * Compatibility alias for [buildStringKey].
