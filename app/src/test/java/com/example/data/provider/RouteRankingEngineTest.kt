@@ -1,6 +1,7 @@
 package com.example.data.provider
 
 import com.example.data.model.DataSourceProvenance
+import com.example.data.model.GeoPoint
 import com.example.data.model.RouteAlternative
 import com.example.data.model.RoutePreferenceOption
 import com.example.data.model.TravelPreferencesState
@@ -72,4 +73,20 @@ class RouteRankingEngineTest {
         assertEquals("with-report", ranked.first().routeId)
         assertTrue(ranked.first().preferenceCaveats.any { it.contains("unverified context only") })
     }
+
+    @Test
+    fun `duplicate route geometry is removed without manufacturing alternatives`() {
+        val first = route("first", 25, 35.0).copy(
+            geometry = listOf(GeoPoint(13.0, 80.0), GeoPoint(13.1, 80.1))
+        )
+        val duplicate = first.copy(routeId = "duplicate")
+        val distinct = route("distinct", 40, 42.0).copy(
+            geometry = listOf(GeoPoint(13.0, 80.0), GeoPoint(13.2, 80.2))
+        )
+
+        val ranked = RouteRankingEngine.rank(listOf(first, duplicate, distinct), TravelPreferencesState())
+        assertEquals(2, ranked.size)
+        assertTrue(ranked.none { it.routeId == "duplicate" })
+    }
+
 }
