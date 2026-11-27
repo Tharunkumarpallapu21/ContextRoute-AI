@@ -103,7 +103,7 @@ class ContextRouteFullTest {
 
     @Test
     fun `Valhalla routing parser caps at 3 routes, extracts highways, matches nearby hazards, and never invents on error`() {
-        val sampleOsrmJson = """
+        val sampleBackendRouteJson = """
             {
               "code": "Ok",
               "routes": [
@@ -179,7 +179,7 @@ class ContextRouteFullTest {
         )
 
         val result = BackendRoutingProvider.parseBackendRouteJson(
-            rawJson = sampleOsrmJson,
+            rawJson = sampleBackendRouteJson,
             preferences = prefs,
             localHazards = listOf(nearbyHazard),
             profileUsed = "driving"
