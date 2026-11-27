@@ -290,7 +290,20 @@ class ValhallaRoutingProvider(
                     parsedRoutes,
                     preferences,
                     providerAppliedPreferences = providerAppliedPreferences,
-                    preserveProviderOrder = providerAppliedPreferences.isNotEmpty() || pedestrianCostingApplied
+                    preserveProviderOrder = providerAppliedPreferences.isNotEmpty() || pedestrianCostingApplied,
+                    providerAppliedPurpose = profileUsed == "pedestrian" &&
+                        preferences.selectedPurpose == com.example.data.model.TravelPurpose.NIGHT_TRAVEL,
+                    providerAppliedTravelerContext = profileUsed == "pedestrian" &&
+                        com.example.data.model.TravellingWithOption.SENIORS in preferences.travellingWith,
+                    providerAppliedAssistanceContext = profileUsed == "pedestrian" &&
+                        preferences.assistanceRequirements.any {
+                            it in setOf(
+                                com.example.data.model.AssistanceRequirement.ACCESSIBILITY,
+                                com.example.data.model.AssistanceRequirement.MOBILITY_SUPPORT,
+                                com.example.data.model.AssistanceRequirement.SENIOR_SUPPORT,
+                                com.example.data.model.AssistanceRequirement.PREGNANCY_SUPPORT
+                            )
+                        }
                 ),
                 providerName = "Valhalla Routing Engine",
                 profileUsed = profileUsed
