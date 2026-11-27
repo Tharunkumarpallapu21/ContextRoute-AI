@@ -25,6 +25,7 @@ The backend has a Valhalla adapter and request-construction tests, but the repos
 7. Set the backend environment:
    - `CONTEXTROUTE_ROUTING_PROVIDER=valhalla`
    - `CONTEXTROUTE_VALHALLA_BASE_URL=https://<your-real-host>`
+   - `CONTEXTROUTE_ROUTING_FALLBACK_TO_OSRM=true` (optional; enabled by default)
 8. Restart the backend and test a known route for each enabled costing profile. Also verify the response's `provider`, `profile_used`, `provider_applied_preferences` and `provider_notes`.
 
 The Android app must continue to call the ContextRoute backend only. Never place the Valhalla host in Android configuration.
@@ -40,11 +41,15 @@ Geofabrik extracts are refreshed regularly. Schedule a controlled update process
 - Keep the service behind TLS and the backend network boundary. Apply request limits at the reverse proxy.
 - A healthy process does not prove regional coverage or route quality. Run smoke routes near the geographic edges and across all supported profiles after every graph update.
 
+## Provider readiness API
+
+The backend exposes `GET /api/v1/routing/provider-health`. With Valhalla selected it performs a bounded request to the configured Valhalla `/status` endpoint and returns provider readiness, version/tile timestamp when supplied, and fallback configuration. The root `/health` endpoint only indicates that the API process is alive; it is not a routing-provider readiness check.
+
 ## Capability and fallback truth
 
 Valhalla costing controls are provider-specific and generally soft preferences. Highway/toll settings reduce preference; they do not guarantee exclusion. Pedestrian wheelchair costing does not certify curb ramps, lifts or step-free access. Lighting/hill/step behavior depends on mapped attributes. No live traffic feed is created by this deployment.
 
-The current API selects Valhalla only when configured. If Valhalla is unavailable, the API currently returns an unavailable response rather than silently substituting OSRM. This is intentional: OSRM does not apply the same context costing, and an unannounced fallback would misrepresent the effect of user preferences. The client must show the provider limitation.
+The current API selects Valhalla only when configured. If Valhalla is unavailable and fallback is enabled, the backend falls back only for the generic car profile. The response provider is explicitly `OSRM`, and `provider_notes` disclose that Valhalla costing and every requested preference were not applied. It does not fall back for walking, buses, taxis, trucks, two-wheelers or an actual Valhalla no-route result. Set `CONTEXTROUTE_ROUTING_FALLBACK_TO_OSRM=false` to disable fallback. This prevents an unannounced change in routing semantics.
 
 ## Teardown
 
