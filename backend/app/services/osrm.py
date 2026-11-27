@@ -300,6 +300,7 @@ def _parse_route(raw: Any) -> RouteOut:
                     distance_meters=float(raw_step.get("distance") or 0),
                     duration_seconds=float(raw_step.get("duration") or 0),
                     maneuver=maneuver if isinstance(maneuver, dict) else {},
+                    ref=str(raw_step.get("ref") or "").strip() or None,
                 )
             )
 
