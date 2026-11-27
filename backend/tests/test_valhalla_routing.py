@@ -220,3 +220,36 @@ def test_force_refresh_bypasses_persistent_cache_and_uses_authenticated_backend_
     assert cache_reads["count"] == 0
     assert seen["authorization"] == "Bearer " + "t" * 40
     assert seen["path"] == "/route"
+
+
+def test_route_parser_keeps_only_primary_and_provider_returned_alternatives():
+    payload = _payload()
+    alternate_one = _payload()["trip"]
+    alternate_one["summary"] = {"length": 2.1, "time": 240.0}
+    alternate_two = _payload()["trip"]
+    alternate_two["summary"] = {"length": 2.8, "time": 300.0}
+    payload["alternates"] = [{"trip": alternate_one}, {"trip": alternate_two}]
+    result = parse_valhalla_response(payload, "auto", [], [])
+    assert len(result.routes) == 3
+    assert [route.distance_meters for route in result.routes] == [1500.0, 2100.0, 2800.0]
+
+
+def test_route_parser_accepts_fewer_alternatives_and_never_synthesizes_missing_routes():
+    payload = _payload()
+    payload["alternates"] = [{"trip": _payload()["trip"]}]
+    result = parse_valhalla_response(payload, "auto", [], [])
+    assert len(result.routes) == 2
+
+
+def test_route_parser_reports_zero_routes_as_no_route():
+    from app.services.routing_errors import RoutingNoRouteFound
+    import pytest
+    with pytest.raises(RoutingNoRouteFound):
+        parse_valhalla_response({"status_message": "No route found"}, "auto", [], [])
+
+
+def test_route_parser_rejects_all_malformed_provider_alternatives():
+    from app.services.routing_errors import RoutingProviderUnavailable
+    import pytest
+    with pytest.raises(RoutingProviderUnavailable):
+        parse_valhalla_response({"trip": {"summary": {}, "legs": []}, "alternates": []}, "auto", [], [])
