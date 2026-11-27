@@ -172,7 +172,7 @@ fun RouteAlternativesScreen(
                                 ) {
                                     CircularProgressIndicator()
                                     Text(
-                                        text = "Requesting real routes from OSRM...",
+                                        text = "Requesting real routes from Valhalla...",
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
