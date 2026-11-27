@@ -7,8 +7,8 @@
 
 | Capability | Current provider / implementation | Evidence available | Current status / limitation |
 |---|---|---|---|
-| Road network routing | OSRM through `CONTEXTROUTE_OSRM_BASE_URL`; Render currently points to `https://router.project-osrm.org` | Actual OSRM route geometry, distance, duration and steps | Implemented; public demo only, not production SLA |
-| Alternative routes | OSRM `alternatives=true`, max two alternatives in addition to primary | Only returned routes are kept; duplicate geometry is removed | Implemented where provider returns distinct candidates; never synthesizes routes |
+| Road network routing | Valhalla through the authenticated backend-to-engine endpoint | Actual provider-returned route geometry, distance, duration and maneuvers | Exclusive provider; not operational until a real endpoint and graph tiles are provisioned |
+| Alternative routes | Valhalla requests up to two alternatives in addition to the primary route | Only valid provider-returned trips are kept; duplicate geometry is removed | Implemented in the adapter; actual count depends on the deployed graph and request |
 | Live traffic | None | Backend response sets `traffic_aware=false` | Blocked |
 | Toll preference | Backend Valhalla costing sends `use_tolls=0` for auto, bus, truck and motor-scooter profiles; taxi and pedestrian profiles do not receive this option | Valhalla maneuver toll flags plus OSM toll tags | Soft preference only; not a hard toll exclusion; tags may be incomplete |
 | Highway preference | Backend Valhalla costing sends `use_highways=0` for auto, bus, truck and motor-scooter profiles; taxi and pedestrian profiles do not receive this option | Valhalla route costing plus maneuver highway flags | Soft preference only; not a hard exclusion |
@@ -17,7 +17,7 @@
 | Road surface quality | Valhalla can return per-maneuver `rough` flags; Android surfaces these as OSM graph evidence | OSM rough/unpaved tags; no verified surface-quality dataset | Annotation only; not a verified pavement-quality rating or safety score |
 | Lighting / night safety | Valhalla pedestrian `use_lit` costing is used for night-walking purpose | OSM lighting tags; maneuver data does not prove a road is lit | Partially supported as a soft pedestrian preference; no safety guarantee |
 | Ghat gradients / steepness | No verified route-grade dataset in active provider | No validated gradient evidence | Blocked |
-| Vehicle restrictions | Active OSRM uses generic driving. Opt-in Valhalla maps car/SUV to auto, auto-rickshaw to generic auto, taxi to taxi, bus to bus, heavy vehicle to truck, two-wheeler to motor_scooter and walking to pedestrian | Valhalla costing profiles and OSM access tags; truck dimensions use server defaults because app collects no actual dimensions | Partially supported only with explicit Valhalla configuration; not a legal access guarantee for every vehicle |
+| Vehicle restrictions | Active Valhalla maps car/SUV to auto, auto-rickshaw to generic auto, taxi to taxi, bus to bus, heavy vehicle to truck, two-wheeler to motor_scooter and walking to pedestrian | Valhalla costing profiles and OSM access tags; truck dimensions use server defaults because app collects no actual dimensions | Partially supported; not a legal access guarantee for every vehicle |
 | Geocoding | Backend Nominatim proxy with cache and 1 request/second process-level throttle | Nominatim search/reverse response | Implemented for explicit user searches; autocomplete disabled |
 | Place discovery | Existing provider/local repositories | Provider metadata or local-demo provenance | Partially implemented; do not label local/demo entries as live verified businesses |
 | Map tiles | MapLibre Native + OpenFreeMap vector style `https://tiles.openfreemap.org/styles/positron` | Vector style is used by Home, Route Alternatives, Route Preview and Active Navigation; MapLibre attribution control is enabled and HTTP cache is configured | Public OpenFreeMap service is provided as-is without an SLA. Re-check its terms and attribution requirements before release. |
@@ -25,11 +25,9 @@
 
 ## Public service policies
 
-### OSRM demo server
+### OSRM status
 
-The Render configuration currently uses `router.project-osrm.org`. Project OSRM documents its hosted demo server as reasonable, non-commercial use, with a maximum of one request per second and no uptime, latency or data-update guarantees. The backend now identifies itself with a stable User-Agent and applies a one-request-per-second process-level throttle for the known public demo hosts. This throttle is not a distributed/global limiter across multiple backend instances.
-
-**Release limitation:** This is suitable only for low-volume academic demonstration/testing. Do not promise production availability or use it for frequent navigation recalculation. A self-hosted OSRM/Valhalla deployment or an explicitly approved hosted provider is required for a dependable production service.
+OSRM is not registered, selected, or used as a fallback by the current routing API. The legacy OSRM module/tests may remain in the repository for historical compatibility, but no OSRM endpoint or public demo server is configured or called by ContextRoute route planning.
 
 ### Nominatim
 
@@ -45,13 +43,13 @@ OpenFreeMap provides public vector tiles without an API key, but its public serv
 
 **Release limitation:** Do not add unrestricted “download area for offline use” or background tile prefetch. The current offline experience is limited to previously cached route data and whatever vector tiles remain in the normal HTTP cache; this is not a guaranteed offline map package. True offline maps require a provider whose terms explicitly allow the intended download model or a self-hosted tile stack, which requires infrastructure approval.
 
-### Optional Valhalla provider
+### Valhalla-only routing
 
-The active Android route request now sends validated travel preferences to the ContextRoute backend. The backend selects Valhalla only when `CONTEXTROUTE_ROUTING_PROVIDER=valhalla` and `CONTEXTROUTE_VALHALLA_BASE_URL` point to an approved, reachable endpoint. OSRM remains the default. OSRM is explicitly rejected for pedestrian requests instead of returning a driving route.
+The active Android route request sends validated travel preferences to the ContextRoute backend. Valhalla is the only registered routing provider. The backend requires a reachable authenticated `CONTEXTROUTE_VALHALLA_BASE_URL`; if it is absent or unavailable, route requests return a recoverable 503. No OSRM or public-demo fallback is attempted.
 
 Valhalla uses provider costing profiles (auto, taxi, bus, truck, motor-scooter, pedestrian), sends soft highway/toll settings only for profiles supported by the adapter, and preserves provider-returned alternative order. For pedestrian routes it can use wheelchair costing, hill/step preferences for senior/mobility/pregnancy context, and lighting preference for night travel. Valhalla route maneuvers also expose toll/highway/rough OSM flags, which are passed through and shown as unverified OSM graph evidence. The adapter explicitly reports unsupported purpose/traveler preferences and unknown graph-data freshness. It does not use experimental hard exclusions because those require server configuration and are not enabled by default.
 
-The public FOSSGIS Valhalla demo follows fair-use rules and requests client identification/maintainer contact. It is not configured as the active provider and must not be enabled for release without reviewing its current usage terms and obtaining the required approval. A self-hosted endpoint needs regional OSM graph/tile data and sufficient always-on compute; this repository does not deploy one.
+The public FOSSGIS Valhalla demo is not configured or used. A self-hosted endpoint needs regional OSM graph/tile data, an authenticated TLS reverse proxy and sufficient always-on compute; this repository contains reproducible deployment assets but does not provision a host or graph.
 
 ## Explore and emergency catalogue status\n\nThe bundled Explore catalogue contains a small number of known Indian destinations and is visibly marked as local demo content (`isDemoData=true`). It is not a live nearby-business feed. Nearby businesses and emergency facilities are currently returned as empty/unavailable on Android until a real provider-backed catalogue is populated and connected.\n\n## Community hazard coverage limitation
 
