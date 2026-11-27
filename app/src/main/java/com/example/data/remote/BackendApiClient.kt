@@ -103,7 +103,8 @@ class BackendApiClient(
         category: HazardCategory,
         description: String,
         latitude: Double?,
-        longitude: Double?
+        longitude: Double?,
+        idempotencyKey: String
     ): String = withContext(Dispatchers.IO) {
         if (latitude == null || longitude == null) {
             throw BackendApiException("A hazard location is required")
@@ -122,7 +123,7 @@ class BackendApiClient(
             .post(body)
             .header("Authorization", "Bearer ${identity.accessToken}")
             .header("X-Device-ID", identity.deviceId)
-            .header("Idempotency-Key", UUID.randomUUID().toString())
+            .header("Idempotency-Key", idempotencyKey)
             .build()
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
