@@ -243,16 +243,32 @@ class ValhallaRoutingProviderTest {
     }
 
     @Test
-    fun `Valhalla does not silently reuse the ContextRoute backend URL`() = runTest {
-        val result = ValhallaRoutingProvider().findRoutes(
+    fun `Valhalla facade delegates route requests through the ContextRoute backend adapter`() = runTest {
+        val expected = RoutingResult.Success(emptyList(), "Valhalla", "auto")
+        var capturedForceRefresh: Boolean? = null
+        val backend = object : RoutingProvider {
+            override suspend fun findRoutes(
+                start: GeoPoint,
+                destination: GeoPoint,
+                preferences: TravelPreferencesState,
+                localHazards: List<com.example.data.model.HazardReport>,
+                forceRefresh: Boolean
+            ): RoutingResult {
+                capturedForceRefresh = forceRefresh
+                return expected
+            }
+        }
+
+        val result = ValhallaRoutingProvider(backendProvider = backend).findRoutes(
             start = GeoPoint(13.0, 80.0),
             destination = GeoPoint(13.1, 80.1),
             preferences = TravelPreferencesState(),
-            localHazards = emptyList()
+            localHazards = emptyList(),
+            forceRefresh = true
         )
 
-        assertTrue(result is RoutingResult.Unavailable)
-        assertTrue((result as RoutingResult.Unavailable).reason.contains("explicitly approved endpoint"))
+        assertEquals(expected, result)
+        assertTrue(capturedForceRefresh == true)
     }
 
 }
