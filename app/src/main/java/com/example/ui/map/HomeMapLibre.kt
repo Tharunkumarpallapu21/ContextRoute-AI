@@ -181,6 +181,40 @@ fun HomeMapLibre(
             update = {}
         )
 
+        if (mapInitializationError != null) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surface,
+                    shape = CircleShape,
+                    shadowElevation = 4.dp,
+                    modifier = Modifier.padding(24.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            mapInitializationError.orEmpty(),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Button(onClick = {
+                            mapLibreMap = null
+                            styleIsReady = false
+                            mapView = null
+                            mapInitializationAttempt++
+                        }) {
+                            Text("Retry map")
+                        }
+                    }
+                }
+            }
+        }
+
         // Overlay hazard markers aligned with MapLibre camera projections
         markerPositions.forEach { (hazard, position) ->
             HazardBadgeIcon(
@@ -231,8 +265,8 @@ fun HomeMapLibre(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-            mapView.onPause()
-            mapView.onStop()
+            activeMapView.onPause()
+            activeMapView.onStop()
             activeMapView.onDestroy()
         }
     }
@@ -240,6 +274,7 @@ fun HomeMapLibre(
     // Map initialization & hardware accelerated style setup
     LaunchedEffect(activeMapView) {
         activeMapView.getMapAsync { map ->
+            try {
             mapLibreMap = map
             map.uiSettings.apply {
                 isCompassEnabled = false
@@ -329,6 +364,13 @@ fun HomeMapLibre(
                 )
 
                 styleIsReady = true
+            }
+            } catch (failure: Exception) {
+                Log.e("ContextRouteMap", "MapLibre map/style setup failed", failure)
+                mapInitializationError = "The map could not be prepared. You can retry."
+            } catch (failure: LinkageError) {
+                Log.e("ContextRouteMap", "MapLibre native map setup failed", failure)
+                mapInitializationError = "Map rendering is unavailable on this device. You can retry."
             }
         }
     }
