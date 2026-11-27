@@ -72,6 +72,12 @@ class CachedRouteRepository(
 
         val entity = runCatching { dao.find(oLat, oLon, dLat, dLon, cacheVariant, profileId) }.getOrNull()
 
+        // A forced refresh invalidates the local TTL so a failed refresh cannot
+        // leave this row eligible for a later 'fresh cache' result.
+        if (forceRefresh && entity != null && entity.expiresAtMillis > now) {
+            runCatching { dao.upsert(entity.copy(expiresAtMillis = now)) }
+        }
+
         if (!forceRefresh && entity != null) {
             if (entity.schemaVersion < config.schemaVersion) {
                 // Mismatched schema -> delete only this specific row
@@ -79,6 +85,9 @@ class CachedRouteRepository(
             } else if (now < entity.expiresAtMillis) {
                 val cachedRoutes = runCatching { routeListAdapter.fromJson(entity.routeJson) }.getOrNull()
                 if (!cachedRoutes.isNullOrEmpty()) {
+                    // This is an on-device TTL cache, not a fresh provider response.
+                    // RoutePlannerViewModel exposes it as 'Local Cache'; server-side
+                    // cache freshness is separately keyed by Valhalla + graph version.
                     return RouteResult.FreshCache(
                         RouteRankingEngine.annotateVerifiedObstructions(
                             applyCurrentHazards(cachedRoutes, localHazards, communityFeedMessage)
@@ -140,8 +149,9 @@ class CachedRouteRepository(
             )
         }
 
-        // Stale fallback (reached when network fetch fails or is unavailable)
-        if (entity != null) {
+        // Stale fallback is useful for ordinary offline planning, but a forced
+        // refresh must report failure rather than silently display the old route.
+        if (!forceRefresh && entity != null) {
             val age = now - entity.cachedAtMillis
             if (age <= config.maxStaleMillis) {
                 val cachedRoutes = runCatching { routeListAdapter.fromJson(entity.routeJson) }.getOrNull()
