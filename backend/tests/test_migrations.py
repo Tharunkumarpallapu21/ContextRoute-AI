@@ -16,8 +16,8 @@ def test_migration_graph_has_a_follow_up_to_initial_schema():
     scripts = ScriptDirectory.from_config(config)
 
     head = scripts.get_current_head()
-    assert head == "0006_provider_cache_entries"
-    assert scripts.get_revision(head).down_revision == "0005_device_recovery_hash"
+    assert head == "0007_runtime_model_compatibility"
+    assert scripts.get_revision(head).down_revision == "0006_provider_cache_entries"
 
     rev1 = scripts.get_revision("0001_initial_schema")
     assert rev1 is not None
