@@ -191,6 +191,9 @@ data class RouteWizardState(
         if (routePriorities.contains(WizardRoutePriority.AVOID_HEAVY_TRAFFIC)) {
             routePrefs.add(RoutePreferenceOption.AVOID_HEAVY_TRAFFIC)
         }
+        if (roadPreferences.contains(WizardRoadPreference.LOW_CLEARANCE_ROADS)) {
+            routePrefs.add(RoutePreferenceOption.AVOID_LOW_CLEARANCE_ROADS)
+        }
 
         return TravelPreferencesState(
             selectedPurpose = purpose,
@@ -208,6 +211,7 @@ data class RouteWizardState(
                 if (selectedContext == WizardTravelContext.EMERGENCY_URGENT) add("Urgent travel uses a static route estimate; emergency dispatch and verified emergency-facility prioritization are not integrated.")
                 if (roadPreferences.contains(WizardRoadPreference.NATIONAL_HIGHWAYS)) add("National-highway prioritization is not supported by the current route provider.")
                 if (roadPreferences.contains(WizardRoadPreference.SMOOTH_PAVED) || roadPreferences.contains(WizardRoadPreference.AVOID_NARROW_BROKEN)) add("Verified road-surface and road-width data are unavailable.")
+                if (roadPreferences.contains(WizardRoadPreference.LOW_CLEARANCE_ROADS)) add("Verified bridge and road clearance data are unavailable.")
                 if (roadPreferences.contains(WizardRoadPreference.AVOID_STEEP_GHATS)) add("Verified gradient and ghat restriction data are unavailable.")
                 if (roadPreferences.contains(WizardRoadPreference.WELL_LIT_ROADS)) add("Verified road-lighting data are unavailable.")
             }
