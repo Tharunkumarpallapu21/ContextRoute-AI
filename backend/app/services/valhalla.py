@@ -62,7 +62,9 @@ def build_valhalla_request(origin_latitude: float, origin_longitude: float,
             notes.append("Valhalla pedestrian costing applied use_lit=1 for night travel. This depends on OSM lighting tags and does not guarantee lighting or personal safety.")
         if pedestrian_options:
             costing_options["pedestrian"] = pedestrian_options
-    elif costing in {"auto", "bus", "truck", "motor_scooter"}:
+    elif costing in {"auto", "bus", "taxi", "truck", "motor_scooter"}:
+        # Valhalla's AutoCostingOptions schema is shared by auto, bus, taxi and
+        # truck; motor_scooter also exposes use_highways/use_tolls.
         options: dict[str, Any] = {}
         if "avoid_highways" in selected:
             options["use_highways"] = 0.0
@@ -72,11 +74,6 @@ def build_valhalla_request(origin_latitude: float, origin_longitude: float,
             applied.append("avoid_tolls")
         if options:
             costing_options[costing] = options
-    else:
-        if "avoid_highways" in selected:
-            notes.append("The configured Valhalla taxi costing profile does not expose highway-willingness settings in this adapter; highway avoidance did not affect route selection.")
-        if "avoid_tolls" in selected:
-            notes.append("The configured Valhalla taxi costing profile does not expose toll-willingness settings in this adapter; toll avoidance did not affect route selection.")
 
     payload: dict[str, Any] = {
         "locations": [
