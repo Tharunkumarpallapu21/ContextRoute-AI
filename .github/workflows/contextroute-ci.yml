@@ -106,13 +106,12 @@ jobs:
           avd-name: test
           disk-size: 4096M
           pre-emulator-launch-script: |
-            AVD_CONFIG="$HOME/.android/avd/test.avd/config.ini"
-            if [ -f "$AVD_CONFIG" ]; then
-              sed -i '/^disk.dataPartition.size=/d' "$AVD_CONFIG"
-              echo "disk.dataPartition.size=4096M" >> "$AVD_CONFIG"
-            fi
+            sed -i '/^disk.dataPartition.size=/d' "$HOME/.android/avd/test.avd/config.ini" && echo "disk.dataPartition.size=4096M" >> "$HOME/.android/avd/test.avd/config.ini"
           disable-animations: true
+          emulator-boot-timeout: 900
           script: ./gradlew --no-daemon connectedDebugAndroidTest
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
       - name: Run Android lint
         run: ./gradlew --no-daemon lintDebug
       - name: Assemble debug APK
