@@ -1,0 +1,8 @@
+# Run this reverse proxy on the same private host as the Valhalla container.
+# Set VALHALLA_API_TOKEN to the same random 32+ character value used by
+# CONTEXTROUTE_VALHALLA_API_TOKEN on the backend. Never expose port 8002 publicly.
+{$VALHALLA_PUBLIC_HOST} {
+    @unauthorized not header Authorization "Bearer {$VALHALLA_API_TOKEN}"
+    respond @unauthorized 401
+    reverse_proxy 127.0.0.1:8002
+}
