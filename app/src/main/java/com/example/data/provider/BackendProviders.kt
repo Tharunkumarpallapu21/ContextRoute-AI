@@ -34,7 +34,7 @@ class BackendRoutingProvider(
 
 class BackendGeocodingProvider(
     private val clientProvider: BackendClientProvider,
-    private val fallbackProvider: GeocodingProvider = NominatimOsmGeocodingProvider()
+    private val fallbackProvider: GeocodingProvider = LocalDirectoryGeocodingProvider()
 ) : GeocodingProvider {
 
     override suspend fun searchIndia(query: String): GeocodingResult = withContext(Dispatchers.IO) {
