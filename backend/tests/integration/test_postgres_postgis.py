@@ -29,7 +29,7 @@ def test_postgis_extension_available():
     """Verifies PostGIS extension is active on live PostgreSQL database."""
     engine = create_engine(PG_URL)
     with engine.connect() as conn:
-        version = conn.execute(text("SELECT PostGIS_Version()")).scalar()
+        version = conn.execute(text("SELECT PostGIS_Full_Version()")).scalar()
         assert version is not None
         assert "POSTGIS" in str(version).upper()
 
