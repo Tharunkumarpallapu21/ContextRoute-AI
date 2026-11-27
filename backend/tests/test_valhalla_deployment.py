@@ -52,7 +52,7 @@ def test_readiness_does_not_accept_explicit_no_tiles():
         return FakeResponse({"version": "3.5.1", "has_tiles": False})
 
     with pytest.raises(RuntimeError, match="has_tiles=false"):
-        wait_for_ready("http://localhost:8002", timeout_seconds=0, poll_seconds=0, opener=opener)
+        wait_for_ready("http://localhost:8002", timeout_seconds=1, poll_seconds=1, opener=opener)
 
 
 def test_route_smoke_tests_call_all_three_live_corridors_and_report_actual_counts():
