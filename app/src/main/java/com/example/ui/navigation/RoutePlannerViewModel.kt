@@ -170,7 +170,7 @@ class RoutePlannerViewModel(
         activeRoutingProvider = if (_uiState.value.useValhallaRouting) {
             com.example.data.provider.ValhallaRoutingProvider()
         } else {
-            BackendRoutingProvider(clientProv, routingProvider)
+            OsrmRoutingProvider()
         }
 
         val routeDb = com.example.data.cache.CachedRouteDatabase.getInstance(appCtx)
