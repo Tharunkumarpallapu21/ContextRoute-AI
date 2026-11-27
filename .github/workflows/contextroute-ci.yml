@@ -98,7 +98,7 @@ jobs:
             AVD_CONFIG="$HOME/.android/avd/test.avd/config.ini"
             if [ -f "$AVD_CONFIG" ]; then
               sed -i '/^disk.dataPartition.size=/d' "$AVD_CONFIG"
-              printf '\ndisk.dataPartition.size=4096M\\n' >> "$AVD_CONFIG"
+              echo "disk.dataPartition.size=4096M" >> "$AVD_CONFIG"
             fi
           disable-animations: true
           script: ./gradlew --no-daemon connectedDebugAndroidTest
