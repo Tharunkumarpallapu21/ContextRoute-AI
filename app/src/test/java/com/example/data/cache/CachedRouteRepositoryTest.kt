@@ -398,7 +398,11 @@ class CachedRouteRepositoryTest {
 
         val fakeProvider = FakeRoutingProvider(RoutingResult.Success(listOf(sampleRoute), "OSRM", "driving"))
         val repo = createRepository(fakeProvider)
-        repo.getRoute(origin, destination, prefs, profileId)
+        val result = repo.getRoute(origin, destination, prefs, profileId)
+
+        // Assert returned variant explicitly
+        assertTrue(result is RouteResult.LiveNetwork)
+        assertEquals(listOf(sampleRoute), (result as RouteResult.LiveNetwork).routes)
 
         // Verify 5 other rows survived + 1 replaced row = 6 total
         for (i in otherOrigins) {
@@ -452,7 +456,11 @@ class CachedRouteRepositoryTest {
 
         val fakeProvider = FakeRoutingProvider(RoutingResult.Unavailable("Error", "Offline"))
         val repo = createRepository(fakeProvider)
-        repo.getRoute(origin, destination, prefs, profileId)
+        val result = repo.getRoute(origin, destination, prefs, profileId)
+
+        // Assert returned variant explicitly
+        assertTrue(result is RouteResult.Error)
+        assertEquals("Offline", (result as RouteResult.Error).title)
 
         // Verify 5 fresh rows survived and stale row was deleted (5 total remaining)
         for (i in otherOrigins) {

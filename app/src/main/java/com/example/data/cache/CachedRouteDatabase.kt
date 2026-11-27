@@ -22,7 +22,7 @@ abstract class CachedRouteDatabase : RoomDatabase() {
                     "cached_route_db"
                 )
                     // Fallback strategy: destructive migration is acceptable for a route cache
-                    .fallbackToDestructiveMigration(dropAllTables = true)
+                    .fallbackToDestructiveMigration(dropAllTables = false)
                     .build()
                 INSTANCE = instance
                 instance
