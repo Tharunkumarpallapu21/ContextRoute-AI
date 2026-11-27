@@ -1,3 +1,5 @@
+> **Historical baseline:** This audit predates the Valhalla-only migration. Its OSRM/default-provider and direct-Android-routing descriptions are superseded by the current implementation and [Valhalla deployment/capacity decision](VALHALLA_DEPLOYMENT_AND_CAPACITY.md). Do not use its historical OSRM status as the current route architecture.
+
 # ContextRoute AI — Complete Project Audit
 
 **Audit date:** 2026-11-25
