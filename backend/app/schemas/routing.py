@@ -62,6 +62,7 @@ class RouteOut(BaseModel):
 class RouteResponse(BaseModel):
     routes: list[RouteOut]
     provider: str
+    graph_version: str | None = None
     profile_used: str | None = None
     provider_applied_preferences: list[str] = Field(default_factory=list)
     provider_notes: list[str] = Field(default_factory=list)
