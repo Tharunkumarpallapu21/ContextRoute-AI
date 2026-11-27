@@ -124,7 +124,7 @@ class CachedRouteRepositoryTest {
                 costingMode = "auto",
                 profileId = profileId,
                 routeJson = json,
-                schemaVersion = 1,
+                schemaVersion = 2,
                 cachedAtMillis = currentTime - 1000L,
                 expiresAtMillis = currentTime + 100_000L // Fresh
             )
@@ -268,7 +268,7 @@ class CachedRouteRepositoryTest {
         assertEquals(0, dao.count())
     }
 
-    // 7. Schema version mismatch — deletes old row and inserts new schemaVersion = 1 row
+    // 7. Schema version mismatch — deletes old row and inserts new schemaVersion = 2 row
     @Test
     fun `test 7 - schema version mismatch treats as miss and replaces with new version`() = runTest {
         val (normO, normD) = Pair(CacheKeyNormalizer.normalize(origin), CacheKeyNormalizer.normalize(destination))
@@ -298,7 +298,7 @@ class CachedRouteRepositoryTest {
         assertTrue(result is RouteResult.LiveNetwork)
         val newEntity = dao.find(normO.first, normO.second, normD.first, normD.second, "auto", profileId)
         assertNotNull(newEntity)
-        assertEquals(1, newEntity?.schemaVersion)
+        assertEquals(2, newEntity?.schemaVersion)
     }
 
     // 7b. Schema version mismatch must delete ONLY the mismatched row, not the whole cache
