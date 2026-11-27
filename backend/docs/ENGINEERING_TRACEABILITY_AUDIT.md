@@ -79,3 +79,15 @@ The following changes were committed on `codex/contextroute-ai-engineering` afte
 - Updated provider capability notes. Live traffic, verified road quality, authoritative closures, accessibility audits, and live emergency facility availability remain unavailable.
 
 **Verification boundary:** the last completed Android CI run before the API 31 correction failed lint with two errors; the log exposed `java.time.Instant.parse` as the first API-level error. The backend job passed on that run. The latest source changes listed above still require a fresh CI run. No production database migration, deployment, live traffic integration, or emergency dataset import was performed.
+
+
+### Additional follow-up corrections (2026-11-27)
+
+- Route step schema now includes optional OSRM `ref`; Android maps road references and maneuver locations so highway evidence is not discarded in transit. Highway reranking remains evidence-gated and is skipped when any candidate lacks mapped references.
+- The current endpoint-only community hazard feed is annotation-only. It does not change route order because intermediate route segments are not exhaustively queried.
+- Explore destination galleries now include only destination-specific bundled photos where available. Generic category illustrations are no longer presented as destination photographs; entries without a genuine photo use a neutral fallback icon.
+- Nearby and emergency facility empty states explicitly disclose that verified directories are not connected. Emergency dialer shortcuts use 112, 102, 100 and 1073; these open the user's dialer and do not imply dispatch integration.
+- The obsolete raster-map setting was removed from Settings. Map cache/offline copy now states that cached map tiles may appear, but no offline map package or offline route calculation is provided.
+- The wizard no longer preselects unsupported smooth-road quality. The Explore test now asserts that Nearby remains empty without a provider and that destination galleries do not use generic category art.
+
+**Latest verification:** backend test/migration job passed on commit `520b4ee`; later route-step `ref`, Explore photo and map-overview changes are in the current CI run and have not yet been verified. Android unit tests, lint and APK assembly remain pending in the current run.
