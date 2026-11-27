@@ -7,6 +7,7 @@ import com.example.data.model.RouteAlternative
 import com.example.data.model.RoutingResult
 import com.example.data.model.TravelPreferencesState
 import com.example.data.provider.RoutingProvider
+import com.example.data.provider.RouteRankingEngine
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
@@ -47,7 +48,8 @@ class CachedRouteRepository(
         profileId: String,
         forceRefresh: Boolean = false,
         costingMode: String = "auto",
-        localHazards: List<HazardReport> = emptyList()
+        localHazards: List<HazardReport> = emptyList(),
+        communityFeedMessage: String? = null
     ): RouteResult {
         val now = clock()
         val normOrigin = CacheKeyNormalizer.normalize(origin)
@@ -67,7 +69,12 @@ class CachedRouteRepository(
             } else if (now < entity.expiresAtMillis) {
                 val cachedRoutes = runCatching { routeListAdapter.fromJson(entity.routeJson) }.getOrNull()
                 if (!cachedRoutes.isNullOrEmpty()) {
-                    return RouteResult.FreshCache(applyCurrentHazards(cachedRoutes, localHazards), entity.cachedAtMillis)
+                    return RouteResult.FreshCache(
+                        RouteRankingEngine.prioritizeVerifiedObstructions(
+                            applyCurrentHazards(cachedRoutes, localHazards, communityFeedMessage)
+                        ),
+                        entity.cachedAtMillis
+                    )
                 } else {
                     // Deserialization failure on valid schema -> delete only corrupt row
                     runCatching { dao.deleteOne(oLat, oLon, dLat, dLon, cacheVariant, profileId) }
@@ -107,7 +114,11 @@ class CachedRouteRepository(
                     }
                 }
             }
-            return RouteResult.LiveNetwork(applyCurrentHazards(networkResult.routes, localHazards))
+            return RouteResult.LiveNetwork(
+                RouteRankingEngine.prioritizeVerifiedObstructions(
+                    applyCurrentHazards(networkResult.routes, localHazards, communityFeedMessage)
+                )
+            )
         }
 
         // Stale fallback (reached when network fetch fails or is unavailable)
@@ -116,7 +127,13 @@ class CachedRouteRepository(
             if (age <= config.maxStaleMillis) {
                 val cachedRoutes = runCatching { routeListAdapter.fromJson(entity.routeJson) }.getOrNull()
                 if (!cachedRoutes.isNullOrEmpty()) {
-                    return RouteResult.StaleCache(applyCurrentHazards(cachedRoutes, localHazards), entity.cachedAtMillis, age)
+                    return RouteResult.StaleCache(
+                        RouteRankingEngine.prioritizeVerifiedObstructions(
+                            applyCurrentHazards(cachedRoutes, localHazards, communityFeedMessage)
+                        ),
+                        entity.cachedAtMillis,
+                        age
+                    )
                 }
             }
             // Older than maxStale or deserialization failed -> delete only this stale row
@@ -127,7 +144,8 @@ class CachedRouteRepository(
     }
     private fun applyCurrentHazards(
         routes: List<RouteAlternative>,
-        reports: List<HazardReport>
+        reports: List<HazardReport>,
+        communityFeedMessage: String?
     ): List<RouteAlternative> = routes.map { route ->
         val nearby = reports.filter { report ->
             val lat = report.latitude
@@ -136,17 +154,28 @@ class CachedRouteRepository(
                 latitude = lat,
                 longitude = lon,
                 polyline = route.geometry,
-                thresholdKm = 2.0
+                thresholdKm = 0.5
             )
         }
+        val platformVerified = nearby.count { it.verificationStatus.equals("verified", ignoreCase = true) }
+        val awaitingReview = nearby.count { !it.verificationStatus.equals("verified", ignoreCase = true) }
+        val localOrUnverifiedNote = if (nearby.isEmpty()) {
+            "No active community reports were found within 500 m of this route; absence of reports is not evidence of road safety."
+        } else {
+            "$platformVerified platform-verified and $awaitingReview other community report(s) are within 500 m of this route. Platform verification is not official road-authority confirmation."
+        }
+        val note = listOfNotNull(localOrUnverifiedNote, communityFeedMessage)
+            .filter { it.isNotBlank() }
+            .distinct()
+            .joinToString(" ")
+
         route.copy(
             nearbyHazards = nearby,
-            roadConditionNote = if (nearby.isEmpty()) {
-                "No locally saved community reports detected within 2 km; absence of reports is not evidence of road safety."
-            } else {
-                "${nearby.size} locally saved community report(s) within 2 km; reports are unverified."
-            },
-            preferenceCaveats = (route.preferenceCaveats + "Community reports are unverified and may be incomplete.").distinct()
+            roadConditionNote = note,
+            preferenceCaveats = (
+                route.preferenceCaveats +
+                    "Community hazard reports may be stale or incomplete; platform verification is not official road-authority confirmation."
+                ).distinct()
         )
     }
 
