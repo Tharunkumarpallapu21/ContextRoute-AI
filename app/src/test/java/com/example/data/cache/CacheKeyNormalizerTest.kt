@@ -1,6 +1,9 @@
 package com.example.data.cache
 
 import com.example.data.model.GeoPoint
+import com.example.data.model.RoutePreferenceOption
+import com.example.data.model.TravelPreferencesState
+import com.example.data.model.VehicleType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
@@ -69,4 +72,34 @@ class CacheKeyNormalizerTest {
 
         assertNotEquals(norm1, norm2)
     }
+
+    @Test
+    fun `different route preferences produce different cache fingerprints`() {
+        val base = TravelPreferencesState(selectedVehicle = VehicleType.CAR)
+        val tollAvoidance = base.copy(routePreferences = setOf(RoutePreferenceOption.AVOID_TOLLS))
+        val trafficAvoidance = base.copy(routePreferences = setOf(RoutePreferenceOption.AVOID_HEAVY_TRAFFIC))
+
+        val baseKey = CacheKeyNormalizer.buildPreferenceFingerprint("auto", "profile_a", base)
+        val tollKey = CacheKeyNormalizer.buildPreferenceFingerprint("auto", "profile_a", tollAvoidance)
+        val trafficKey = CacheKeyNormalizer.buildPreferenceFingerprint("auto", "profile_a", trafficAvoidance)
+
+        assertNotEquals(baseKey, tollKey)
+        assertNotEquals(tollKey, trafficKey)
+    }
+
+    @Test
+    fun `preference fingerprint is stable regardless of set insertion order`() {
+        val first = TravelPreferencesState(
+            routePreferences = linkedSetOf(RoutePreferenceOption.AVOID_TOLLS, RoutePreferenceOption.AVOID_HIGHWAYS)
+        )
+        val second = TravelPreferencesState(
+            routePreferences = linkedSetOf(RoutePreferenceOption.AVOID_HIGHWAYS, RoutePreferenceOption.AVOID_TOLLS)
+        )
+
+        assertEquals(
+            CacheKeyNormalizer.buildPreferenceFingerprint("auto", "profile_a", first),
+            CacheKeyNormalizer.buildPreferenceFingerprint("auto", "profile_a", second)
+        )
+    }
+
 }
