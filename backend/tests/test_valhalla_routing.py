@@ -82,7 +82,7 @@ def test_purpose_and_traveler_preferences_are_not_claimed_as_applied():
         {"selected_purpose":"family_trip","travelling_with":["seniors","children"]})
     assert applied == []
     assert any("Journey purpose was recorded but is not a Valhalla costing input" in note for note in notes)
-    assert any("Traveler composition was recorded" in note for note in notes)
+    assert any("Traveler context children, seniors was recorded" in note for note in notes)
 
 
 
