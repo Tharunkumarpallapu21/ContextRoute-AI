@@ -149,11 +149,15 @@ class ContextRouteBackendRoutingProvider(
 
         try {
             var responseBody: String? = null
-            var lastStatus: Int? = null
             for (attempt in 0 until MAX_ATTEMPTS) {
-                val response = executeCancellable(client.newCall(request))
+                val response = try {
+                    executeCancellable(client.newCall(request))
+                } catch (networkError: IOException) {
+                    if (attempt == MAX_ATTEMPTS - 1) throw networkError
+                    delay(250L shl attempt)
+                    continue
+                }
                 response.use {
-                    lastStatus = it.code
                     if (it.isSuccessful) {
                         responseBody = it.body?.string()
                             ?: throw IOException("Routing API returned an empty response.")
