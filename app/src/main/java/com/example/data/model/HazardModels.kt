@@ -44,5 +44,7 @@ data class HazardReport(
     val idempotencyKey: String = UUID.nameUUIDFromBytes(reportId.toByteArray()).toString(),
     val verificationStatus: String? = null,
     val source: String? = null,
-    val distanceMeters: Double? = null
+    val distanceMeters: Double? = null,
+    val expiresAtMillis: Long? = null,
+    val feedFreshness: String? = null
 )
