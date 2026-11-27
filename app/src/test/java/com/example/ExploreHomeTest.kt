@@ -197,7 +197,7 @@ class ExploreHomeTest {
             TravellingWithOption.entries.map { it.label }
         )
         assertEquals(
-            listOf("Accessibility", "Mobility Support", "Senior Support", "Child Assistance", "Other Support"),
+            listOf("Accessibility", "Mobility Support", "Senior Support", "Child Assistance", "Pregnancy Support", "Other Support"),
             AssistanceRequirement.entries.map { it.label }
         )
         assertEquals(
