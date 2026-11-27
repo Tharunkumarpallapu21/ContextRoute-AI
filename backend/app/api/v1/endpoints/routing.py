@@ -29,6 +29,9 @@ async def create_routes(payload: RouteRequest) -> ApiResponse[RouteResponse]:
                     **route_args,
                     preferences=requested_preferences,
                 )
+            except RoutingNoRouteFound:
+                # A genuine no-route result is not a provider outage.
+                raise
             except RoutingProviderUnavailable:
                 # OSRM is a driving-only fallback. Never silently apply Valhalla
                 # preferences to OSRM or use it for pedestrian/non-car profiles.
