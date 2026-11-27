@@ -87,6 +87,10 @@ def build_valhalla_request(origin_latitude: float, origin_longitude: float,
         if "avoid_tolls" in selected:
             options["use_tolls"] = 0.0
             applied.append("avoid_tolls")
+        if "better_road_quality" in selected and costing in {"auto", "bus", "taxi", "truck", "motor_scooter"}:
+            options["exclude_unpaved"] = True
+            applied.append("better_road_quality")
+            notes.append("Valhalla excludes OSM-tagged unpaved segments where mapped; missing or inaccurate surface tags and potholes/roughness are not detected by this option.")
         if options:
             costing_options[costing] = options
 
@@ -127,8 +131,8 @@ def build_valhalla_request(origin_latitude: float, origin_longitude: float,
         notes.append("No live traffic feed is configured; traffic avoidance did not affect route selection.")
     if "avoid_low_clearance_roads" in selected:
         notes.append("No verified bridge/road clearance dataset or user vehicle dimensions are configured; low-clearance avoidance did not affect route selection.")
-    if "better_road_quality" in selected:
-        notes.append("No verified road-surface dataset is configured; road-quality preference did not affect route selection.")
+    if "better_road_quality" in selected and costing == "pedestrian":
+        notes.append("Unpaved-road exclusion is not a pedestrian costing option; road-quality preference did not affect this route.")
     if "consider_community_reports" in selected:
         notes.append("Community reports are not supplied to Valhalla costing and do not affect route selection; consult their separately labelled status and freshness.")
     if "avoid_highways" in selected and costing == "pedestrian":
