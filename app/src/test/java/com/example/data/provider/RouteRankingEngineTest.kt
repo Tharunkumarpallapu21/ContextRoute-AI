@@ -106,4 +106,19 @@ class RouteRankingEngineTest {
         assertTrue(caveats.any { it.contains("accessibility audit data") })
     }
 
+
+    @Test
+    fun `provider applied preferences preserve provider ordering and disclose limits`() {
+        val fastHighway = route("provider-first", 25, 35.0, listOf("NH16"))
+        val slowerLocal = route("provider-second", 40, 42.0)
+        val ranked = RouteRankingEngine.rank(
+            listOf(fastHighway, slowerLocal),
+            TravelPreferencesState(routePreferences = setOf(RoutePreferenceOption.AVOID_HIGHWAYS)),
+            providerAppliedPreferences = setOf(RoutePreferenceOption.AVOID_HIGHWAYS)
+        )
+
+        assertEquals("provider-first", ranked.first().routeId)
+        assertTrue(ranked.first().preferenceCaveats.any { it.contains("cannot guarantee a highway-free route") })
+    }
+
 }
