@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - codex/contextroute-ai-engineering
   pull_request:
     branches:
       - main
