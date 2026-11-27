@@ -89,4 +89,21 @@ class RouteRankingEngineTest {
         assertTrue(ranked.none { it.routeId == "duplicate" })
     }
 
+
+    @Test
+    fun `traveler context is disclosed when provider lacks facility and accessibility evidence`() {
+        val ranked = RouteRankingEngine.rank(
+            listOf(route("candidate", 30, 35.0)),
+            TravelPreferencesState(
+                selectedPurpose = com.example.data.model.TravelPurpose.NIGHT_TRAVEL,
+                travellingWith = setOf(com.example.data.model.TravellingWithOption.SENIORS),
+                assistanceRequirements = setOf(com.example.data.model.AssistanceRequirement.MOBILITY_SUPPORT)
+            )
+        )
+        val caveats = ranked.single().preferenceCaveats
+        assertTrue(caveats.any { it.contains("Trip purpose") })
+        assertTrue(caveats.any { it.contains("Traveler composition") })
+        assertTrue(caveats.any { it.contains("accessibility audit data") })
+    }
+
 }
