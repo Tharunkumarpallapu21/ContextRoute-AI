@@ -262,7 +262,7 @@ class BackendRoutingProvider(
             }
             val mappedRoutes = backendRoutes.map(BackendRouteDto::toBackendRouteDto)
             val convertedJson = moshi.adapter(NormalizedResponseDto::class.java)
-                .toJson(BackendResponseDto(code = "Ok", routes = mappedRoutes))
+                .toJson(NormalizedResponseDto(code = "Ok", routes = mappedRoutes))
             parseBackendRouteJson(
                 rawJson = convertedJson,
                 preferences = preferences,
@@ -310,7 +310,7 @@ class BackendRoutingProvider(
         private val moshi: Moshi = Moshi.Builder()
             .addLast(KotlinJsonAdapterFactory())
             .build()
-        private val responseAdapter = moshi.adapter(BackendResponseDto::class.java)
+        private val responseAdapter = moshi.adapter(NormalizedResponseDto::class.java)
 
         fun parseBackendErrorMessage(json: String): String {
             if (json.isBlank()) return ""
