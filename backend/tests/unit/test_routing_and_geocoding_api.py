@@ -133,3 +133,53 @@ def test_geocoding_reverse_with_mock(mock_reverse, mock_get_cache, mock_set_cach
     assert body["status"] == "SUCCESS"
     assert "Taj Mahal" in body["display_name"]
     mock_reverse.assert_awaited_once()
+
+
+@patch("app.api.v1.endpoints.routing.calculate_routes", new_callable=AsyncMock)
+@patch("app.api.v1.endpoints.routing.calculate_valhalla_routes", new_callable=AsyncMock)
+def test_valhalla_unavailable_falls_back_to_osrm_with_explicit_limitations(
+    mock_valhalla, mock_osrm, client, monkeypatch
+):
+    from app.api.v1.endpoints.routing import settings
+
+    monkeypatch.setattr(settings, "routing_provider", "valhalla")
+    monkeypatch.setattr(settings, "routing_fallback_to_osrm", True)
+    mock_valhalla.side_effect = RoutingProviderUnavailable("Valhalla offline")
+    mock_osrm.return_value = _route_response()
+
+    response = client.post("/api/v1/routing/routes", json={
+        "origin": {"latitude": 28.6139, "longitude": 77.2090},
+        "destination": {"latitude": 27.1751, "longitude": 78.0421},
+        "preferences": {"selected_vehicle": "car", "route_preferences": ["avoid_tolls"]},
+    })
+
+    assert response.status_code == 200
+    body = response.json()["data"]
+    assert body["provider"] == "OSRM"
+    assert body["provider_applied_preferences"] == []
+    assert any("Valhalla was unavailable" in note for note in body["provider_notes"])
+    assert any("avoid_tolls" in note and "not applied" in note for note in body["provider_notes"])
+    mock_valhalla.assert_awaited_once()
+    mock_osrm.assert_awaited_once()
+
+
+@patch("app.api.v1.endpoints.routing.calculate_routes", new_callable=AsyncMock)
+@patch("app.api.v1.endpoints.routing.calculate_valhalla_routes", new_callable=AsyncMock)
+def test_valhalla_unavailable_does_not_fallback_for_walking(
+    mock_valhalla, mock_osrm, client, monkeypatch
+):
+    from app.api.v1.endpoints.routing import settings
+
+    monkeypatch.setattr(settings, "routing_provider", "valhalla")
+    monkeypatch.setattr(settings, "routing_fallback_to_osrm", True)
+    mock_valhalla.side_effect = RoutingProviderUnavailable("Valhalla offline")
+
+    response = client.post("/api/v1/routing/routes", json={
+        "origin": {"latitude": 28.6139, "longitude": 77.2090},
+        "destination": {"latitude": 27.1751, "longitude": 78.0421},
+        "preferences": {"selected_vehicle": "walking"},
+    })
+
+    assert response.status_code == 503
+    mock_valhalla.assert_awaited_once()
+    mock_osrm.assert_not_awaited()
