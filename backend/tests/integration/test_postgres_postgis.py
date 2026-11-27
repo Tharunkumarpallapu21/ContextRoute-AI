@@ -9,6 +9,7 @@ from app.core.config import settings
 from app.db.base import Base
 from app.models.guest_session import GuestDeviceSession, GuestSessionToken
 from app.models.hazard import HazardReport
+from app.repositories.hazard_repository import HazardRepository
 from app.models.saved_place import SavedPlace
 from app.models.user_preferences import UserTravelPreferences
 from app.models.utils import utc_now
@@ -76,6 +77,16 @@ def test_postgis_spatial_radius_query():
         hazards = list(db.execute(stmt).scalars().all())
         found_ids = [h.report_id for h in hazards]
         assert report_id in found_ids
+
+        nearby = HazardRepository.get_nearby_hazards(db, lat=28.6139, lon=77.2090, radius_km=5.0)
+        assert report_id in {item.report_id for item in nearby}
+
+        route_matches = HazardRepository.get_hazards_near_polyline(
+            db,
+            polyline_points=[(28.6100, 77.2050), (28.6139, 77.2090), (28.6200, 77.2200)],
+            threshold_km=1.0,
+        )
+        assert report_id in {item.report_id for item in route_matches}
 
     finally:
         db.query(HazardReport).filter(HazardReport.report_id.like("HAZ-PG-%")).delete(synchronize_session=False)
