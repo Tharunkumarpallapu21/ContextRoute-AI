@@ -7,8 +7,13 @@ import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.Style
+import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.Property
+import org.maplibre.android.style.layers.PropertyFactory.circleColor
+import org.maplibre.android.style.layers.PropertyFactory.circleRadius
+import org.maplibre.android.style.layers.PropertyFactory.circleStrokeColor
+import org.maplibre.android.style.layers.PropertyFactory.circleStrokeWidth
 import org.maplibre.android.style.layers.PropertyFactory.lineCap
 import org.maplibre.android.style.layers.PropertyFactory.lineColor
 import org.maplibre.android.style.layers.PropertyFactory.lineJoin
@@ -33,8 +38,14 @@ object RouteRenderer {
         return builder.build()
     }
 
+    fun computeMarkerFeatures(origin: GeoPoint, destination: GeoPoint): Pair<Point, Point> {
+        val originPoint = Point.fromLngLat(origin.longitude, origin.latitude)
+        val destPoint = Point.fromLngLat(destination.longitude, destination.latitude)
+        return Pair(originPoint, destPoint)
+    }
+
     fun renderRoute(
-        map: MapLibreMap,
+        @Suppress("UNUSED_PARAMETER") map: MapLibreMap,
         style: Style,
         geometry: List<GeoPoint>,
         origin: GeoPoint,
@@ -43,7 +54,10 @@ object RouteRenderer {
         originLayerId: String = "cached-origin-marker",
         destLayerId: String = "cached-dest-marker"
     ) {
-        if (geometry.isEmpty()) return
+        if (geometry.isEmpty()) {
+            runCatching { android.util.Log.w("RouteRenderer", "Skipping render: empty geometry") }
+            return
+        }
 
         val sourceId = "$routeLayerId-source"
         val coords = geometry.map { Point.fromLngLat(it.longitude, it.latitude) }
@@ -62,6 +76,42 @@ object RouteRenderer {
                 lineJoin(Property.LINE_JOIN_ROUND)
             )
             style.addLayer(layer)
+        }
+
+        // Origin marker (green)
+        val originSourceId = "$originLayerId-source"
+        val originPoint = Point.fromLngLat(origin.longitude, origin.latitude)
+        val existingOriginSource = style.getSource(originSourceId) as? GeoJsonSource
+        if (existingOriginSource != null) {
+            existingOriginSource.setGeoJson(originPoint)
+        } else {
+            style.addSource(GeoJsonSource(originSourceId, originPoint))
+            style.addLayer(
+                CircleLayer(originLayerId, originSourceId).withProperties(
+                    circleRadius(10f),
+                    circleColor(Color.parseColor("#2E7D32")),
+                    circleStrokeWidth(2f),
+                    circleStrokeColor(Color.WHITE)
+                )
+            )
+        }
+
+        // Destination marker (red)
+        val destSourceId = "$destLayerId-source"
+        val destPoint = Point.fromLngLat(destination.longitude, destination.latitude)
+        val existingDestSource = style.getSource(destSourceId) as? GeoJsonSource
+        if (existingDestSource != null) {
+            existingDestSource.setGeoJson(destPoint)
+        } else {
+            style.addSource(GeoJsonSource(destSourceId, destPoint))
+            style.addLayer(
+                CircleLayer(destLayerId, destSourceId).withProperties(
+                    circleRadius(10f),
+                    circleColor(Color.parseColor("#C62828")),
+                    circleStrokeWidth(2f),
+                    circleStrokeColor(Color.WHITE)
+                )
+            )
         }
     }
 

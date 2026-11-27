@@ -46,4 +46,17 @@ class RouteRendererBoundsTest {
         assertEquals(79.8, bounds?.northEast?.longitude ?: Double.NaN, 0.0001)
         assertEquals(76.5, bounds?.southWest?.longitude ?: Double.NaN, 0.0001)
     }
+
+    @Test
+    fun `computeMarkerFeatures produces valid origin and destination Point objects`() {
+        val origin = GeoPoint(13.0827, 80.2707)
+        val destination = GeoPoint(13.6288, 79.4192)
+
+        val (originPoint, destPoint) = RouteRenderer.computeMarkerFeatures(origin, destination)
+
+        assertEquals(80.2707, originPoint.longitude(), 0.0001)
+        assertEquals(13.0827, originPoint.latitude(), 0.0001)
+        assertEquals(79.4192, destPoint.longitude(), 0.0001)
+        assertEquals(13.6288, destPoint.latitude(), 0.0001)
+    }
 }
