@@ -49,7 +49,11 @@ The Android Valhalla adapter is now opt-in and returns an explicit unavailable s
 
 The public FOSSGIS Valhalla demo follows fair-use rules and requests client identification/maintainer contact. It is not configured as the active provider and must not be enabled for release without reviewing its current usage terms and obtaining the required approval.
 
-## Explore and emergency catalogue status\n\nThe bundled Explore catalogue contains a small number of known Indian destinations and is visibly marked as local demo content (`isDemoData=true`). It is not a live nearby-business feed. Nearby businesses and emergency facilities are currently returned as empty/unavailable on Android until a real provider-backed catalogue is populated and connected.\n\n## Attribution and evidence rules
+## Explore and emergency catalogue status\n\nThe bundled Explore catalogue contains a small number of known Indian destinations and is visibly marked as local demo content (`isDemoData=true`). It is not a live nearby-business feed. Nearby businesses and emergency facilities are currently returned as empty/unavailable on Android until a real provider-backed catalogue is populated and connected.\n\n## Community hazard coverage limitation
+
+The Android route planner currently requests community hazards around the origin and destination (10 km around each endpoint). Intermediate route segments are not exhaustively queried. Fresh platform-verified physical obstruction reports are therefore displayed as route annotations only; they do not change route ordering. Stale or freshness-unknown reports remain visible with explicit caveats and are not treated as current route evidence. A route-wide spatial query is required before verified obstruction data can be used for candidate ranking.
+
+## Attribution and evidence rules
 
 - Display `© OpenStreetMap contributors` visibly on the map.
 - Keep OSRM/Nominatim/Valhalla source names in route/place provenance.
