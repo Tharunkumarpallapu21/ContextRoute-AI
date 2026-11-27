@@ -569,6 +569,36 @@ class CachedRouteRepositoryTest {
         assertTrue(updatedEntity?.routeJson?.contains("Updated Route via forceRefresh") == true)
     }
 
+    @Test
+    fun `force refresh failure returns an error and expires the previous local route`() = runTest {
+        val (normO, normD) = Pair(CacheKeyNormalizer.normalize(origin), CacheKeyNormalizer.normalize(destination))
+        dao.upsert(
+            CachedRouteEntity(
+                originLatKey = normO.first,
+                originLonKey = normO.second,
+                destLatKey = normD.first,
+                destLonKey = normD.second,
+                costingMode = "valhalla",
+                profileId = profileId,
+                routeJson = serializeRoutes(listOf(sampleRoute)),
+                schemaVersion = 2,
+                cachedAtMillis = currentTime - 1_000L,
+                expiresAtMillis = currentTime + 100_000L
+            )
+        )
+
+        val fakeProvider = FakeRoutingProvider(RoutingResult.Unavailable("Valhalla unavailable", "Provider is offline"))
+        val result = createRepository(fakeProvider).getRoute(
+            origin, destination, prefs, profileId, forceRefresh = true, costingMode = "valhalla"
+        )
+
+        assertTrue(result is RouteResult.Error)
+        assertEquals(1, fakeProvider.callCount)
+        val retained = dao.find(normO.first, normO.second, normD.first, normD.second, "valhalla", profileId)
+        assertNotNull(retained)
+        assertEquals(currentTime, retained?.expiresAtMillis)
+    }
+
     // 9. Cache cap — 200 row limit enforced
     @Test
     fun `test 9 - cache cap evicts oldest row when capacity exceeded`() = runTest {
