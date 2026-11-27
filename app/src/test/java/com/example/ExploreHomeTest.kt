@@ -29,7 +29,7 @@ class ExploreHomeTest {
     private val nearbyRepository = LocalNearbyRepository()
 
     @Test
-    fun `all 12 approved categories are present and populated`() {
+    fun `all 12 approved categories are present and Nearby remains empty without a provider`() {
         val categories = exploreRepository.getCategories()
         assertEquals(12, categories.size)
         assertEquals(
@@ -57,6 +57,23 @@ class ExploreHomeTest {
             } else {
                 assertTrue("Category ${category.title} should have curated destinations", items.isNotEmpty())
             }
+        }
+    }
+
+    @Test
+    fun `destination galleries contain only destination-specific photos`() {
+        val genuineDestinationPhotos = setOf(
+            R.drawable.img_dest_taj_mahal,
+            R.drawable.img_dest_munnar,
+            R.drawable.img_dest_hampi,
+            R.drawable.img_dest_jaipur,
+            R.drawable.img_dest_varanasi
+        )
+        exploreRepository.getAllDestinations().forEach { destination ->
+            assertTrue(
+                "Gallery for ${destination.destinationName} must not use generic category art",
+                destination.images.all { it in genuineDestinationPhotos }
+            )
         }
     }
 
