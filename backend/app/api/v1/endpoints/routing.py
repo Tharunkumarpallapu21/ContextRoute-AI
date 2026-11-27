@@ -6,7 +6,7 @@ from app.schemas.common import ApiResponse, SourceMetadata
 from app.core.config import settings
 from app.schemas.routing import RouteRequest, RouteResponse
 from app.services.osrm import RoutingNoRouteFound, RoutingProviderUnavailable, calculate_routes
-from app.services.valhalla import calculate_valhalla_routes
+from app.services.valhalla import calculate_valhalla_routes, check_valhalla_health
 
 router = APIRouter(prefix="/routing", tags=["routing"])
 
@@ -75,3 +75,23 @@ async def create_routes(payload: RouteRequest) -> ApiResponse[RouteResponse]:
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Routing provider is unavailable or could not calculate this route.",
         ) from None
+
+
+@router.get("/provider-health", summary="Check the configured routing provider readiness")
+async def routing_provider_health() -> dict:
+    if settings.routing_provider == "valhalla":
+        result = await check_valhalla_health()
+        return {
+            "provider": "Valhalla",
+            **result,
+            "fallback_enabled": settings.routing_fallback_to_osrm,
+            "fallback_provider": "OSRM" if settings.routing_fallback_to_osrm else None,
+        }
+    return {
+        "provider": "OSRM",
+        "configured": bool(settings.osrm_base_url),
+        "healthy": None,
+        "reason": "OSRM endpoint configuration is present; this endpoint does not perform an OSRM route probe.",
+        "fallback_enabled": False,
+        "fallback_provider": None,
+    }
