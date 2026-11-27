@@ -1,6 +1,8 @@
 package com.example.data.cache
 
+import com.example.data.local.IndiaFormatters
 import com.example.data.model.GeoPoint
+import com.example.data.model.HazardReport
 import com.example.data.model.RouteAlternative
 import com.example.data.model.RoutingResult
 import com.example.data.model.TravelPreferencesState
@@ -21,6 +23,31 @@ sealed class RouteResult {
     data class FreshCache(val routes: List<RouteAlternative>, val cachedAtMillis: Long) : RouteResult()
     data class StaleCache(val routes: List<RouteAlternative>, val cachedAtMillis: Long, val ageMillis: Long) : RouteResult()
     data class Error(val title: String, val reason: String) : RouteResult()
+
+    private fun applyCurrentHazards(
+        routes: List<RouteAlternative>,
+        reports: List<HazardReport>
+    ): List<RouteAlternative> = routes.map { route ->
+        val nearby = reports.filter { report ->
+            val lat = report.latitude
+            val lon = report.longitude
+            lat != null && lon != null && IndiaFormatters.isPointNearPolyline(
+                latitude = lat,
+                longitude = lon,
+                polyline = route.geometry,
+                thresholdKm = 2.0
+            )
+        }
+        route.copy(
+            nearbyHazards = nearby,
+            roadConditionNote = if (nearby.isEmpty()) {
+                "No locally saved community reports detected within 2 km; absence of reports is not evidence of road safety."
+            } else {
+                "${nearby.size} locally saved community report(s) within 2 km; reports are unverified."
+            }
+        )
+    }
+
 }
 
 enum class RouteSource { LIVE_NETWORK, FRESH_CACHE, STALE_CACHE }
@@ -44,7 +71,8 @@ class CachedRouteRepository(
         preferences: TravelPreferencesState,
         profileId: String,
         forceRefresh: Boolean = false,
-        costingMode: String = "auto"
+        costingMode: String = "auto",
+        localHazards: List<HazardReport> = emptyList()
     ): RouteResult {
         val now = clock()
         val normOrigin = CacheKeyNormalizer.normalize(origin)
@@ -64,7 +92,7 @@ class CachedRouteRepository(
             } else if (now < entity.expiresAtMillis) {
                 val cachedRoutes = runCatching { routeListAdapter.fromJson(entity.routeJson) }.getOrNull()
                 if (!cachedRoutes.isNullOrEmpty()) {
-                    return RouteResult.FreshCache(cachedRoutes, entity.cachedAtMillis)
+                    return RouteResult.FreshCache(applyCurrentHazards(cachedRoutes, localHazards), entity.cachedAtMillis)
                 } else {
                     // Deserialization failure on valid schema -> delete only corrupt row
                     runCatching { dao.deleteOne(oLat, oLon, dLat, dLon, cacheVariant, profileId) }
@@ -74,7 +102,7 @@ class CachedRouteRepository(
 
         // Network fetch attempt (cache miss, expired, schema mismatch, malformed, or forceRefresh)
         val networkResult = runCatching {
-            routingProvider.findRoutes(origin, destination, preferences, emptyList())
+            routingProvider.findRoutes(origin, destination, preferences, localHazards)
         }.getOrNull()
 
         if (networkResult is RoutingResult.Success && networkResult.routes.isNotEmpty()) {
@@ -87,7 +115,7 @@ class CachedRouteRepository(
                     destLonKey = dLon,
                     costingMode = cacheVariant,
                     profileId = profileId,
-                    routeJson = serializedJson,
+                    routeJson = routeListAdapter.toJson(networkResult.routes.map { it.copy(nearbyHazards = emptyList(), roadConditionNote = "Community reports are loaded from current local data.") }),
                     schemaVersion = config.schemaVersion,
                     cachedAtMillis = now,
                     expiresAtMillis = now + config.ttlMillis
@@ -100,7 +128,7 @@ class CachedRouteRepository(
                     }
                 }
             }
-            return RouteResult.LiveNetwork(networkResult.routes)
+            return RouteResult.LiveNetwork(applyCurrentHazards(networkResult.routes, localHazards))
         }
 
         // Stale fallback (reached when network fetch fails or is unavailable)
@@ -109,11 +137,11 @@ class CachedRouteRepository(
             if (age <= config.maxStaleMillis) {
                 val cachedRoutes = runCatching { routeListAdapter.fromJson(entity.routeJson) }.getOrNull()
                 if (!cachedRoutes.isNullOrEmpty()) {
-                    return RouteResult.StaleCache(cachedRoutes, entity.cachedAtMillis, age)
+                    return RouteResult.StaleCache(applyCurrentHazards(cachedRoutes, localHazards), entity.cachedAtMillis, age)
                 }
             }
             // Older than maxStale or deserialization failed -> delete only this stale row
-            runCatching { dao.deleteOne(oLat, oLon, dLat, dLon, costingMode, profileId) }
+            runCatching { dao.deleteOne(oLat, oLon, dLat, dLon, cacheVariant, profileId) }
         }
 
         return RouteResult.Error("Offline", "No route available offline. Connect to plan this route.")
