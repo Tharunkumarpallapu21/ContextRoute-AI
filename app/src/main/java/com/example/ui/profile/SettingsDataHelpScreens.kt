@@ -382,7 +382,7 @@ fun OfflineDataScreen(
                                 color = MaterialTheme.colorScheme.onBackground
                             )
                             Text(
-                                text = "• Works offline: the bundled Explore demo catalogue, local profile and preferences, saved places, recent searches, and locally saved hazard reports. Previously cached route results and map tiles may be available, but there is no offline route calculation or downloadable offline map package. Nearby-place and emergency-facility directories are not connected.\n• Requires internet: explicit location search, OSRM route calculation, community hazard feed retrieval, and loading uncached vector map tiles.",
+                                text = "• Works offline: the bundled Explore demo catalogue, local profile and preferences, saved places, recent searches, and locally saved hazard reports. Previously cached route results and map tiles may be available, but there is no offline route calculation or downloadable offline map package. Nearby-place and emergency-facility directories are not connected.\n• Requires internet: explicit location search, Valhalla route calculation, community hazard feed retrieval, and loading uncached vector map tiles.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -538,7 +538,7 @@ fun HelpAboutScreen(
                     InfoCard(
                         icon = Icons.Outlined.Info,
                         title = "Help Topics",
-                        body = "1. Route Planning: Search your starting point and destination or pin either on the interactive map, then compare OSRM routes alongside your Travel Context, Vehicle, and Route Preferences.\n2. Road Hazard Reporting: Log hazards locally with optional GPS/map pin and Photo Picker images. Saved reports appear in your history and along nearby routes.\n3. Emergency Assistance: Tap Call 112 to open your phone dialer with India's national emergency helpline."
+                        body = "1. Route Planning: Search your starting point and destination or pin either on the interactive map, then compare Valhalla routes alongside your Travel Context, Vehicle, and Route Preferences.\n2. Road Hazard Reporting: Log hazards locally with optional GPS/map pin and Photo Picker images. Saved reports appear in your history and along nearby routes.\n3. Emergency Assistance: Tap Call 112 to open your phone dialer with India's national emergency helpline."
                     )
                 }
 
@@ -546,7 +546,7 @@ fun HelpAboutScreen(
                     InfoCard(
                         icon = Icons.Outlined.Info,
                         title = "Data Classification & Limitations",
-                        body = "• Provider data: OpenStreetMap Nominatim search/reverse geocoding, OpenFreeMap vector basemap on Home, and OSRM road geometry with static duration estimates when online.\n• Community reports: User-submitted hazards are unverified unless the backend explicitly returns a verified status. Failed or offline submissions remain on this device for retry.\n• Local sample content: Bundled Pan-India destination examples are labelled as sample/demo content.\n• Unavailable: Nearby business/facility listings and emergency-facility directory are withheld until a verified source is connected. Live traffic, official road-surface ratings, real-time toll costs, and emergency dispatch are not provided."
+                        body = "• Provider data: OpenStreetMap Nominatim search/reverse geocoding, OpenFreeMap vector basemap on Home, and Valhalla road geometry with static duration estimates when online.\n• Community reports: User-submitted hazards are unverified unless the backend explicitly returns a verified status. Failed or offline submissions remain on this device for retry.\n• Local sample content: Bundled Pan-India destination examples are labelled as sample/demo content.\n• Unavailable: Nearby business/facility listings and emergency-facility directory are withheld until a verified source is connected. Live traffic, official road-surface ratings, real-time toll costs, and emergency dispatch are not provided."
                     )
                 }
 
@@ -554,7 +554,7 @@ fun HelpAboutScreen(
                     InfoCard(
                         icon = Icons.Outlined.Info,
                         title = "Map & Routing Attribution",
-                        body = "Map rendering: MapLibre Native with the OpenFreeMap Positron public vector style; review OpenFreeMap terms and attribution before release. Geographic data: © OpenStreetMap contributors (openstreetmap.org/copyright).\nRouting: OSRM public demo endpoint; static ETA only, not live-traffic-aware, subject to fair-use limits and no uptime guarantee.\nGeocoding: OpenStreetMap Nominatim public service, used only for explicit user searches under its usage policy.\nExplore: bundled destinations are labelled local demo content. Nearby businesses and emergency facilities are unavailable until a verified directory is connected."
+                        body = "Map rendering: MapLibre Native with the OpenFreeMap Positron public vector style; review OpenFreeMap terms and attribution before release. Geographic data: © OpenStreetMap contributors (openstreetmap.org/copyright).\nRouting: Valhalla public demo endpoint; static ETA only, not live-traffic-aware, subject to fair-use limits and no uptime guarantee.\nGeocoding: OpenStreetMap Nominatim public service, used only for explicit user searches under its usage policy.\nExplore: bundled destinations are labelled local demo content. Nearby businesses and emergency facilities are unavailable until a verified directory is connected."
                     )
                 }
 
