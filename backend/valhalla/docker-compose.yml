@@ -1,0 +1,26 @@
+services:
+  valhalla:
+    image: ${VALHALLA_IMAGE:-ghcr.io/valhalla/valhalla-scripted:latest}
+    container_name: contextroute-valhalla
+    environment:
+      tile_urls: ${VALHALLA_OSM_PBF_URL:?Set VALHALLA_OSM_PBF_URL to a regional Geofabrik .osm.pbf URL}
+      server_threads: ${VALHALLA_SERVER_THREADS:-2}
+      build_elevation: ${VALHALLA_BUILD_ELEVATION:-False}
+      build_admins: "True"
+      build_time_zones: "True"
+      build_tar: "True"
+      serve_tiles: "True"
+    ports:
+      - "127.0.0.1:${VALHALLA_PORT:-8002}:8002"
+    volumes:
+      - valhalla_tiles:/custom_files
+    restart: unless-stopped
+    stop_grace_period: 2m
+    deploy:
+      resources:
+        limits:
+          cpus: "${VALHALLA_CPU_LIMIT:-4.0}"
+          memory: ${VALHALLA_MEMORY_LIMIT:-12G}
+
+volumes:
+  valhalla_tiles:
