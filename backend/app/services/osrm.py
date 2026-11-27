@@ -121,26 +121,10 @@ async def calculate_routes(
     if not (-90 <= destination_latitude <= 90 and -180 <= destination_longitude <= 180):
         raise RoutingProviderUnavailable("Destination coordinates are out of valid geographical bounds.")
 
-    # Check identical or near-identical locations (< ~1 meter)
+    # Identical or near-identical points are not a road route. Return a clear
+    # validation result rather than manufacturing a zero-length LineString.
     if abs(origin_latitude - destination_latitude) < 1e-5 and abs(origin_longitude - destination_longitude) < 1e-5:
-        zero_geometry = RouteGeometryOut(
-            type="LineString",
-            coordinates=[(origin_longitude, origin_latitude), (destination_longitude, destination_latitude)],
-        )
-        zero_step = RouteStepOut(
-            instruction="Arrive at destination",
-            name="Destination Point",
-            distance_meters=0.0,
-            duration_seconds=0.0,
-            maneuver={"type": "arrive"},
-        )
-        zero_route = RouteOut(
-            distance_meters=0.0,
-            duration_seconds=0.0,
-            geometry=zero_geometry,
-            steps=[zero_step],
-        )
-        return RouteResponse(routes=[zero_route], provider="OSRM", traffic_aware=False)
+        raise RoutingNoRouteFound("Origin and destination are the same location.")
 
     base_url = settings.osrm_base_url
     if base_url is None or not base_url.strip():
