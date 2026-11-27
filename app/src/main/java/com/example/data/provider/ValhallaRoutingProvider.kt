@@ -46,14 +46,7 @@ class ValhallaRoutingProvider(
         val endpointUrl = if (baseUrl.endsWith("/route")) baseUrl else "$baseUrl/route"
 
         val vehicle = preferences.selectedVehicle ?: com.example.data.model.VehicleType.CAR
-        val costing = when (vehicle) {
-            com.example.data.model.VehicleType.TWO_WHEELER -> "motor_scooter"
-            com.example.data.model.VehicleType.TAXI -> "taxi"
-            com.example.data.model.VehicleType.BUS -> "bus"
-            com.example.data.model.VehicleType.HEAVY_VEHICLE -> "truck"
-            com.example.data.model.VehicleType.WALKING -> "pedestrian"
-            else -> "auto"
-        }
+        val costing = resolveCostingProfile(vehicle)
         val useHighways = if (preferences.routePreferences.contains(RoutePreferenceOption.AVOID_HIGHWAYS)) 0.0 else 0.5
         val useTolls = if (preferences.routePreferences.contains(RoutePreferenceOption.AVOID_TOLLS)) 0.0 else 0.5
         val vehicleCosting = ValhallaAutoCostingDto(useHighways = useHighways, useTolls = useTolls)
@@ -118,6 +111,16 @@ class ValhallaRoutingProvider(
     }
 
     companion object {
+        internal fun resolveCostingProfile(vehicle: com.example.data.model.VehicleType?): String =
+            when (vehicle ?: com.example.data.model.VehicleType.CAR) {
+                com.example.data.model.VehicleType.TWO_WHEELER -> "motor_scooter"
+                com.example.data.model.VehicleType.TAXI -> "taxi"
+                com.example.data.model.VehicleType.BUS -> "bus"
+                com.example.data.model.VehicleType.HEAVY_VEHICLE -> "truck"
+                com.example.data.model.VehicleType.WALKING -> "pedestrian"
+                else -> "auto"
+            }
+
         private val moshi: Moshi = Moshi.Builder()
             .addLast(KotlinJsonAdapterFactory())
             .build()
