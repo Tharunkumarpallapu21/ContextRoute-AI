@@ -7,6 +7,7 @@ contract explicitly rather than dropping tables or silently skipping integration
 from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
+from geoalchemy2 import Geography
 
 
 revision = "0007_runtime_model_compatibility"
@@ -101,14 +102,14 @@ def upgrade() -> None:
     op.add_column("hazard_reports", sa.Column("session_id", postgresql.UUID(as_uuid=True), nullable=True))
     op.add_column("hazard_reports", sa.Column("latitude", sa.Float(), nullable=True))
     op.add_column("hazard_reports", sa.Column("longitude", sa.Float(), nullable=True))
-    op.add_column("hazard_reports", sa.Column("geom", sa.Text(), nullable=True))
+    op.add_column("hazard_reports", sa.Column("geom", Geography(geometry_type="POINT", srid=4326), nullable=True))
     op.add_column("hazard_reports", sa.Column("location_name", sa.String(255), server_default="", nullable=False))
     op.add_column("hazard_reports", sa.Column("photo_path", sa.String(500), nullable=True))
     op.add_column("hazard_reports", sa.Column("sync_status_label", sa.String(100), server_default="Community-reported", nullable=False))
     op.add_column("hazard_reports", sa.Column("created_at_millis", sa.BigInteger(), server_default=sa.text("(EXTRACT(EPOCH FROM NOW()) * 1000)::bigint"), nullable=False))
     op.add_column("hazard_reports", sa.Column("resolved_at_millis", sa.BigInteger(), nullable=True))
     op.add_column("hazard_reports", sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("NOW()"), nullable=False))
-    op.alter_column("hazard_reports", "location", existing_type=sa.Text(), nullable=True)
+    op.alter_column("hazard_reports", "location", existing_type=Geography(geometry_type="POINT", srid=4326), nullable=True)
     op.create_foreign_key(
         "fk_hazard_reports_session_id_guest_sessions",
         "hazard_reports", "guest_sessions", ["session_id"], ["id"], ondelete="SET NULL",
@@ -187,7 +188,7 @@ def upgrade() -> None:
         sa.Column("description", sa.Text(), nullable=False),
         sa.Column("latitude", sa.Float(), nullable=False),
         sa.Column("longitude", sa.Float(), nullable=False),
-        sa.Column("geom", postgresql.ARRAY(sa.Float()), nullable=True),
+        sa.Column("geom", Geography(geometry_type="POINT", srid=4326), nullable=True),
         sa.Column("nearby_attractions", postgresql.JSONB(astext_type=sa.Text()), server_default=sa.text("'[]'::jsonb"), nullable=False),
         sa.Column("travel_notes", sa.Text(), nullable=True),
         sa.Column("is_featured", sa.Boolean(), server_default=sa.text("FALSE"), nullable=False),
