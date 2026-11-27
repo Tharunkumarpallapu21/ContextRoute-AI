@@ -91,7 +91,7 @@ object RouteRankingEngine {
     ): List<RouteAlternative> {
         if (candidates.isEmpty()) return emptyList()
 
-        // OSRM/Valhalla may return duplicate geometry; keep only genuinely distinct paths.
+        // Valhalla may return duplicate geometry; keep only genuinely distinct paths.
         val distinctCandidates = candidates.distinctBy { route ->
             if (route.geometry.isEmpty()) {
                 "empty:${route.distanceKm}:${route.durationMinutes}"
