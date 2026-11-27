@@ -121,4 +121,12 @@ class RouteRankingEngineTest {
         assertTrue(ranked.first().preferenceCaveats.any { it.contains("cannot guarantee a highway-free route") })
     }
 
+
+    @Test
+    fun `single provider candidate remains a single route`() {
+        val ranked = RouteRankingEngine.rank(listOf(route("only", 30, 35.0)), TravelPreferencesState())
+        assertEquals(1, ranked.size)
+        assertEquals("only", ranked.single().routeId)
+    }
+
 }
