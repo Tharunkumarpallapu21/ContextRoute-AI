@@ -14,21 +14,33 @@ data class GuestIdentity(
     val recoveryToken: String
 )
 
+data class GuestIdentityCredentials(
+    val deviceId: String,
+    val accessToken: String?,
+    val recoveryToken: String
+)
+
 class GuestIdentityStore(private val context: Context) {
     private val deviceIdKey = stringPreferencesKey("device_id")
     private val accessTokenKey = stringPreferencesKey("access_token")
     private val recoveryTokenKey = stringPreferencesKey("recovery_token")
 
-    suspend fun read(): GuestIdentity? {
+    suspend fun readCredentials(): GuestIdentityCredentials? {
         val preferences = context.backendIdentityDataStore.data.first()
         val deviceId = preferences[deviceIdKey]
-        val accessToken = preferences[accessTokenKey]
         val recoveryToken = preferences[recoveryTokenKey]
-        return if (!deviceId.isNullOrBlank() && !accessToken.isNullOrBlank() && !recoveryToken.isNullOrBlank()) {
-            GuestIdentity(deviceId, accessToken, recoveryToken)
-        } else {
-            null
-        }
+        if (deviceId.isNullOrBlank() || recoveryToken.isNullOrBlank()) return null
+        return GuestIdentityCredentials(
+            deviceId = deviceId,
+            accessToken = preferences[accessTokenKey]?.takeIf { it.isNotBlank() },
+            recoveryToken = recoveryToken
+        )
+    }
+
+    suspend fun read(): GuestIdentity? {
+        val credentials = readCredentials() ?: return null
+        val accessToken = credentials.accessToken ?: return null
+        return GuestIdentity(credentials.deviceId, accessToken, credentials.recoveryToken)
     }
 
     suspend fun save(identity: GuestIdentity) {
@@ -36,6 +48,20 @@ class GuestIdentityStore(private val context: Context) {
             preferences[deviceIdKey] = identity.deviceId
             preferences[accessTokenKey] = identity.accessToken
             preferences[recoveryTokenKey] = identity.recoveryToken
+        }
+    }
+
+    suspend fun clearAccessToken() {
+        context.backendIdentityDataStore.edit { preferences ->
+            preferences.remove(accessTokenKey)
+        }
+    }
+
+    suspend fun clearIdentity() {
+        context.backendIdentityDataStore.edit { preferences ->
+            preferences.remove(deviceIdKey)
+            preferences.remove(accessTokenKey)
+            preferences.remove(recoveryTokenKey)
         }
     }
 }
