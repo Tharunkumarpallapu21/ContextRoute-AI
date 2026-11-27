@@ -61,11 +61,14 @@ import org.maplibre.android.style.layers.PropertyFactory.lineWidth
 import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.sources.GeoJsonOptions
 import org.maplibre.geojson.Feature
+import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
 import kotlin.math.roundToInt
 
 private const val ROUTE_SOURCE_ID = "navigation-route-source"
+private const val ALTERNATE_ROUTES_SOURCE_ID = "navigation-alternate-routes-source"
+private const val ALTERNATE_ROUTES_LAYER_ID = "navigation-alternate-routes-layer"
 private const val PUCK_SOURCE_ID = "navigation-puck-source"
 private const val HALO_SOURCE_ID = "navigation-halo-source"
 private const val PUCK_IMAGE_ID = "navigation-puck-image"
@@ -77,6 +80,7 @@ private const val PUCK_LAYER_ID = "navigation-puck"
 @Composable
 internal fun NavigationMapLibre(
     route: List<GeoPoint>,
+    alternativeRoutes: List<List<GeoPoint>> = emptyList(),
     location: GeoPoint?,
     puckBearingDegrees: Double,
     isFollowingUser: Boolean,
@@ -156,12 +160,22 @@ internal fun NavigationMapLibre(
                 )
             }
             map.setStyle(org.maplibre.android.maps.Style.Builder().fromUri(MapProviderConfig.VECTOR_STYLE_URL)) { style ->
+                val alternateRoutesSource = GeoJsonSource(ALTERNATE_ROUTES_SOURCE_ID, GeoJsonOptions())
                 val routeSource = GeoJsonSource(ROUTE_SOURCE_ID, GeoJsonOptions())
                 val puckSource = GeoJsonSource(PUCK_SOURCE_ID, Feature.fromGeometry(Point.fromLngLat(0.0, 0.0)))
                 val haloSource = GeoJsonSource(HALO_SOURCE_ID, Feature.fromGeometry(Point.fromLngLat(0.0, 0.0)))
+                style.addSource(alternateRoutesSource)
                 style.addSource(routeSource)
                 style.addSource(puckSource)
                 style.addSource(haloSource)
+                style.addLayer(
+                    LineLayer(ALTERNATE_ROUTES_LAYER_ID, ALTERNATE_ROUTES_SOURCE_ID).withProperties(
+                        lineColor("#91A4B8"),
+                        lineWidth(5f),
+                        lineCap(Property.LINE_CAP_ROUND),
+                        lineJoin(Property.LINE_JOIN_ROUND)
+                    )
+                )
                 style.addLayer(
                     LineLayer(ROUTE_CASING_LAYER_ID, ROUTE_SOURCE_ID).withProperties(
                         lineColor(routeCasingColor.toMapLibreHex()),
@@ -200,6 +214,19 @@ internal fun NavigationMapLibre(
                 styleIsReady = true
             }
         }
+    }
+
+    LaunchedEffect(mapLibreMap, styleIsReady, alternativeRoutes) {
+        val style = mapLibreMap?.style ?: return@LaunchedEffect
+        if (!styleIsReady) return@LaunchedEffect
+        val features = alternativeRoutes.mapNotNull { points ->
+            if (points.size < 2) return@mapNotNull null
+            Feature.fromGeometry(
+                LineString.fromLngLats(points.map { Point.fromLngLat(it.longitude, it.latitude) })
+            )
+        }
+        (style.getSource(ALTERNATE_ROUTES_SOURCE_ID) as? GeoJsonSource)
+            ?.setGeoJson(FeatureCollection.fromFeatures(features))
     }
 
     LaunchedEffect(mapLibreMap, styleIsReady, route) {
