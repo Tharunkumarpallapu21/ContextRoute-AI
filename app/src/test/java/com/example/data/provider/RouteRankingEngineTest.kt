@@ -92,7 +92,8 @@ class RouteRankingEngineTest {
             syncStatusLabel = "Test status",
             backendReportId = id,
             verificationStatus = status,
-            source = "community"
+            source = "community",
+            feedFreshness = "recently_refreshed"
         )
 
         val verifiedBlockage = route("verified-blockage", 20, 30.0).copy(
@@ -113,6 +114,32 @@ class RouteRankingEngineTest {
     }
 
     @Test
+    fun `stale verified obstruction reports are displayed but do not affect route order`() {
+        val stale = route("stale-report", 20, 30.0).copy(
+            nearbyHazards = listOf(
+                HazardReport(
+                    reportId = "stale",
+                    hazardType = HazardCategory.ROAD_BLOCKAGE,
+                    description = "Old closure report",
+                    latitude = 13.0,
+                    longitude = 80.0,
+                    locationName = "Test location",
+                    photoPath = null,
+                    createdAtMillis = 1L,
+                    localStatus = HazardLocalStatus.SUBMITTED,
+                    syncStatusLabel = "Platform verified",
+                    verificationStatus = "verified",
+                    feedFreshness = "stale"
+                )
+            )
+        )
+        val fresh = route("freshest", 25, 31.0)
+        val ranked = RouteRankingEngine.prioritizeVerifiedObstructions(listOf(stale, fresh))
+        assertEquals(listOf("stale-report", "freshest"), ranked.map { it.routeId })
+        assertTrue(ranked.first().preferenceCaveats.any { it.contains("freshness is stale or unknown") })
+    }
+
+    @Test
     fun `verified potholes do not count as route blockages`() {
         fun report() = HazardReport(
             reportId = "h-pothole",
@@ -127,7 +154,8 @@ class RouteRankingEngineTest {
             syncStatusLabel = "Platform verified",
             backendReportId = "h-pothole",
             verificationStatus = "verified",
-            source = "community"
+            source = "community",
+            feedFreshness = "recently_refreshed"
         )
         val withPothole = route("with-pothole", 20, 30.0).copy(nearbyHazards = listOf(report()))
         val faster = route("faster", 15, 28.0)
