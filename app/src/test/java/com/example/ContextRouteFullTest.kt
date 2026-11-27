@@ -409,7 +409,7 @@ class ContextRouteFullTest {
         val prefs = vm.uiState.value.wizardState.toTravelPreferencesState()
         assertEquals(TravelPurpose.FAMILY_TRIP, prefs.selectedPurpose)
         assertTrue(prefs.travellingWith.contains(TravellingWithOption.FAMILY))
-        assertEquals(VehicleType.CAR, prefs.selectedVehicle)
+        assertEquals(VehicleType.SUV, prefs.selectedVehicle)
         assertTrue(prefs.routePreferences.contains(RoutePreferenceOption.AVOID_TOLLS))
 
         // Reset to Step 1
