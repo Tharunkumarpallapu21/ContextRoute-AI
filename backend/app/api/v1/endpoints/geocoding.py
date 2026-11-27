@@ -35,6 +35,6 @@ async def get_suggestions(
 async def reverse_geocode(
     lat: float = Query(..., ge=-90.0, le=90.0),
     lon: float = Query(..., ge=-180.0, le=180.0),
-    db: Session = Depends(get_db_session),
+    db: Session = Depends(get_db),
 ):
     return await GeocodingService.reverse_geocode(db=db, lat=lat, lon=lon)
