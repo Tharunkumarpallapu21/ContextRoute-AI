@@ -55,6 +55,7 @@ def test_polyline6_and_route_response_preserve_geometry_and_maneuvers():
     assert len(decode_polyline6(_shape())) == 2
     response = parse_valhalla_response(_payload(),"auto",["avoid_highways"],[])
     assert response.provider == "Valhalla"
+    assert response.graph_version == settings.valhalla_graph_version
     assert response.profile_used == "auto"
     assert response.provider_applied_preferences == ["avoid_highways"]
     assert len(response.routes) == 1
