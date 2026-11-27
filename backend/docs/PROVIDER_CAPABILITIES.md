@@ -18,7 +18,7 @@
 | Vehicle restrictions | Active OSRM endpoint uses generic driving profile; optional Valhalla maps car/SUV, taxi, bus, truck, motor-scooter and pedestrian costing profiles | Provider costing profile only; truck dimensions are defaults | Partially supported only with explicit Valhalla configuration |
 | Geocoding | Backend Nominatim proxy with cache and 1 request/second process-level throttle | Nominatim search/reverse response | Implemented for explicit user searches; autocomplete disabled |
 | Place discovery | Existing provider/local repositories | Provider metadata or local-demo provenance | Partially implemented; do not label local/demo entries as live verified businesses |
-| Map tiles | `https://tile.openstreetmap.org/{z}/{x}/{y}.png` | OSM raster tiles with visible attribution and application User-Agent | Best-effort service; no SLA; tile cache honours HTTP headers |
+| Map tiles | MapLibre Native + OpenFreeMap vector style `https://tiles.openfreemap.org/styles/positron` | Vector style is used by Home, Route Alternatives, Route Preview and Active Navigation; MapLibre attribution control is enabled and HTTP cache is configured | Public OpenFreeMap service is provided as-is without an SLA. Re-check its terms and attribution requirements before release. |
 | Offline maps | No approved offline tile provider or self-hosted tile stack | Only normal viewport tile caching and local route cache | Offline map download/prefetch is blocked; standard OSM raster tiles must not be bulk-downloaded |
 
 ## Public service policies
@@ -37,11 +37,11 @@ The backend uses the public Nominatim endpoint only through a proxy, with a stab
 
 ### OpenStreetMap raster tiles
 
-The app uses the standard HTTPS OSM raster tile URL, displays map attribution, identifies its HTTP User-Agent, and uses an OkHttp cache for tiles requested during active map viewing.
+The primary Home, Route Alternatives, Route Preview and Active Navigation maps use MapLibre Native with the public OpenFreeMap Positron vector style. The app configures an identifying User-Agent for OpenFreeMap requests, a bounded HTTP cache, and MapLibre attribution controls. The legacy `InteractiveVectorMap` canvas still contains standard OSM raster-tile loading, but it is no longer used by the primary route-selection/preview/active-navigation flow.
 
-The OSM tile policy requires visible attribution, an identifiable application User-Agent and cache compliance. It prohibits bulk tile downloads and offline-area prefetching; the public tile service has no SLA.
+OpenFreeMap provides public vector tiles without an API key, but its public service is provided as-is and has no SLA. Its terms include attribution and limits on offline tile downloads; review the current terms before shipping. The separate OSM standard raster tile policy still applies to any legacy raster requests.
 
-**Release limitation:** Do not add “download area for offline use” or background tile prefetch while using `tile.openstreetmap.org`. The current offline experience is limited to previously cached route data and whatever viewport tiles remain available in the normal HTTP cache. True offline maps require a provider whose terms allow offline use or a self-hosted tile stack, which requires infrastructure approval.
+**Release limitation:** Do not add unrestricted “download area for offline use” or background tile prefetch. The current offline experience is limited to previously cached route data and whatever vector tiles remain in the normal HTTP cache; this is not a guaranteed offline map package. True offline maps require a provider whose terms explicitly allow the intended download model or a self-hosted tile stack, which requires infrastructure approval.
 
 ### Optional Valhalla provider
 
@@ -49,7 +49,7 @@ The Android Valhalla adapter is now opt-in and returns an explicit unavailable s
 
 The public FOSSGIS Valhalla demo follows fair-use rules and requests client identification/maintainer contact. It is not configured as the active provider and must not be enabled for release without reviewing its current usage terms and obtaining the required approval.
 
-## Attribution and evidence rules
+## Explore and emergency catalogue status\n\nThe bundled Explore catalogue contains a small number of known Indian destinations and is visibly marked as local demo content (`isDemoData=true`). It is not a live nearby-business feed. Nearby businesses and emergency facilities are currently returned as empty/unavailable on Android until a real provider-backed catalogue is populated and connected.\n\n## Attribution and evidence rules
 
 - Display `© OpenStreetMap contributors` visibly on the map.
 - Keep OSRM/Nominatim/Valhalla source names in route/place provenance.
