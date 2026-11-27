@@ -3,7 +3,7 @@
 **Audit date:** 2026-11-27  
 **Repository:** `Tharunkumarpallapu21/New-context-Ai-App`  
 **Working branch:** `codex/contextroute-ai-engineering`  
-**Latest implementation commit audited:** `a64911a7eea9dcbd824ec2e521c8b6d70d215716`  
+**Latest implementation commit audited:** `ef77b744c518959e66894e62e8093cb94daa0177`  
 **PR:** #2 — open, draft, base `main`  
 **Main baseline:** `2f54bf659d07a20aaa1b380faca4c20ce80acf7b` (unchanged)
 
@@ -27,18 +27,18 @@ The current task explicitly authorizes continuing all engineering phases without
 | Provider | Verified capability relevant to this project | Operational/cost consideration | Decision |
 |---|---|---|---|
 | OSRM | Actual road geometry, distance, duration, maneuvers and provider-returned alternatives; the configured profile is static and does not consume traveler/purpose/accessibility context or runtime toll/highway preferences | Open source; public demo infrastructure is shared and has no production SLA | Retained as the current default/fallback |
-| Valhalla | Runtime costing profiles for auto, taxi, bus, truck, motor-scooter and pedestrian; pedestrian wheelchair, hill, step and lighting preferences; route maneuvers expose OSM toll/highway/rough flags | Open source and no hosted API key when self-hosted, but requires an approved always-on host and regional OSM graph/tile data | Selected as the preferred context-capable adapter; not activated because no approved endpoint/tiles are configured |
+| Valhalla | Runtime costing profiles for auto, taxi, bus, truck, motor-scooter and pedestrian; pedestrian wheelchair, hill, step and lighting preferences; route maneuvers expose OSM toll/highway/rough flags | Open source and no hosted API key when self-hosted, but requires an approved always-on host and regional OSM graph/tile data | Selected as the preferred context-capable adapter; backend integration is wired, but no approved endpoint/tiles are configured |
 | openrouteservice | Hosted directions and alternative-route features with avoid-feature options | Hosted API requires a server-side key and is quota-limited; self-hosting also requires graph infrastructure | Not selected; no hosted key/quota dependency approved |
 | GraphHopper | Hosted routing and custom-model road-class weighting | Hosted API requires a key and its free tier has credit/usage limits; self-hosting requires graph infrastructure | Not selected for this deployment |
 
-**Active configuration:** backend routing defaults to OSRM. Valhalla is opt-in using `CONTEXTROUTE_ROUTING_PROVIDER=valhalla` and an HTTPS `CONTEXTROUTE_VALHALLA_BASE_URL`. Production configuration rejects a non-HTTPS Valhalla URL. No live Valhalla server was available, so provider integration was validated with request/response fixtures and tests, not a live-server smoke test.
+**Active configuration:** Android route planning now calls `POST /api/v1/routing/routes`; the backend selects OSRM or Valhalla from server configuration. Backend routing defaults to OSRM. Valhalla is opt-in using `CONTEXTROUTE_ROUTING_PROVIDER=valhalla` and an HTTPS `CONTEXTROUTE_VALHALLA_BASE_URL`. Production configuration rejects a non-HTTPS Valhalla URL. No live Valhalla server was available, so provider integration was validated with request/response fixtures and tests, not a live-server smoke test. The Android adapter does not silently fall back to direct OSRM when the configured backend is unavailable, because doing so could ignore server-side costing preferences.
 
 ### Actual context behavior implemented
 
 The Android route request now forwards validated preferences to the backend. When Valhalla is explicitly configured:
 
 - Vehicle mapping selects the corresponding costing profile: car/SUV → `auto`; taxi → `taxi`; bus → `bus`; heavy vehicle → `truck`; two-wheeler → `motor_scooter`; walking → `pedestrian`. Auto-rickshaw currently maps to generic `auto`, not a dedicated three-wheeler profile. Truck dimensions use server defaults because the app does not collect actual height/width/weight.
-- `avoid_highways` and `avoid_tolls` set Valhalla willingness preferences for auto, bus, truck and motor-scooter costing. These are **soft preferences**, not hard exclusions. The adapter does not use experimental server-side hard exclusions. Taxi and pedestrian profiles do not receive these controls.
+- `avoid_highways` and `avoid_tolls` set Valhalla willingness preferences for auto, bus, taxi, truck and motor-scooter costing. These are **soft preferences**, not hard exclusions. The adapter does not use experimental server-side hard exclusions. Pedestrian costing does not receive these motor-vehicle controls. Regression tests cover the taxi profile as well as unsupported pedestrian selections.
 - For walking, accessibility requests select Valhalla's wheelchair pedestrian costing type. Senior/mobility/pregnancy context applies `use_hills=0` and a mapped-step penalty. Night-travel purpose applies `use_lit=1`. These preferences depend on OSM elevation, step and lighting tags and do not guarantee step-free access, gradients, lighting or personal safety.
 - Up to two alternates are requested, yielding at most three provider-returned routes. Fewer are accepted if the provider returns fewer. Geometry, distance, duration, maneuvers and toll/highway/rough maneuver flags are preserved.
 - Android preserves Valhalla's provider-costing order rather than re-sorting it as fastest-first. Route explanations identify the provider-preferred route and surface OSM flags as unverified evidence; no fabricated numeric safety/AI score is generated.
@@ -54,8 +54,8 @@ When OSRM is active, it remains a driving-profile provider. The backend now reje
 
 | Area | Current implementation and verification | Status / limitation |
 |---|---|---|
-| Android/backend route contract | Context preferences, selected vehicle, alternatives and route response metadata are mapped through the existing backend client | Implemented and CI-tested |
-| Provider timeouts/retries | OSRM and Valhalla use configured request timeouts and at most three attempts with bounded exponential backoff for transient network, rate-limit and gateway/server failures | Implemented and backend-tested; no live provider call |
+| Android/backend route contract | Android sends typed origin/destination and all supported preference enums to `POST /api/v1/routing/routes`; response parsing preserves provider, profile, geometry, distance, duration, maneuvers, applied preferences, provider notes and cache metadata | Implemented; adapter contract/retry tests added; latest Android CI pending |
+| Provider timeouts/retries | Backend OSRM/Valhalla clients use bounded timeouts and up to three transient retries. Android backend adapter uses 8 s connect, 12 s read, 8 s write and 15 s call timeouts; retries network failures and HTTP 429/5xx with bounded exponential backoff and cancels the OkHttp call when its coroutine is cancelled | Implemented; backend tests passed; Android adapter tests are awaiting CI result |
 | Route caching | OSRM keys include normalized provider endpoint, six-decimal coordinates and alternatives. Valhalla keys include normalized endpoint, canonical route request and the complete canonical preference set. Cache hits are reflected in response metadata | Implemented and regression-tested; cache is short-lived and process-local, not distributed |
 | Guest access/session recovery | Guest-first device identity and local persistence remain; token recovery path is retained | Existing tests pass; device reinstall/expiry recovery still needs physical/integration validation |
 | Registration throttling | Registration and token-recovery POST endpoints share a per-client rate-limit bucket | Implemented and backend-tested; in-memory per process, not a distributed limiter |
@@ -75,7 +75,7 @@ Four PostgreSQL/PostGIS integration tests are skipped in CI because neither `TES
 | Home / Explore / Report navigation and map-first white/blue baseline | IMPLEMENTED — PHYSICAL DEVICE VERIFICATION PENDING | Source/UI flow exists; verify real device layout, accessibility and approved navigation |
 | Guest-first local persistence; no compulsory login/OTP | IMPLEMENTED IN CODE; DEVICE VERIFICATION PENDING | Local stores and guest recovery code/tests exist; clean-install, expiry and reinstall scenarios need device testing |
 | OSRM route geometry, distance, ETA, maneuvers and provider alternatives | IMPLEMENTED AND TESTED | Provider response parsing and alternative handling tested; no live provider smoke test in CI |
-| Context-aware routing with supported Valhalla inputs | PARTIALLY IMPLEMENTED — EXTERNAL ENDPOINT BLOCKER | Supported vehicle, toll/highway and pedestrian context are mapped and tested; no approved Valhalla endpoint/OSM tiles; family/group and many purpose contexts remain unsupported |
+| Context-aware routing with supported Valhalla inputs | PARTIALLY IMPLEMENTED — EXTERNAL ENDPOINT BLOCKER | Android is now wired to the backend-selected provider. Valhalla applies vehicle costing, motorized toll/highway soft preferences (including taxi), and pedestrian wheelchair/hill/step/night-lighting inputs where supported. No approved Valhalla endpoint/OSM tiles are configured; family/group and most journey-purpose contexts remain unsupported |
 | Live traffic, verified closures, construction, verified road quality/lighting | BLOCKED — EXTERNAL DATA DEPENDENCY | No configured live/authoritative source; OSM flags are not treated as verification |
 | Route-wide hazard intelligence | PARTIALLY IMPLEMENTED | Local persistence, freshness filtering and idempotent sync exist; no authoritative route-wide coverage feed; endpoint/local reports are not complete route coverage |
 | Hazard photo upload | BLOCKED / NOT IMPLEMENTED | No secure backend photo-storage contract; do not represent local photo selection as a submitted server photo |
@@ -86,29 +86,24 @@ Four PostgreSQL/PostGIS integration tests are skipped in CI because neither `TES
 | Nearby | BLOCKED — EXTERNAL PROVIDER/DATA DEPENDENCY | Returns an honest empty state when no location-aware provider/catalogue is available; no synthetic nearby facilities |
 | Emergency | PARTIALLY IMPLEMENTED | Dialer/configured-contact actions exist; no verified populated facility directory and no dispatch integration |
 | Accessibility | PARTIALLY IMPLEMENTED — PHYSICAL DEVICE VERIFICATION PENDING | Material 3 semantics exist; TalkBack, font scaling, contrast and touch-target audit not completed on devices |
-| CI and debug build | IMPLEMENTED AND TESTED | Run #235 below passed; debug artifact uploaded |
+| CI and debug build | PARTIALLY VERIFIED | Run #270 on the current code commit has backend tests and migration graph passing; Android unit tests are still running and lint/APK/artifact have not yet completed |
 
 ## 5. Latest CI evidence
 
-**GitHub Actions run #235:** [run details](https://github.com/Tharunkumarpallapu21/New-context-Ai-App/actions/runs/46017187409)  
-**Head commit:** `a64911a7eea9dcbd824ec2e521c8b6d70d215716`
+**GitHub Actions run #270:** [run details](https://github.com/Tharunkumarpallapu21/New-context-Ai-App/actions/runs/46019566986)  
+**Code head:** `ef77b744c518959e66894e62e8093cb94daa0177`
 
 | Check | Result | Qualification |
 |---|---|---|
-| Android unit tests | PASS | `testDebugUnitTest` completed successfully |
-| Android lint | PASS | `lintDebug` completed successfully |
-| Debug APK assembly | PASS | `assembleDebug` completed successfully |
-| APK artifact upload | PASS | Artifact `contextroute-debug-apk`, ID `15207845394` |
 | Python source compilation | PASS | `python -m compileall -q app migrations tests` |
-| Backend pytest | PASS | Four live PostgreSQL/PostGIS integration tests skipped for missing database URL; remaining suite passed |
+| Backend pytest | PASS | Four live PostgreSQL/PostGIS integration tests skipped because CI has no database URL |
 | Alembic migration graph | PASS | Single head `0006_provider_cache_entries` |
+| Android unit tests | IN PROGRESS | Do not treat as passed until the job completes |
+| Android lint | PENDING | Runs after unit tests |
+| Debug APK assembly | PENDING | Runs after lint |
+| APK artifact upload | PENDING | No artifact is available from this run yet |
 
-Artifact size: **35,851,302 bytes**.  
-SHA-256: `75c8ca0c6b02ad585687a91d3cf3ee53285c2844349f8fe90a24c232a801da03`.  
-Artifact expires: **2026-12-11 14:43 UTC**.  
-[Download debug APK artifact](https://github.com/Tharunkumarpallapu21/New-context-Ai-App/actions/runs/46017187409/artifacts/15207845394).
-
-This is a debug APK, not a signed production release. CI did not execute an emulator, physical-device test, live routing-provider call, PostGIS migration, production deployment or security penetration test.
+The previous successful run #235 was on an older commit and its APK must not be represented as the artifact for the current implementation. The latest code commit has new Android routing adapter and Valhalla regression tests; await run #270 before claiming those tests passed. CI validates the migration graph, not a live PostgreSQL/PostGIS upgrade.
 
 ## 6. Physical-device acceptance checklist
 
@@ -141,3 +136,9 @@ This is a debug APK, not a signed production release. CI did not execute an emul
 The existing application is materially improved and the latest code passes automated Android/backend CI with a debug APK artifact. The routing adapter now has real supported context inputs, evidence handling, accurate cache identity and explicit unsupported-context disclosures. However, the active deployment remains OSRM; the context-capable Valhalla endpoint is not configured, and several core product requirements still depend on external datasets/catalogues or physical-device validation. Nearby/Emergency catalogues, live traffic/closures, route-wide hazard coverage, complete Explore data, secure photo upload and production database/deployment validation remain incomplete.
 
 Keep PR #2 open and draft. Do not merge or claim production readiness until the blockers above are resolved or explicitly accepted by the project owner.
+## 9. Routing integration changes after audit baseline
+
+- `a08fa418` / `55583c03`: backend Valhalla now applies `use_highways=0` and `use_tolls=0` for the taxi costing profile; regression test asserts both are sent and treated as soft preferences.
+- `def8aa36`, `a9c01cf0`, `83ad0068`: Android Valhalla ranking preserves provider order only when the selected inputs were actually applied; pedestrian purpose/traveler/assistance explanations distinguish applied inputs from unsupported preferences.
+- `c08bd262`, `3d739eb0`, `9047bc4f`, `216e4fcd`, `2cfbff26`, `ef77b744`: Android route planning is wired through the configured backend provider, with bounded retry/timeout/cancellation handling and contract tests. Backend configuration now controls OSRM versus Valhalla for the main app flow.
+- The active deployment remains OSRM until an approved Valhalla endpoint and OSM graph/tile deployment are supplied. Do not describe production route recommendations as fully context-aware while that provider dependency remains unresolved.
