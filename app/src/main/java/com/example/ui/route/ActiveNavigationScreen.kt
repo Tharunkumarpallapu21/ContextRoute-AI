@@ -29,7 +29,6 @@ import androidx.compose.material.icons.rounded.AddAlert
 import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.ShareLocation
-import androidx.compose.material.icons.rounded.SatelliteAlt
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Navigation
 import androidx.compose.material.icons.rounded.ArrowUpward
@@ -49,8 +48,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetScaffoldState
@@ -109,7 +106,6 @@ fun LiveNavigationScreen(
     var reportSheetVisible by remember { mutableStateOf(false) }
     var sheetMode by remember { mutableStateOf(NavigationSheetMode.MENU) }
     var directionsQuery by remember { mutableStateOf("") }
-    var satelliteEnabled by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
     val NavigationBlue = colors.primary
     val NavigationDarkBlue = colors.secondary
@@ -170,8 +166,6 @@ fun LiveNavigationScreen(
                 onModeChange = { sheetMode = it },
                 directionsQuery = directionsQuery,
                 onDirectionsQueryChange = { directionsQuery = it },
-                satelliteEnabled = satelliteEnabled,
-                onSatelliteChanged = { satelliteEnabled = it },
                 contextLabel = "${uiState.wizardContext.label} • ${uiState.wizardVehicle.label}",
                 onTravelContext = onOpenTravelContext,
                 onSettings = onOpenSettings,
@@ -191,7 +185,6 @@ fun LiveNavigationScreen(
             routeCasingColor = colors.secondary,
             puckColor = colors.primary,
             puckSurfaceColor = colors.surface,
-            satelliteEnabled = satelliteEnabled,
             onGestureDetected = { isFollowingUser = false },
             onViewportChanged = onViewportChanged,
             modifier = Modifier.fillMaxSize()
@@ -465,8 +458,6 @@ private fun NavigationExpandedSheet(
     onModeChange: (NavigationSheetMode) -> Unit,
     directionsQuery: String,
     onDirectionsQueryChange: (String) -> Unit,
-    satelliteEnabled: Boolean,
-    onSatelliteChanged: (Boolean) -> Unit,
     contextLabel: String,
     onTravelContext: () -> Unit,
     onSettings: () -> Unit,
@@ -589,14 +580,6 @@ private fun NavigationExpandedSheet(
                         label = "Directions",
                         onClick = { onModeChange(NavigationSheetMode.DIRECTIONS) },
                         testTag = "expanded_directions"
-                    )
-                }
-                item {
-                    NavigationSwitchRow(
-                        icon = Icons.Rounded.SatelliteAlt,
-                        label = "Show satellite map",
-                        checked = satelliteEnabled,
-                        onCheckedChange = onSatelliteChanged
                     )
                 }
                 item {
@@ -863,45 +846,6 @@ private fun NavigationActionRow(
     }
 }
 
-@Composable
-private fun NavigationSwitchRow(
-    icon: ImageVector,
-    label: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    Column {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(24.dp)
-            )
-            Text(
-                label,
-                modifier = Modifier.weight(1f),
-                color = MaterialTheme.colorScheme.onSurface,
-                style = MaterialTheme.typography.bodyLarge
-            )
-            Switch(
-                checked = checked,
-                onCheckedChange = onCheckedChange,
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-                    checkedTrackColor = MaterialTheme.colorScheme.primary,
-                    uncheckedThumbColor = MaterialTheme.colorScheme.outline,
-                    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant
-                )
-            )
-        }
-        HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
-    }
-}
 
 @Composable
 private fun NavigationFloatingButton(
