@@ -23,6 +23,7 @@ enum class HazardCategory(
 }
 
 enum class HazardLocalStatus(val label: String) {
+    SUBMITTED("Submitted"),
     SAVED_LOCALLY("Saved Locally"),
     PENDING_SYNC("Pending Sync"),
     FAILED("Failed")
