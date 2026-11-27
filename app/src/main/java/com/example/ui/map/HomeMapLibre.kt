@@ -1,5 +1,6 @@
 package com.example.ui.map
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -101,7 +102,8 @@ fun HomeMapLibre(
     zoomInTrigger: Int = 0,
     zoomOutTrigger: Int = 0,
     recenterTrigger: Int = 0,
-    onViewportChanged: (GeoPoint, Float) -> Unit
+    onViewportChanged: (GeoPoint, Float) -> Unit,
+    mapInitializer: (Context) -> Unit = MapLibreNetworkConfig::initializeMapLibre
 ) {
     val context = LocalContext.current
     val appContext = context.applicationContext
@@ -120,7 +122,7 @@ fun HomeMapLibre(
         StartupDiagnostics.recordStage(appContext, "home_map_initialization")
         withFrameNanos { }
         try {
-            MapLibreNetworkConfig.initializeMapLibre(appContext)
+            mapInitializer(appContext)
             val candidate = MapView(context)
             try {
                 candidate.onCreate(null)
