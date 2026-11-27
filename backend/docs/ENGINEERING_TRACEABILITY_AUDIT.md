@@ -103,7 +103,7 @@ Four PostgreSQL/PostGIS integration tests are skipped in CI because neither `TES
 | Debug APK assembly | PENDING | Runs after lint |
 | APK artifact upload | PENDING | No artifact is available from this run yet |
 
-The previous successful run #235 was on an older commit and its APK must not be represented as the artifact for the current implementation. The latest code commit has new Android routing adapter and Valhalla regression tests; await run #270 before claiming those tests passed. CI validates the migration graph, not a live PostgreSQL/PostGIS upgrade.
+The previous successful run #235 was on an older commit and its APK must not be represented as the artifact for the current implementation. The latest code commit adds bounded retry/cancellation handling to the existing Android backend routing client plus backend-response and Valhalla pedestrian-context regression tests; await run #270 before claiming those Android tests passed. CI validates the migration graph, not a live PostgreSQL/PostGIS upgrade.
 
 ## 6. Physical-device acceptance checklist
 
@@ -133,7 +133,7 @@ The previous successful run #235 was on an older commit and its APK must not be 
 
 **PARTIALLY COMPLETE — NOT ACCEPTANCE-READY OR RELEASE-READY.**
 
-The existing application is materially improved and the latest code passes automated Android/backend CI with a debug APK artifact. The routing adapter now has real supported context inputs, evidence handling, accurate cache identity and explicit unsupported-context disclosures. However, the active deployment remains OSRM; the context-capable Valhalla endpoint is not configured, and several core product requirements still depend on external datasets/catalogues or physical-device validation. Nearby/Emergency catalogues, live traffic/closures, route-wide hazard coverage, complete Explore data, secure photo upload and production database/deployment validation remain incomplete.
+The existing application is materially improved, and backend tests plus migration-graph validation pass on the current code. Android unit tests, lint and debug APK assembly are not yet verified on the latest code head, and no current-head APK artifact is confirmed. The existing backend routing client now has bounded retry/cancellation handling, while Valhalla supports a tested subset of contextual costing inputs. However, the active deployment remains OSRM; the context-capable Valhalla endpoint is not configured, and several core product requirements still depend on external datasets/catalogues or physical-device validation. Nearby/Emergency catalogues, live traffic/closures, route-wide hazard coverage, complete Explore data, secure photo upload and production database/deployment validation remain incomplete.
 
 Keep PR #2 open and draft. Do not merge or claim production readiness until the blockers above are resolved or explicitly accepted by the project owner.
 ## 9. Routing integration changes after audit baseline
