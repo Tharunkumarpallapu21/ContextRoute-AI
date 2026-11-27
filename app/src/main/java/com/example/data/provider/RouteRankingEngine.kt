@@ -54,6 +54,9 @@ object RouteRankingEngine {
                     add("Highway comparison uses only road references identified in provider steps; missing references do not prove a road is not a highway.")
                 }
             }
+            if (RoutePreferenceOption.AVOID_LOW_CLEARANCE_ROADS in preferences.routePreferences) {
+                add("Verified bridge and road clearance data is unavailable; low-clearance avoidance did not affect route order.")
+            }
             if (RoutePreferenceOption.AVOID_HEAVY_TRAFFIC in preferences.routePreferences) {
                 add("No live traffic feed is configured; traffic avoidance did not affect route order.")
             }
