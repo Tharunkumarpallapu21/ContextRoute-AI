@@ -130,6 +130,44 @@ class OsrmRoutingProviderTest {
         assertEquals("Preferred costing route", routes.first().steps.first().instruction)
     }
 
+
+    @Test
+    fun `Valhalla pedestrian applied context is not described as unsupported`() {
+        val result = OsrmRoutingProvider.parseOsrmRouteJson(
+            rawJson = """
+                {
+                  "code":"Ok",
+                  "routes":[{
+                    "distance":15000.0,
+                    "duration":900.0,
+                    "geometry":{"coordinates":[[77.5946,12.9716],[77.6000,12.9800]]},
+                    "legs":[{"steps":[{"instruction":"Continue","name":"Main Road","distance":15000.0,"duration":900.0}]}]
+                  }]
+                }
+            """.trimIndent(),
+            preferences = TravelPreferencesState(
+                selectedVehicle = VehicleType.WALKING,
+                selectedPurpose = TravelPurpose.NIGHT_TRAVEL,
+                travellingWith = setOf(TravellingWithOption.SENIORS),
+                assistanceRequirements = setOf(AssistanceRequirement.PREGNANCY_SUPPORT)
+            ),
+            localHazards = emptyList(),
+            profileUsed = "pedestrian",
+            providerName = "Valhalla",
+            providerNotes = listOf(
+                "Valhalla pedestrian costing applied a soft preference for flatter routes and fewer mapped steps for senior/mobility context.",
+                "Valhalla pedestrian costing applied use_lit=1 for night travel."
+            )
+        )
+
+        assertTrue(result is RoutingResult.Success)
+        val route = (result as RoutingResult.Success).routes.single()
+        assertTrue(route.suitabilityReasons.any { it.contains("provider order preserved") })
+        assertTrue(route.suitabilityReasons.none { it.contains("Trip purpose") && it.contains("did not affect ranking") })
+        assertTrue(route.suitabilityReasons.none { it.contains("Traveler composition") && it.contains("did not affect ranking") })
+        assertTrue(route.suitabilityReasons.none { it.contains("Assistance requirements") && it.contains("did not affect ranking") })
+    }
+
     @Test
     fun `Valhalla toll highway and rough road attributes are surfaced as provider evidence`() {
         val result = OsrmRoutingProvider.parseOsrmRouteJson(
