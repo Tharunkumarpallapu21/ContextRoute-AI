@@ -166,24 +166,9 @@ class ExploreHomeTest {
     }
 
     @Test
-    fun `nearby repository covers all required facility categories, manual cities, and plan route`() {
-        val places = nearbyRepository.getAllNearbyPlaces()
-        val categories = places.map { it.category }.toSet()
-
-        assertTrue(categories.contains(NearbyFacilityCategory.TOURIST_ATTRACTIONS))
-        assertTrue(categories.contains(NearbyFacilityCategory.RESTAURANTS_FOOD))
-        assertTrue(categories.contains(NearbyFacilityCategory.HOSPITALS))
-        assertTrue(categories.contains(NearbyFacilityCategory.FUEL_STATIONS))
-        assertTrue(categories.contains(NearbyFacilityCategory.PARKING))
-        assertTrue(categories.contains(NearbyFacilityCategory.OTHER_FACILITIES))
+    fun `nearby repository does not return fabricated places without a verified provider`() {
+        assertTrue(nearbyRepository.getAllNearbyPlaces().isEmpty())
         assertTrue(nearbyRepository.getManualCities().size >= 10)
-        assertTrue(places.all { it.isDemoData })
-
-        val routeVm = RoutePlannerViewModel()
-        routeVm.onStartingLocationChange("Agra Cantt")
-        routeVm.planRouteToNearbyPlace(places.first())
-        assertEquals("Agra Cantt", routeVm.uiState.value.startingLocation)
-        assertTrue(routeVm.uiState.value.destinationLocation.contains(places.first().name))
     }
 
     @Test
