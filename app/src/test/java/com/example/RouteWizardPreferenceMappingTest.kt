@@ -91,4 +91,15 @@ class RouteWizardPreferenceMappingTest {
         assertTrue(preferences.assistanceRequirements.contains(com.example.data.model.AssistanceRequirement.PREGNANCY_SUPPORT))
     }
 
+
+    @Test
+    fun `low clearance vehicle constraint is retained but marked unsupported`() {
+        val preferences = RouteWizardState(
+            roadPreferences = setOf(com.example.data.model.WizardRoadPreference.LOW_CLEARANCE_ROADS)
+        ).toTravelPreferencesState()
+
+        assertTrue(preferences.routePreferences.contains(RoutePreferenceOption.AVOID_LOW_CLEARANCE_ROADS))
+        assertTrue(preferences.unsupportedSelections.any { it.contains("clearance data") })
+    }
+
 }
