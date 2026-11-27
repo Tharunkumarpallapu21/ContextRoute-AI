@@ -37,11 +37,11 @@ class ContextRouteApplication : Application() {
             try {
                 connectivityManager.registerDefaultNetworkCallback(callback)
                 networkCallback = callback
-                if (connectivityManager.activeNetwork != null) {
-                    requestHazardSync()
-                }
             } catch (error: Exception) {
                 Log.w(TAG, "Could not register connectivity callback; hazard sync will retry on the next app/report event.", error)
+            }
+            if (connectivityManager.activeNetwork != null) {
+                requestHazardSync()
             }
         }
     }
