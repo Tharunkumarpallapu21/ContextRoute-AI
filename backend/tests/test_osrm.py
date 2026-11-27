@@ -18,22 +18,18 @@ def reset_cache():
     clear_osrm_cache()
 
 
-def test_calculate_routes_identical_origin_and_destination(monkeypatch):
-    monkeypatch.setattr(settings, "osrm_base_url", "https://routing.example")
-    result = asyncio.run(
-        calculate_routes(
-            origin_latitude=12.9716,
-            origin_longitude=77.5946,
-            destination_latitude=12.9716,
-            destination_longitude=77.5946,
-            alternatives=True,
-            max_alternatives=2,
+def test_calculate_routes_identical_origin_and_destination():
+    with pytest.raises(RoutingNoRouteFound, match="same location"):
+        asyncio.run(
+            calculate_routes(
+                origin_latitude=12.9716,
+                origin_longitude=77.5946,
+                destination_latitude=12.9716,
+                destination_longitude=77.5946,
+                alternatives=True,
+                max_alternatives=2,
+            )
         )
-    )
-    assert len(result.routes) == 1
-    assert result.routes[0].distance_meters == 0.0
-    assert result.routes[0].duration_seconds == 0.0
-    assert result.routes[0].steps[0].instruction == "Arrive at destination"
 
 
 def test_calculate_routes_invalid_coordinates():
