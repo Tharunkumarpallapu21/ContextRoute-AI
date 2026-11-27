@@ -4,6 +4,8 @@ import android.content.Context
 import android.util.Base64
 import com.example.BuildConfig
 import com.example.data.model.HazardCategory
+import com.example.data.model.HazardLocalStatus
+import com.example.data.model.HazardReport
 import com.squareup.moshi.JsonClass
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
