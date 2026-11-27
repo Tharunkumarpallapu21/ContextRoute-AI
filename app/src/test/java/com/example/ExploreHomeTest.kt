@@ -190,7 +190,7 @@ class ExploreHomeTest {
             VehicleType.entries.map { it.label }
         )
         assertEquals(
-            listOf("Avoid Tolls", "Avoid Highways", "Avoid Heavy Traffic", "Consider Community Reports", "Better Road Quality", "Accessibility Support"),
+            listOf("Avoid Tolls", "Avoid Highways", "Avoid Low-Clearance Roads", "Avoid Heavy Traffic", "Consider Community Reports", "Better Road Quality", "Accessibility Support"),
             RoutePreferenceOption.entries.map { it.label }
         )
 
