@@ -3,7 +3,7 @@
 **Audit date:** 2026-11-27  
 **Repository:** `Tharunkumarpallapu21/New-context-Ai-App`  
 **Working branch:** `codex/contextroute-ai-engineering`  
-**Latest implementation commit audited:** `ef77b744c518959e66894e62e8093cb94daa0177`  
+**Latest implementation commit audited:** `d9d2483b15ad2f1c0e875c97a806047774a35c66`  
 **PR:** #2 — open, draft, base `main`  
 **Main baseline:** `2f54bf659d07a20aaa1b380faca4c20ce80acf7b` (unchanged)
 
@@ -31,7 +31,7 @@ The current task explicitly authorizes continuing all engineering phases without
 | openrouteservice | Hosted directions and alternative-route features with avoid-feature options | Hosted API requires a server-side key and is quota-limited; self-hosting also requires graph infrastructure | Not selected; no hosted key/quota dependency approved |
 | GraphHopper | Hosted routing and custom-model road-class weighting | Hosted API requires a key and its free tier has credit/usage limits; self-hosting requires graph infrastructure | Not selected for this deployment |
 
-**Active configuration:** Android route planning now calls `POST /api/v1/routing/routes`; the backend selects OSRM or Valhalla from server configuration. Backend routing defaults to OSRM. Valhalla is opt-in using `CONTEXTROUTE_ROUTING_PROVIDER=valhalla` and an HTTPS `CONTEXTROUTE_VALHALLA_BASE_URL`. Production configuration rejects a non-HTTPS Valhalla URL. No live Valhalla server was available, so provider integration was validated with request/response fixtures and tests, not a live-server smoke test. The Android adapter does not silently fall back to direct OSRM when the configured backend is unavailable, because doing so could ignore server-side costing preferences.
+**Active configuration:** The existing Android `OsrmRoutingProvider` is the backend API adapter and calls `POST /api/v1/routing/routes`; the backend selects OSRM or Valhalla from server configuration. Backend routing defaults to OSRM. Valhalla is opt-in using `CONTEXTROUTE_ROUTING_PROVIDER=valhalla` and an HTTPS `CONTEXTROUTE_VALHALLA_BASE_URL`. Production configuration rejects a non-HTTPS Valhalla URL. No live Valhalla server was available, so provider integration was validated with request/response fixtures and tests, not a live-server smoke test. The Android adapter does not silently fall back to direct OSRM when the configured backend is unavailable, because doing so could ignore server-side costing preferences.
 
 ### Actual context behavior implemented
 
@@ -54,8 +54,8 @@ When OSRM is active, it remains a driving-profile provider. The backend now reje
 
 | Area | Current implementation and verification | Status / limitation |
 |---|---|---|
-| Android/backend route contract | Android sends typed origin/destination and all supported preference enums to `POST /api/v1/routing/routes`; response parsing preserves provider, profile, geometry, distance, duration, maneuvers, applied preferences, provider notes and cache metadata | Implemented; adapter contract/retry tests added; latest Android CI pending |
-| Provider timeouts/retries | Backend OSRM/Valhalla clients use bounded timeouts and up to three transient retries. Android backend adapter uses 8 s connect, 12 s read, 8 s write and 15 s call timeouts; retries network failures and HTTP 429/5xx with bounded exponential backoff and cancels the OkHttp call when its coroutine is cancelled | Implemented; backend tests passed; Android adapter tests are awaiting CI result |
+| Android/backend route contract | Existing `OsrmRoutingProvider` sends typed origin/destination and all travel preference enums to `POST /api/v1/routing/routes`; response parsing preserves provider, profile, geometry, distance, duration, maneuvers, applied preferences and provider notes | Existing integration retained; bounded retry/cancellation and provider-response regression tests added; latest Android CI pending |
+| Provider timeouts/retries | Backend OSRM/Valhalla clients use bounded timeouts and up to three transient retries. Existing Android backend route client uses 10 s connect, 15 s read, 10 s write and 20 s call timeouts; retries network failures and HTTP 429/5xx with bounded exponential backoff and cancels the OkHttp call when its coroutine is cancelled | Implemented; backend tests passed; Android retry test awaits CI result |
 | Route caching | OSRM keys include normalized provider endpoint, six-decimal coordinates and alternatives. Valhalla keys include normalized endpoint, canonical route request and the complete canonical preference set. Cache hits are reflected in response metadata | Implemented and regression-tested; cache is short-lived and process-local, not distributed |
 | Guest access/session recovery | Guest-first device identity and local persistence remain; token recovery path is retained | Existing tests pass; device reinstall/expiry recovery still needs physical/integration validation |
 | Registration throttling | Registration and token-recovery POST endpoints share a per-client rate-limit bucket | Implemented and backend-tested; in-memory per process, not a distributed limiter |
@@ -90,15 +90,15 @@ Four PostgreSQL/PostGIS integration tests are skipped in CI because neither `TES
 
 ## 5. Latest CI evidence
 
-**GitHub Actions run #270:** [run details](https://github.com/Tharunkumarpallapu21/New-context-Ai-App/actions/runs/46019566986)  
-**Code head:** `ef77b744c518959e66894e62e8093cb94daa0177`
+**GitHub Actions run #270:** [run details](https://github.com/Tharunkumarpallapu21/New-context-Ai-App/actions/runs/46020284596)  
+**Code head:** `d9d2483b15ad2f1c0e875c97a806047774a35c66`
 
 | Check | Result | Qualification |
 |---|---|---|
 | Python source compilation | PASS | `python -m compileall -q app migrations tests` |
 | Backend pytest | PASS | Four live PostgreSQL/PostGIS integration tests skipped because CI has no database URL |
 | Alembic migration graph | PASS | Single head `0006_provider_cache_entries` |
-| Android unit tests | IN PROGRESS | Do not treat as passed until the job completes |
+| Android unit tests | IN PROGRESS | Current run includes new backend retry and Valhalla pedestrian-context regression tests; do not treat as passed until the job completes |
 | Android lint | PENDING | Runs after unit tests |
 | Debug APK assembly | PENDING | Runs after lint |
 | APK artifact upload | PENDING | No artifact is available from this run yet |
@@ -140,5 +140,5 @@ Keep PR #2 open and draft. Do not merge or claim production readiness until the 
 
 - `a08fa418` / `55583c03`: backend Valhalla now applies `use_highways=0` and `use_tolls=0` for the taxi costing profile; regression test asserts both are sent and treated as soft preferences.
 - `def8aa36`, `a9c01cf0`, `83ad0068`: Android Valhalla ranking preserves provider order only when the selected inputs were actually applied; pedestrian purpose/traveler/assistance explanations distinguish applied inputs from unsupported preferences.
-- `c08bd262`, `3d739eb0`, `9047bc4f`, `216e4fcd`, `2cfbff26`, `ef77b744`: Android route planning is wired through the configured backend provider, with bounded retry/timeout/cancellation handling and contract tests. Backend configuration now controls OSRM versus Valhalla for the main app flow.
+- `b273c3e6`: hardened the existing Android backend routing client with bounded retry/timeout/cancellation handling. `6ff7fb22`: its route-ranking explanations now distinguish applied pedestrian context from unsupported context. `95196a91` and `d9d2483b`: added backend retry/response parsing and pedestrian-context regression tests. The existing Android-to-backend route contract remains in place; no duplicate route-provider adapter is retained.
 - The active deployment remains OSRM until an approved Valhalla endpoint and OSM graph/tile deployment are supplied. Do not describe production route recommendations as fully context-aware while that provider dependency remains unresolved.
