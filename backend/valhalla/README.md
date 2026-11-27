@@ -18,7 +18,7 @@ The backend has a Valhalla adapter and request-construction tests, but the repos
 
 1. Copy `.env.example` to `.env`.
 2. Set `VALHALLA_OSM_PBF_URL` to an HTTPS Geofabrik regional `.osm.pbf` extract that covers the intended service area. The corrected Southern Zone sample URL is `https://download.geofabrik.de/asia/india/southern-zone/southern-zone-latest.osm.pbf`. Geofabrik publishes a region extent file at `https://download.geofabrik.de/asia/india/southern-zone/southern-zone.geojson`; validate the full route corridors against that polygon before launch. A regional graph is not full-India coverage.
-3. The example pins the upstream `valhalla-scripted` 3.9.3 multi-architecture manifest digest (`sha256:d438…`). Confirm the exact architecture digest and pass the live route smoke tests before production; update the pin deliberately rather than using `latest`. Tune CPU/RAM limits to the host.
+3. The example pins the upstream `valhalla-scripted` 3.9.3 multi-architecture manifest digest (`sha256:d438…`). Confirm the exact architecture digest and pass the live route smoke tests before production; update the pin deliberately rather than using `latest`. Tune CPU/RAM limits to the host. Set `VALHALLA_API_TOKEN` for the Caddy reverse proxy and the same value as `CONTEXTROUTE_VALHALLA_API_TOKEN` in the backend.
 4. Run `bash deploy.sh`. The official scripted image downloads the PBF, generates graph tiles, then starts the service. First boot may take substantial time.
 5. The script polls `GET /status` for up to 30 minutes, then executes three real `auto` route requests against the local graph: Bengaluru–Chennai, Hyderabad–Bengaluru and Kochi–Chennai. Each must return a non-empty trip, positive distance/ETA and route geometry. It prints the actual distance, ETA and number of provider-returned alternatives; it does not require Valhalla to return three routes. Startup fails if readiness or any route smoke test fails. These checks validate the graph for these corridors only, not every road or vehicle profile in the region.
 6. Configure a TLS reverse proxy (Caddy, nginx or equivalent) with authentication/rate limits as appropriate. Do not expose port 8002 directly to the public internet.
@@ -28,7 +28,7 @@ The backend has a Valhalla adapter and request-construction tests, but the repos
    - `CONTEXTROUTE_ROUTING_FALLBACK_TO_OSRM=true` (optional; enabled by default)
 8. Restart the backend and test a known route for each enabled costing profile. Also verify the response's `provider`, `profile_used`, `provider_applied_preferences` and `provider_notes`.
 
-The Android app must continue to call the ContextRoute backend only. Never place the Valhalla host in Android configuration.
+The Android app must continue to call the ContextRoute backend only. Never place the Valhalla host or bearer token in Android configuration. Use `backend/valhalla/Caddyfile` for the authenticated TLS reverse-proxy pattern.
 
 ## Updating map data
 
@@ -49,7 +49,7 @@ The backend exposes `GET /api/v1/routing/provider-health`. With Valhalla selecte
 
 Valhalla costing controls are provider-specific and generally soft preferences. Highway/toll settings reduce preference; they do not guarantee exclusion. Pedestrian wheelchair costing does not certify curb ramps, lifts or step-free access. Lighting/hill/step behavior depends on mapped attributes. No live traffic feed is created by this deployment.
 
-The current API selects Valhalla only when configured. If Valhalla is unavailable and fallback is enabled, the backend falls back only for the generic car profile. The response provider is explicitly `OSRM`, and `provider_notes` disclose that Valhalla costing and every requested preference were not applied. It does not fall back for walking, buses, taxis, trucks, two-wheelers or an actual Valhalla no-route result. Set `CONTEXTROUTE_ROUTING_FALLBACK_TO_OSRM=false` to disable fallback. This prevents an unannounced change in routing semantics.
+Valhalla is the exclusive route calculation provider. If it is unconfigured, unavailable, times out, or returns no route, the API returns a recoverable error and never switches to another provider. The backend-to-Valhalla endpoint is protected by an Authorization bearer token at the TLS reverse proxy; the Android client calls only the ContextRoute API. No public demo routing server is configured.
 
 ## Teardown
 
