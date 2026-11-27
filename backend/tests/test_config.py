@@ -50,3 +50,36 @@ def test_device_registration_limit_has_safe_bounds():
         _env_file=None,
     )
     assert settings.device_registration_rate_limit_per_minute == 10
+
+
+def test_production_valhalla_requires_https_token_and_explicit_graph_version():
+    base = {
+        "environment": "production",
+        "database_url": "postgresql+psycopg://backend:password@db.example.test:5432/context_route",
+        "valhalla_base_url": "https://routing.example.test",
+        "valhalla_api_token": SecretStr("t" * 40),
+        "valhalla_graph_version": "southern-zone-20261126-r1",
+        "_env_file": None,
+    }
+    configured = Settings(**base)
+    assert configured.valhalla_base_url == "https://routing.example.test"
+    assert configured.valhalla_graph_version == "southern-zone-20261126-r1"
+
+    with pytest.raises(ValidationError, match="32\+ character"):
+        Settings(**{**base, "valhalla_api_token": SecretStr("short")})
+
+    with pytest.raises(ValidationError, match="HTTPS"):
+        Settings(**{**base, "valhalla_base_url": "http://routing.example.test"})
+
+    with pytest.raises(ValidationError, match="explicit graph version"):
+        Settings(**{**base, "valhalla_graph_version": "unprovisioned"})
+
+
+def test_production_backend_can_start_without_valhalla_but_routing_remains_unconfigured():
+    configured = Settings(
+        environment="production",
+        database_url="postgresql+psycopg://backend:password@db.example.test:5432/context_route",
+        _env_file=None,
+    )
+    assert configured.routing_provider == "valhalla"
+    assert configured.valhalla_base_url is None
