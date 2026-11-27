@@ -22,6 +22,7 @@ class RouteRequest(BaseModel):
     alternatives: bool = True
     max_alternatives: int = Field(default=2, ge=0, le=2)
     preferences: RoutePreferences | None = None
+    force_refresh: bool = False
 
 
 class RouteStepOut(BaseModel):
