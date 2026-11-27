@@ -477,12 +477,6 @@ fun VehicleSelectionGrid(
                 testTag = "vehicle_heavy"
             ),
             IconSelectionItem(
-                value = VehicleType.AUTO_CAB,
-                label = VehicleType.AUTO_CAB.label,
-                icon = Icons.Outlined.ElectricRickshaw,
-                testTag = "vehicle_auto_cab"
-            ),
-            IconSelectionItem(
                 value = VehicleType.AUTO,
                 label = VehicleType.AUTO.label,
                 icon = Icons.Outlined.ElectricRickshaw,
@@ -592,7 +586,6 @@ fun vehicleIconFor(vehicle: VehicleType?): ImageVector {
         VehicleType.CAR -> Icons.Outlined.DirectionsCar
         VehicleType.SUV -> Icons.Outlined.DirectionsCar
         VehicleType.HEAVY_VEHICLE -> Icons.Outlined.DirectionsBus
-        VehicleType.AUTO_CAB -> Icons.Outlined.ElectricRickshaw
         VehicleType.AUTO -> Icons.Outlined.ElectricRickshaw
         VehicleType.TAXI -> Icons.Outlined.LocalTaxi
         VehicleType.BUS -> Icons.Outlined.DirectionsBus
