@@ -70,7 +70,7 @@ class CachedRouteRepository(
                 val cachedRoutes = runCatching { routeListAdapter.fromJson(entity.routeJson) }.getOrNull()
                 if (!cachedRoutes.isNullOrEmpty()) {
                     return RouteResult.FreshCache(
-                        RouteRankingEngine.prioritizeVerifiedObstructions(
+                        RouteRankingEngine.annotateVerifiedObstructions(
                             applyCurrentHazards(cachedRoutes, localHazards, communityFeedMessage)
                         ),
                         entity.cachedAtMillis
@@ -115,7 +115,7 @@ class CachedRouteRepository(
                 }
             }
             return RouteResult.LiveNetwork(
-                RouteRankingEngine.prioritizeVerifiedObstructions(
+                RouteRankingEngine.annotateVerifiedObstructions(
                     applyCurrentHazards(networkResult.routes, localHazards, communityFeedMessage)
                 )
             )
@@ -128,7 +128,7 @@ class CachedRouteRepository(
                 val cachedRoutes = runCatching { routeListAdapter.fromJson(entity.routeJson) }.getOrNull()
                 if (!cachedRoutes.isNullOrEmpty()) {
                     return RouteResult.StaleCache(
-                        RouteRankingEngine.prioritizeVerifiedObstructions(
+                        RouteRankingEngine.annotateVerifiedObstructions(
                             applyCurrentHazards(cachedRoutes, localHazards, communityFeedMessage)
                         ),
                         entity.cachedAtMillis,
