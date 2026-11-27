@@ -40,8 +40,10 @@ class CachedRouteDaoTest {
     @Test
     fun `insert, find, and verify fields round-trip`() = runTest {
         val entity = CachedRouteEntity(
-            originKey = 1308270L,
-            destinationKey = 8027070L,
+            originLatKey = 1308270L,
+            originLonKey = 8027070L,
+            destLatKey = 1362880L,
+            destLonKey = 7941920L,
             costingMode = "auto",
             profileId = "profile_1",
             routeJson = "[{\"routeId\":\"r1\"}]",
@@ -52,10 +54,12 @@ class CachedRouteDaoTest {
 
         dao.upsert(entity)
 
-        val found = dao.find(1308270L, 8027070L, "auto", "profile_1")
+        val found = dao.find(1308270L, 8027070L, 1362880L, 7941920L, "auto", "profile_1")
         assertNotNull(found)
-        assertEquals(entity.originKey, found?.originKey)
-        assertEquals(entity.destinationKey, found?.destinationKey)
+        assertEquals(entity.originLatKey, found?.originLatKey)
+        assertEquals(entity.originLonKey, found?.originLonKey)
+        assertEquals(entity.destLatKey, found?.destLatKey)
+        assertEquals(entity.destLonKey, found?.destLonKey)
         assertEquals(entity.costingMode, found?.costingMode)
         assertEquals(entity.profileId, found?.profileId)
         assertEquals(entity.routeJson, found?.routeJson)
@@ -67,8 +71,10 @@ class CachedRouteDaoTest {
     @Test
     fun `upsert with same primary key replaces old row and count stays 1`() = runTest {
         val entity1 = CachedRouteEntity(
-            originKey = 100L,
-            destinationKey = 200L,
+            originLatKey = 100L,
+            originLonKey = 150L,
+            destLatKey = 200L,
+            destLonKey = 250L,
             costingMode = "auto",
             profileId = "p1",
             routeJson = "old_json",
@@ -76,8 +82,10 @@ class CachedRouteDaoTest {
             expiresAtMillis = 2000L
         )
         val entity2 = CachedRouteEntity(
-            originKey = 100L,
-            destinationKey = 200L,
+            originLatKey = 100L,
+            originLonKey = 150L,
+            destLatKey = 200L,
+            destLonKey = 250L,
             costingMode = "auto",
             profileId = "p1",
             routeJson = "new_json",
@@ -91,7 +99,7 @@ class CachedRouteDaoTest {
         dao.upsert(entity2)
         assertEquals(1, dao.count())
 
-        val found = dao.find(100L, 200L, "auto", "p1")
+        val found = dao.find(100L, 150L, 200L, 250L, "auto", "p1")
         assertEquals("new_json", found?.routeJson)
         assertEquals(3000L, found?.cachedAtMillis)
     }
@@ -101,8 +109,10 @@ class CachedRouteDaoTest {
         for (i in 1..5) {
             dao.upsert(
                 CachedRouteEntity(
-                    originKey = i.toLong(),
-                    destinationKey = 100L,
+                    originLatKey = i.toLong(),
+                    originLonKey = 50L,
+                    destLatKey = 100L,
+                    destLonKey = 150L,
                     costingMode = "auto",
                     profileId = "p1",
                     routeJson = "json_$i",
@@ -119,9 +129,9 @@ class CachedRouteDaoTest {
         assertEquals(3, dao.count())
 
         // Confirm oldest rows (1 and 2) were evicted
-        assertNull(dao.find(1L, 100L, "auto", "p1"))
-        assertNull(dao.find(2L, 100L, "auto", "p1"))
-        assertNotNull(dao.find(3L, 100L, "auto", "p1"))
+        assertNull(dao.find(1L, 50L, 100L, 150L, "auto", "p1"))
+        assertNull(dao.find(2L, 50L, 100L, 150L, "auto", "p1"))
+        assertNotNull(dao.find(3L, 50L, 100L, 150L, "auto", "p1"))
     }
 
     @Test
@@ -129,8 +139,10 @@ class CachedRouteDaoTest {
         val now = 5000L
         dao.upsert(
             CachedRouteEntity(
-                originKey = 1L,
-                destinationKey = 1L,
+                originLatKey = 1L,
+                originLonKey = 1L,
+                destLatKey = 1L,
+                destLonKey = 1L,
                 costingMode = "auto",
                 profileId = "p1",
                 routeJson = "json1",
@@ -140,8 +152,10 @@ class CachedRouteDaoTest {
         )
         dao.upsert(
             CachedRouteEntity(
-                originKey = 2L,
-                destinationKey = 2L,
+                originLatKey = 2L,
+                originLonKey = 2L,
+                destLatKey = 2L,
+                destLonKey = 2L,
                 costingMode = "auto",
                 profileId = "p1",
                 routeJson = "json2",
@@ -156,7 +170,7 @@ class CachedRouteDaoTest {
         assertEquals(1, removed)
         assertEquals(1, dao.count())
 
-        assertNull(dao.find(1L, 1L, "auto", "p1"))
-        assertNotNull(dao.find(2L, 2L, "auto", "p1"))
+        assertNull(dao.find(1L, 1L, 1L, 1L, "auto", "p1"))
+        assertNotNull(dao.find(2L, 2L, 2L, 2L, "auto", "p1"))
     }
 }

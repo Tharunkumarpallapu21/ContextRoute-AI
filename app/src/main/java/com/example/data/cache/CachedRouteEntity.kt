@@ -4,11 +4,13 @@ import androidx.room.Entity
 
 @Entity(
     tableName = "cached_routes",
-    primaryKeys = ["originKey", "destinationKey", "costingMode", "profileId"]
+    primaryKeys = ["originLatKey", "originLonKey", "destLatKey", "destLonKey", "costingMode", "profileId"]
 )
 data class CachedRouteEntity(
-    val originKey: Long,           // normalized lat x 100_000
-    val destinationKey: Long,      // normalized lon x 100_000
+    val originLatKey: Long,        // normalized origin lat x 100_000
+    val originLonKey: Long,        // normalized origin lon x 100_000
+    val destLatKey: Long,          // normalized dest lat x 100_000
+    val destLonKey: Long,          // normalized dest lon x 100_000
     val costingMode: String,       // "auto", "pedestrian", etc.
     val profileId: String,
     // routeJson stores List<RouteAlternative> — the domain model, not the wire format.

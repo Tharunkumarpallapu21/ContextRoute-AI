@@ -1,6 +1,5 @@
 package com.example.data.cache
 
-import android.util.Log
 import com.example.data.model.GeoPoint
 import com.example.data.model.RouteAlternative
 import com.example.data.model.RoutingResult
@@ -55,19 +54,19 @@ class CachedRouteRepository(
         val dLat = normDest.first
         val dLon = normDest.second
 
-        val entity = runCatching { dao.find(oLat, dLat, costingMode, profileId) }.getOrNull()
+        val entity = runCatching { dao.find(oLat, oLon, dLat, dLon, costingMode, profileId) }.getOrNull()
 
         if (!forceRefresh && entity != null) {
             if (entity.schemaVersion < config.schemaVersion) {
                 // Mismatched schema -> delete only this specific row
-                runCatching { dao.deleteOne(oLat, dLat, costingMode, profileId) }
+                runCatching { dao.deleteOne(oLat, oLon, dLat, dLon, costingMode, profileId) }
             } else if (now < entity.expiresAtMillis) {
                 val cachedRoutes = runCatching { routeListAdapter.fromJson(entity.routeJson) }.getOrNull()
                 if (!cachedRoutes.isNullOrEmpty()) {
                     return RouteResult.FreshCache(cachedRoutes, entity.cachedAtMillis)
                 } else {
                     // Deserialization failure on valid schema -> delete only corrupt row
-                    runCatching { dao.deleteOne(oLat, dLat, costingMode, profileId) }
+                    runCatching { dao.deleteOne(oLat, oLon, dLat, dLon, costingMode, profileId) }
                 }
             }
         }
@@ -81,8 +80,10 @@ class CachedRouteRepository(
             val serializedJson = runCatching { routeListAdapter.toJson(networkResult.routes) }.getOrNull()
             if (!serializedJson.isNullOrBlank()) {
                 val newEntity = CachedRouteEntity(
-                    originKey = oLat,
-                    destinationKey = dLat,
+                    originLatKey = oLat,
+                    originLonKey = oLon,
+                    destLatKey = dLat,
+                    destLonKey = dLon,
                     costingMode = costingMode,
                     profileId = profileId,
                     routeJson = serializedJson,
@@ -111,7 +112,7 @@ class CachedRouteRepository(
                 }
             }
             // Older than maxStale or deserialization failed -> delete only this stale row
-            runCatching { dao.deleteOne(oLat, dLat, costingMode, profileId) }
+            runCatching { dao.deleteOne(oLat, oLon, dLat, dLon, costingMode, profileId) }
         }
 
         return RouteResult.Error("Offline", "No route available offline. Connect to plan this route.")

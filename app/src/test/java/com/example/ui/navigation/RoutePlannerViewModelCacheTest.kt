@@ -3,7 +3,6 @@ package com.example.ui.navigation
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.cache.CachedRouteDao
-import com.example.data.cache.CachedRouteDatabase
 import com.example.data.cache.CachedRouteEntity
 import com.example.data.cache.CachedRouteRepository
 import com.example.data.cache.RouteSource
@@ -50,16 +49,16 @@ private class MockRoutingProvider(
 private class MockDao : CachedRouteDao {
     private val db = mutableMapOf<String, CachedRouteEntity>()
 
-    override suspend fun find(o: Long, d: Long, c: String, p: String): CachedRouteEntity? {
-        return db["${o}_${d}:$c:$p"]
+    override suspend fun find(oLat: Long, oLon: Long, dLat: Long, dLon: Long, c: String, p: String): CachedRouteEntity? {
+        return db["${oLat}_${oLon}:${dLat}_${dLon}:$c:$p"]
     }
 
     override suspend fun upsert(entity: CachedRouteEntity) {
-        db["${entity.originKey}_${entity.destinationKey}:${entity.costingMode}:${entity.profileId}"] = entity
+        db["${entity.originLatKey}_${entity.originLonKey}:${entity.destLatKey}_${entity.destLonKey}:${entity.costingMode}:${entity.profileId}"] = entity
     }
 
-    override suspend fun deleteOne(o: Long, d: Long, c: String, p: String): Int {
-        val key = "${o}_${d}:$c:$p"
+    override suspend fun deleteOne(oLat: Long, oLon: Long, dLat: Long, dLon: Long, c: String, p: String): Int {
+        val key = "${oLat}_${oLon}:${dLat}_${dLon}:$c:$p"
         return if (db.remove(key) != null) 1 else 0
     }
 
@@ -117,7 +116,6 @@ class RoutePlannerViewModelCacheTest {
         val mockProvider = MockRoutingProvider(RoutingResult.Success(listOf(mockRoute), "Mock", "auto"))
         val repo = CachedRouteRepository(MockDao(), mockProvider)
 
-        // Inject repository via reflective field access or test call
         val repoField = RoutePlannerViewModel::class.java.getDeclaredField("cachedRouteRepository")
         repoField.isAccessible = true
         repoField.set(viewModel, repo)
@@ -157,7 +155,8 @@ class RoutePlannerViewModelCacheTest {
 
         mockDao.upsert(
             CachedRouteEntity(
-                originKey = normO.first, destinationKey = normD.first,
+                originLatKey = normO.first, originLonKey = normO.second,
+                destLatKey = normD.first, destLonKey = normD.second,
                 costingMode = "auto", profileId = "default_profile",
                 routeJson = json, schemaVersion = 1,
                 cachedAtMillis = now - 1000L, expiresAtMillis = now + 100000L
@@ -204,7 +203,8 @@ class RoutePlannerViewModelCacheTest {
 
         mockDao.upsert(
             CachedRouteEntity(
-                originKey = normO.first, destinationKey = normD.first,
+                originLatKey = normO.first, originLonKey = normO.second,
+                destLatKey = normD.first, destLonKey = normD.second,
                 costingMode = "auto", profileId = "default_profile",
                 routeJson = json, schemaVersion = 1,
                 cachedAtMillis = now - 2 * 24 * 60 * 60 * 1000L,

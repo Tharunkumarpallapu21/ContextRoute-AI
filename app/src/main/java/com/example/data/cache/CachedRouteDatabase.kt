@@ -5,7 +5,7 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 
-@Database(entities = [CachedRouteEntity::class], version = 1, exportSchema = true)
+@Database(entities = [CachedRouteEntity::class], version = 2, exportSchema = true)
 abstract class CachedRouteDatabase : RoomDatabase() {
 
     abstract fun cachedRouteDao(): CachedRouteDao
@@ -22,7 +22,7 @@ abstract class CachedRouteDatabase : RoomDatabase() {
                     "cached_route_db"
                 )
                     // Fallback strategy: destructive migration is acceptable for a route cache
-                    .fallbackToDestructiveMigration()
+                    .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                 INSTANCE = instance
                 instance

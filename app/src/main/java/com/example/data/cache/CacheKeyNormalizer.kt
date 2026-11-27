@@ -12,6 +12,10 @@ object CacheKeyNormalizer {
         return Pair(latMicro, lonMicro)
     }
 
+    /**
+     * Builds a human-readable string key combining normalized 5-dp origin/destination
+     * coordinates, costing mode, and profile ID. Used for logging and string/hashed key scenarios.
+     */
     fun buildStringKey(
         origin: GeoPoint,
         destination: GeoPoint,
@@ -23,6 +27,9 @@ object CacheKeyNormalizer {
         return "${oLat}_${oLon}:${dLat}_${dLon}:$costingMode:$profileId"
     }
 
+    /**
+     * Compatibility alias for [buildStringKey].
+     */
     fun buildKey(
         origin: GeoPoint,
         destination: GeoPoint,
