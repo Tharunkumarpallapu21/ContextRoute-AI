@@ -268,6 +268,35 @@ class CachedRouteRepositoryTest {
         assertEquals(0, dao.count())
     }
 
+    @Test
+    fun `provider switch updates cached repository and preserves unavailable provider detail`() = runTest {
+        val originalProvider = FakeRoutingProvider(
+            RoutingResult.Success(listOf(sampleRoute), "OSRM", "driving")
+        )
+        val unavailableValhalla = FakeRoutingProvider(
+            RoutingResult.Unavailable(
+                "Valhalla provider not configured",
+                "No approved Valhalla endpoint is configured."
+            )
+        )
+        val repo = createRepository(originalProvider)
+
+        repo.updateRoutingProvider(unavailableValhalla)
+        val result = repo.getRoute(
+            origin,
+            destination,
+            prefs,
+            profileId,
+            costingMode = "valhalla"
+        )
+
+        assertEquals(0, originalProvider.callCount)
+        assertEquals(1, unavailableValhalla.callCount)
+        assertTrue(result is RouteResult.Error)
+        assertEquals("Valhalla provider not configured", (result as RouteResult.Error).title)
+        assertEquals("No approved Valhalla endpoint is configured.", result.reason)
+    }
+
     // 7. Schema version mismatch — deletes old row and inserts new schemaVersion = 2 row
     @Test
     fun `test 7 - schema version mismatch treats as miss and replaces with new version`() = runTest {
