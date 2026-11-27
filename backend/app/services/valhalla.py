@@ -329,3 +329,40 @@ async def calculate_valhalla_routes(origin_latitude: float, origin_longitude: fl
             break
     logger.warning("Valhalla request failed: %s", last_error)
     raise RoutingProviderUnavailable("Valhalla did not return a usable route response.") from None
+
+
+async def check_valhalla_health(
+    transport: httpx.AsyncBaseTransport | None = None,
+) -> dict[str, Any]:
+    """Probe Valhalla's documented /status endpoint without exposing its host."""
+    base_url = settings.valhalla_base_url
+    if not base_url:
+        return {"configured": False, "healthy": False, "reason": "Valhalla base URL is not configured."}
+
+    try:
+        async with httpx.AsyncClient(
+            timeout=httpx.Timeout(settings.external_provider_timeout_seconds),
+            follow_redirects=False,
+            transport=transport,
+        ) as client:
+            response = await client.get(f"{base_url.rstrip('/')}/status")
+        if response.status_code != 200:
+            return {
+                "configured": True,
+                "healthy": False,
+                "reason": f"Valhalla status endpoint returned HTTP {response.status_code}.",
+            }
+        payload = response.json()
+        if not isinstance(payload, dict) or not payload.get("version"):
+            return {"configured": True, "healthy": False, "reason": "Valhalla returned an invalid status payload."}
+        if payload.get("has_tiles") is False:
+            return {"configured": True, "healthy": False, "reason": "Valhalla reports that no routing tiles are loaded."}
+        return {
+            "configured": True,
+            "healthy": True,
+            "version": str(payload["version"]),
+            "tileset_last_modified": payload.get("tileset_last_modified"),
+        }
+    except (httpx.HTTPError, ValueError) as exc:
+        logger.warning("Valhalla health probe failed: %s", type(exc).__name__)
+        return {"configured": True, "healthy": False, "reason": "Valhalla status endpoint could not be reached or parsed."}
