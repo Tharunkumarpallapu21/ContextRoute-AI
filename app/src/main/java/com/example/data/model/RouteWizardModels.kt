@@ -57,10 +57,15 @@ enum class WizardVehicleType(
         label = "SUV",
         description = "Compact & full-size SUVs with higher ground clearance"
     ),
-    AUTO_CAB(
-        id = "auto_cab",
-        label = "Auto / Cab",
-        description = "Three-wheeler autos and booked city taxis"
+    AUTO(
+        id = "auto",
+        label = "Auto Rickshaw",
+        description = "Three-wheeler passenger auto"
+    ),
+    TAXI(
+        id = "taxi",
+        label = "Taxi / Cab",
+        description = "Passenger car taxi"
     ),
     BUS(
         id = "bus",
@@ -113,7 +118,7 @@ enum class WizardRoutePriority(
 ) {
     SAFEST_ROUTE(
         id = "safest",
-        label = "Safest Route",
+        label = "Consider Community Reports",
         description = "Considers community reports, surface quality & road width"
     ),
     FASTEST_ROUTE(
@@ -151,7 +156,7 @@ data class RouteWizardState(
             WizardTravelContext.FAMILY_TRIP -> TravelPurpose.FAMILY_TRIP
             WizardTravelContext.SOLO_TRAVEL -> TravelPurpose.TOURISM
             WizardTravelContext.EMERGENCY_URGENT -> TravelPurpose.URGENT_TRAVEL
-            WizardTravelContext.NIGHT_TRAVEL -> TravelPurpose.DAILY_COMMUTE
+            WizardTravelContext.NIGHT_TRAVEL -> TravelPurpose.NIGHT_TRAVEL
             WizardTravelContext.SIGHTSEEING -> TravelPurpose.TOURISM
         }
 
@@ -166,7 +171,8 @@ data class RouteWizardState(
             WizardVehicleType.CAR -> VehicleType.CAR
             WizardVehicleType.SUV -> VehicleType.SUV
             WizardVehicleType.HEAVY_VEHICLE -> VehicleType.HEAVY_VEHICLE
-            WizardVehicleType.AUTO_CAB -> VehicleType.AUTO_CAB
+            WizardVehicleType.AUTO -> VehicleType.AUTO
+            WizardVehicleType.TAXI -> VehicleType.TAXI
             WizardVehicleType.BUS -> VehicleType.BUS
         }
 
