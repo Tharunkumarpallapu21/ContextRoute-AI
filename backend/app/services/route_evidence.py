@@ -6,6 +6,7 @@ hard road closures or safety scores, and unverified reports never change ranking
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.schemas.routing import RouteOut
 
 def route_hazard_evidence_notes(
@@ -30,12 +31,14 @@ def route_hazard_evidence_notes(
             text(
                 "SELECT status, COUNT(*) AS report_count "
                 "FROM hazard_reports "
-                "WHERE status IN ('submitted', 'pending_review', 'verified') "
+                "WHERE source = 'community' "
+                "AND status IN ('submitted', 'pending_review', 'verified') "
+                "AND submitted_at >= NOW() - make_interval(secs => :stale_after_seconds) "
                 "AND (expires_at IS NULL OR expires_at > NOW()) "
                 "AND ST_DWithin(location, ST_GeogFromText(:route_line), :corridor_meters) "
                 "GROUP BY status"
             ),
-            {"route_line": wkt, "corridor_meters": corridor_meters},
+            {"route_line": wkt, "corridor_meters": corridor_meters, "stale_after_seconds": settings.provider_stale_after_seconds},
         ).mappings().all()
         counts = {str(row["status"]): int(row["report_count"]) for row in rows}
         verified = counts.get("verified", 0)
@@ -43,12 +46,12 @@ def route_hazard_evidence_notes(
         total = verified + pending
         if total == 0:
             notes.append(
-                f"Alternative {index}: no unexpired community reports were found within "
+                f"Alternative {index}: no fresh, unexpired community reports were found within "
                 f"{corridor_meters} m of the returned route geometry; absence of reports is not evidence of road safety."
             )
         else:
             notes.append(
-                f"Alternative {index}: {verified} platform-verified and {pending} unverified/pending "
+                f"Alternative {index}: {verified} fresh platform-verified and {pending} fresh unverified/pending "
                 f"community report(s) were found within {corridor_meters} m of the returned route geometry. "
                 "Platform verification is not official road-authority confirmation; reports do not prove a road closure."
             )

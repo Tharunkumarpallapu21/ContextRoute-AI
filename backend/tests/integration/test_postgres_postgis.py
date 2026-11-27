@@ -158,7 +158,7 @@ def test_route_evidence_matches_live_and_excludes_expired_reports():
     engine = create_engine(PG_URL)
     TestingSession = sessionmaker(bind=engine)
     db = TestingSession()
-    live_id, expired_id = uuid.uuid4(), uuid.uuid4()
+    live_id, expired_id, stale_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
     now = utc_now()
     try:
         insert = text(
@@ -183,6 +183,14 @@ def test_route_evidence_matches_live_and_excludes_expired_reports():
             "expires_at": now - timedelta(days=1),
             "updated_at": now - timedelta(days=2),
         })
+        db.execute(insert, {
+            "id": stale_id,
+            "point": "SRID=4326;POINT(77.2090 28.6139)",
+            "status": "verified",
+            "submitted_at": now - timedelta(days=2),
+            "expires_at": None,
+            "updated_at": now - timedelta(days=2),
+        })
         db.commit()
 
         route = RouteOut(
@@ -200,8 +208,8 @@ def test_route_evidence_matches_live_and_excludes_expired_reports():
         assert "not official road-authority confirmation" in notes[0]
     finally:
         db.execute(
-            text("DELETE FROM hazard_reports WHERE id IN (:live_id, :expired_id)"),
-            {"live_id": live_id, "expired_id": expired_id},
+            text("DELETE FROM hazard_reports WHERE id IN (:live_id, :expired_id, :stale_id)"),
+            {"live_id": live_id, "expired_id": expired_id, "stale_id": stale_id},
         )
         db.commit()
         db.close()
