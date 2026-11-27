@@ -82,9 +82,6 @@ object RouteRankingEngine {
             if (preferences.assistanceRequirements.isNotEmpty()) {
                 add("Assistance requirements are recorded, but route-level accessibility audit data is unavailable and did not affect ranking.")
             }
-            if (preferences.selectedVehicle != null && preferences.selectedVehicle != com.example.data.model.VehicleType.CAR) {
-                add("The current backend route profile is generic driving; vehicle-specific restrictions for ${preferences.selectedVehicle.label} are not applied.")
-            }
             addAll(preferences.unsupportedSelections)
         }
 
