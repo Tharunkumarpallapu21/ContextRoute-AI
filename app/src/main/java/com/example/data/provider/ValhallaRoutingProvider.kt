@@ -26,10 +26,6 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.util.Locale
 import kotlin.math.roundToInt
 
-import com.example.data.model.GeoPoint
-import com.example.data.model.HazardReport
-import com.example.data.model.RoutingResult
-import com.example.data.model.TravelPreferencesState
 
 /**
  * Compatibility facade for the Valhalla route provider.
