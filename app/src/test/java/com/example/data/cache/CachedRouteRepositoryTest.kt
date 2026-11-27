@@ -489,7 +489,8 @@ class CachedRouteRepositoryTest {
 
         // Assert returned variant explicitly
         assertTrue(result is RouteResult.Error)
-        assertEquals("Offline", (result as RouteResult.Error).title)
+        assertEquals("Error", (result as RouteResult.Error).title)
+        assertEquals("Offline", (result as RouteResult.Error).reason)
 
         // Verify 5 fresh rows survived and stale row was deleted (5 total remaining)
         for (i in otherOrigins) {
