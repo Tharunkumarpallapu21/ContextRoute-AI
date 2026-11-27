@@ -204,7 +204,7 @@ def test_route_evidence_matches_live_and_excludes_expired_reports():
         )
         notes = route_hazard_evidence_notes(db, [route], corridor_meters=500)
         assert len(notes) == 1
-        assert "1 platform-verified and 0 unverified/pending" in notes[0]
+        assert "1 fresh platform-verified and 0 fresh unverified/pending" in notes[0]
         assert "not official road-authority confirmation" in notes[0]
     finally:
         db.execute(
