@@ -43,6 +43,7 @@ internal data class OsrmManeuverDto(
 )
 
 internal data class OsrmStepDto(
+    val instruction: String? = null,
     val name: String? = null,
     val ref: String? = null,
     val distance: Double? = null,
@@ -164,6 +165,7 @@ class OsrmRoutingProvider(
                 val osrmRoutes = backendRoutes.map { route ->
                     val legSteps = route.steps.orEmpty().map { step ->
                         OsrmStepDto(
+                            instruction = step.instruction,
                             name = step.name,
                             distance = step.distance_meters,
                             duration = step.duration_seconds
@@ -319,7 +321,8 @@ class OsrmRoutingProvider(
                             .let { if (ref.isNotBlank() && name.isNotBlank()) "$it)" else it }
                             .ifBlank { "Unnamed stretch" }
 
-                        val instruction = formatStepInstruction(type, modifier, displayRoad)
+                        val instruction = stepObj.instruction?.trim()?.takeIf { it.isNotEmpty() }
+                            ?: formatStepInstruction(type, modifier, displayRoad)
                         steps.add(
                             RouteStep(
                                 instruction = instruction,
