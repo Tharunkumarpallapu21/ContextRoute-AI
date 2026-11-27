@@ -16,6 +16,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.security.SecureRandom
+import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
@@ -68,6 +69,24 @@ internal data class HazardResponseEnvelope(
 internal data class HazardResponseData(
     val id: String,
     val status: String
+)
+
+@JsonClass(generateAdapter = true)
+internal data class NearbyHazardListEnvelope(
+    val data: List<NearbyHazardDto>
+)
+
+@JsonClass(generateAdapter = true)
+internal data class NearbyHazardDto(
+    val id: String,
+    val hazard_type: String,
+    val description: String?,
+    val coordinates: HazardCoordinates,
+    val status: String,
+    val source: String,
+    val submitted_at: String,
+    val expires_at: String?,
+    val distance_meters: Double?
 )
 
 class BackendApiException(message: String) : Exception(message)
@@ -243,6 +262,72 @@ class BackendApiClient(
             .build()
         return client.newCall(request).execute()
     }
+
+
+    /**
+     * Public read-only community feed. The backend returns only public statuses
+     * and filters expired reports; the client rechecks expiry before displaying.
+     */
+    suspend fun getNearbyHazards(
+        latitude: Double,
+        longitude: Double,
+        radiusMeters: Int = 10_000
+    ): List<HazardReport> = withContext(Dispatchers.IO) {
+        require(latitude.isFinite() && latitude in -90.0..90.0) { "Invalid latitude" }
+        require(longitude.isFinite() && longitude in -180.0..180.0) { "Invalid longitude" }
+        require(radiusMeters > 0) { "Invalid hazard search radius" }
+
+        val url = "$baseUrl/api/v1/hazards/nearby?latitude=$latitude&longitude=$longitude&radius_m=$radiusMeters&page=1&page_size=100"
+        val request = Request.Builder()
+            .url(url)
+            .get()
+            .header("User-Agent", USER_AGENT)
+            .build()
+
+        client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) {
+                throw BackendApiException("Community hazard lookup failed (HTTP ${response.code}).")
+            }
+            val envelope = moshi.adapter(NearbyHazardListEnvelope::class.java)
+                .fromJson(response.body?.source() ?: throw BackendApiException("Empty community hazard response"))
+                ?: throw BackendApiException("Invalid community hazard response")
+            val now = System.currentTimeMillis()
+            envelope.data.mapNotNull { item ->
+                val expiryMillis = item.expires_at?.let(::parseIsoTimestamp)
+                if (expiryMillis != null && expiryMillis <= now) return@mapNotNull null
+
+                val submittedMillis = parseIsoTimestamp(item.submitted_at) ?: now
+                val statusLabel = when (item.status.lowercase()) {
+                    "verified" -> "Platform verified community report"
+                    "pending_review" -> "Awaiting platform review"
+                    "resolved" -> "Marked resolved by the platform"
+                    "rejected" -> "Rejected by the platform"
+                    "expired" -> "Expired community report"
+                    else -> "Community report status: ${item.status}"
+                }
+                HazardReport(
+                    reportId = "COMMUNITY-${item.id}",
+                    hazardType = HazardCategory.entries.firstOrNull { it.id == item.hazard_type }
+                        ?: HazardCategory.OTHER_HAZARD,
+                    description = item.description.orEmpty(),
+                    latitude = item.coordinates.latitude,
+                    longitude = item.coordinates.longitude,
+                    locationName = "Community report",
+                    photoPath = null,
+                    createdAtMillis = submittedMillis,
+                    localStatus = HazardLocalStatus.SUBMITTED,
+                    syncStatusLabel = "$statusLabel · source: ${item.source}. Not an official road-authority confirmation.",
+                    backendReportId = item.id,
+                    verificationStatus = item.status,
+                    source = item.source,
+                    distanceMeters = item.distance_meters
+                )
+            }
+        }
+    }
+
+    private fun parseIsoTimestamp(value: String): Long? =
+        runCatching { Instant.parse(value).toEpochMilli() }.getOrNull()
 
     suspend fun clearAccessToken() {
         identityStore.clearAccessToken()
