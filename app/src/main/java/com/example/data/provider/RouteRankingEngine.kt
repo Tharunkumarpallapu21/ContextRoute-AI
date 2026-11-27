@@ -1,0 +1,70 @@
+package com.example.data.provider
+
+import com.example.data.model.RouteAlternative
+import com.example.data.model.RoutePreferenceOption
+import com.example.data.model.TravelPreferencesState
+
+/**
+ * Deterministic route ordering based only on fields actually returned by the routing provider.
+ * No composite "AI safety score" is calculated. Unknown evidence never becomes a safety benefit.
+ */
+object RouteRankingEngine {
+
+    fun rank(
+        candidates: List<RouteAlternative>,
+        preferences: TravelPreferencesState
+    ): List<RouteAlternative> {
+        if (candidates.isEmpty()) return emptyList()
+
+        val indexed = candidates.withIndex()
+        val ranked = if (RoutePreferenceOption.AVOID_HIGHWAYS in preferences.routePreferences) {
+            indexed.sortedWith(
+                compareBy<IndexedValue<RouteAlternative>> { it.value.highwayNames.distinct().size }
+                    .thenBy { it.value.durationMinutes }
+                    .thenBy { it.value.distanceKm }
+                    .thenBy { it.index }
+            )
+        } else {
+            indexed.sortedWith(
+                compareBy<IndexedValue<RouteAlternative>> { it.value.durationMinutes }
+                    .thenBy { it.value.distanceKm }
+                    .thenBy { it.index }
+            )
+        }
+
+        val caveats = buildList {
+            if (RoutePreferenceOption.AVOID_HIGHWAYS in preferences.routePreferences) {
+                add("Highway comparison uses only road references identified in provider steps; missing references do not prove a road is not a highway.")
+            }
+            if (RoutePreferenceOption.AVOID_HEAVY_TRAFFIC in preferences.routePreferences) {
+                add("No live traffic feed is configured; traffic avoidance did not affect route order.")
+            }
+            if (RoutePreferenceOption.AVOID_TOLLS in preferences.routePreferences) {
+                add("Toll data is unavailable; toll avoidance did not affect route order.")
+            }
+            if (RoutePreferenceOption.BETTER_ROAD_QUALITY in preferences.routePreferences) {
+                add("Verified road-surface data is unavailable; road-quality preference did not affect route order.")
+            }
+            if (RoutePreferenceOption.ACCESSIBILITY_SUPPORT in preferences.routePreferences) {
+                add("Verified accessibility audit data is unavailable; accessibility preference did not affect route order.")
+            }
+            if (RoutePreferenceOption.CONSIDER_COMMUNITY_REPORTS in preferences.routePreferences) {
+                add("Community reports are unverified context only and are not used as a safety score.")
+            }
+            addAll(preferences.unsupportedSelections)
+        }
+
+        val rankingExplanation = if (RoutePreferenceOption.AVOID_HIGHWAYS in preferences.routePreferences) {
+            "Ranking order: fewer identified highway references first, then provider-estimated ETA."
+        } else {
+            "Ranking order: provider-estimated ETA first, then distance."
+        }
+
+        return ranked.map { indexedRoute ->
+            indexedRoute.value.copy(
+                suitabilityReasons = (indexedRoute.value.suitabilityReasons + rankingExplanation).distinct(),
+                preferenceCaveats = (indexedRoute.value.preferenceCaveats + caveats).distinct()
+            )
+        }
+    }
+}
