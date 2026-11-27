@@ -18,7 +18,7 @@ object RouteRankingEngine {
      * route geometry. Therefore these partial observations are display-only and
      * must not change route ordering until route-wide coverage is implemented.
      */
-    fun prioritizeVerifiedObstructions(
+    fun annotateVerifiedObstructions(
         routes: List<RouteAlternative>
     ): List<RouteAlternative> {
         if (routes.isEmpty()) return routes
