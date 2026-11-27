@@ -6,7 +6,8 @@ enum class TravelPurpose(val id: String, val label: String) {
     PILGRIMAGE("pilgrimage", "Pilgrimage"),
     FAMILY_TRIP("family_trip", "Family Trip"),
     WORK("work", "Work"),
-    URGENT_TRAVEL("urgent_travel", "Urgent Travel")
+    URGENT_TRAVEL("urgent_travel", "Urgent Travel"),
+    NIGHT_TRAVEL("night_travel", "Night Travel")
 }
 
 enum class TravellingWithOption(val id: String, val label: String) {
@@ -58,7 +59,6 @@ enum class VehicleType(val id: String, val label: String) {
     BUS("bus", "Bus"),
     SUV("suv", "SUV"),
     HEAVY_VEHICLE("heavy_vehicle", "Heavy Vehicle"),
-    AUTO_CAB("auto_cab", "Auto / Cab"),
     WALKING("walking", "Walking")
 }
 
@@ -71,13 +71,13 @@ enum class RoutePreferenceOption(
     AVOID_TOLLS(
         id = "avoid_tolls",
         label = "Avoid Tolls",
-        clarification = "Prefers non-toll roads instead of ₹ toll plazas.",
+        clarification = "Toll data is unavailable from the current provider; this preference may not change route order.",
         requiresMotorVehicle = true
     ),
     AVOID_HIGHWAYS(
         id = "avoid_highways",
         label = "Avoid Highways",
-        clarification = "Prefers city or state roads over national expressways.",
+        clarification = "Uses identified road references only; missing references do not prove a route avoids highways.",
         requiresMotorVehicle = true
     ),
     AVOID_HEAVY_TRAFFIC(
@@ -95,13 +95,13 @@ enum class RoutePreferenceOption(
     BETTER_ROAD_QUALITY(
         id = "better_road_quality",
         label = "Better Road Quality",
-        clarification = "Prefers smoother paved roads and well-lit corridors.",
+        clarification = "Verified surface and lighting evidence is not available from the current provider.",
         requiresMotorVehicle = false
     ),
     ACCESSIBILITY_SUPPORT(
         id = "accessibility_support",
         label = "Accessibility Support",
-        clarification = "Highlights accessible crossings and step-free approaches.",
+        clarification = "Verified accessibility audit data is not available from the current provider.",
         requiresMotorVehicle = false
     )
 }
