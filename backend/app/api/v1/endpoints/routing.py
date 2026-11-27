@@ -50,11 +50,28 @@ async def create_routes(payload: RouteRequest) -> ApiResponse[RouteResponse]:
                     ],
                 })
         else:
-            if payload.preferences and payload.preferences.selected_vehicle == "walking":
+            requested_preferences = payload.preferences.model_dump(exclude_none=True) if payload.preferences else {}
+            vehicle = requested_preferences.get("selected_vehicle") or "car"
+            if vehicle != "car":
                 raise RoutingProviderUnavailable(
-                    "The configured OSRM endpoint is driving-only. Select a driving vehicle or configure a Valhalla endpoint for pedestrian routing."
+                    "The configured OSRM endpoint supports only the generic car driving profile. Configure a reachable Valhalla endpoint for this vehicle or pedestrian profile."
                 )
             route_result = await calculate_routes(**route_args)
+            unsupported_notes = [
+                f"Preference '{preference}' was not applied by the active OSRM provider."
+                for preference in requested_preferences.get("route_preferences", [])
+            ]
+            if requested_preferences.get("selected_purpose"):
+                unsupported_notes.append("Journey purpose was recorded but did not affect OSRM route selection.")
+            if requested_preferences.get("travelling_with"):
+                unsupported_notes.append("Traveler composition was recorded but did not affect OSRM route selection.")
+            if requested_preferences.get("assistance_requirements"):
+                unsupported_notes.append("Assistance requirements were recorded but did not affect OSRM route selection.")
+            if unsupported_notes:
+                route_result = route_result.model_copy(update={
+                    "provider_applied_preferences": [],
+                    "provider_notes": list(route_result.provider_notes) + unsupported_notes,
+                })
         return ApiResponse(
             data=route_result,
             meta=SourceMetadata(
