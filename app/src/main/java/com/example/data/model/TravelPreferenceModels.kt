@@ -85,6 +85,12 @@ enum class RoutePreferenceOption(
         clarification = "Uses identified road references only; missing references do not prove a route avoids highways.",
         requiresMotorVehicle = true
     ),
+    AVOID_LOW_CLEARANCE_ROADS(
+        id = "avoid_low_clearance_roads",
+        label = "Avoid Low-Clearance Roads",
+        clarification = "Verified bridge and road clearance data is unavailable from the current provider.",
+        requiresMotorVehicle = true
+    ),
     AVOID_HEAVY_TRAFFIC(
         id = "avoid_traffic",
         label = "Avoid Heavy Traffic",
