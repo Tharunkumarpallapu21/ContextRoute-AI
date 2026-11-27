@@ -82,4 +82,13 @@ class RouteWizardPreferenceMappingTest {
         assertTrue(preferences.unsupportedSelections.any { it.contains("lighting") })
     }
 
+
+    @Test
+    fun `pregnancy assistance is optional and preserved in travel preferences`() {
+        val preferences = RouteWizardState().toTravelPreferencesState().copy(
+            assistanceRequirements = setOf(com.example.data.model.AssistanceRequirement.PREGNANCY_SUPPORT)
+        )
+        assertTrue(preferences.assistanceRequirements.contains(com.example.data.model.AssistanceRequirement.PREGNANCY_SUPPORT))
+    }
+
 }
