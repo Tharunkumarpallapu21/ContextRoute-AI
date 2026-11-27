@@ -20,7 +20,7 @@ class OfflineSyncManager(
             report.latitude != null &&
                 report.longitude != null &&
                 report.backendReportId.isNullOrBlank() &&
-                report.localStatus in setOf(HazardLocalStatus.PENDING_SYNC, HazardLocalStatus.FAILED)
+                report.localStatus == HazardLocalStatus.PENDING_SYNC
         }
 
         var syncedCount = 0
