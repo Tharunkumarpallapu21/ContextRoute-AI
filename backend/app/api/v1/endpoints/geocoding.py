@@ -27,7 +27,7 @@ async def get_suggestions(
     limit: int = Query(5, ge=1, le=10),
     lat: Optional[float] = Query(None, ge=-90.0, le=90.0),
     lon: Optional[float] = Query(None, ge=-180.0, le=180.0),
-    db: Session = Depends(get_db_session),
+    db: Session = Depends(get_db),
 ):
     return await GeocodingService.get_suggestions(db=db, query=query, limit=limit, lat=lat, lon=lon)
 
