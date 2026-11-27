@@ -99,6 +99,11 @@ enum class WizardRoadPreference(
         label = "Avoid Narrow / Broken Roads",
         description = "Bypass narrow congested lanes and damaged shoulders"
     ),
+    LOW_CLEARANCE_ROADS(
+        id = "low_clearance",
+        label = "Avoid Low-Clearance Roads",
+        description = "Avoid bridges and underpasses with insufficient vehicle clearance where verified data exists"
+    ),
     AVOID_STEEP_GHATS(
         id = "avoid_ghats",
         label = "Avoid Steep Ghats",
