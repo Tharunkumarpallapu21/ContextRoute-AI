@@ -189,7 +189,7 @@ class ExploreHomeTest {
     @Test
     fun `travel context, travelling with, assistance, vehicle, and route preference options match spec`() {
         assertEquals(
-            listOf("Daily Commute", "Tourism", "Pilgrimage", "Family Trip", "Work", "Urgent Travel"),
+            listOf("Daily Commute", "Tourism", "Pilgrimage", "Family Trip", "Work", "Urgent Travel", "Night Travel"),
             TravelPurpose.entries.map { it.label }
         )
         assertEquals(
@@ -201,7 +201,7 @@ class ExploreHomeTest {
             AssistanceRequirement.entries.map { it.label }
         )
         assertEquals(
-            listOf("Two-Wheeler", "Car", "Auto", "Taxi", "Bus", "SUV", "Heavy Vehicle", "Auto / Cab", "Walking"),
+            listOf("Two-Wheeler", "Car", "Auto", "Taxi", "Bus", "SUV", "Heavy Vehicle", "Walking"),
             VehicleType.entries.map { it.label }
         )
         assertEquals(
