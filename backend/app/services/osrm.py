@@ -2,6 +2,7 @@ import asyncio
 import logging
 import time
 from typing import Any, ClassVar
+from urllib.parse import urlparse
 
 import httpx
 
@@ -85,6 +86,21 @@ class OSRMCache:
 
 
 _osrm_cache = OSRMCache()
+_osrm_demo_rate_limit_lock = asyncio.Lock()
+_osrm_demo_last_request_at = 0.0
+_OSRM_DEMO_HOSTS = {"router.project-osrm.org", "routing.openstreetmap.de"}
+
+
+async def _respect_public_osrm_demo_rate_limit(base_url: str) -> None:
+    """The public OSRM demo asks clients not to exceed one request per second."""
+    global _osrm_demo_last_request_at
+    if urlparse(base_url).hostname not in _OSRM_DEMO_HOSTS:
+        return
+    async with _osrm_demo_rate_limit_lock:
+        elapsed = time.monotonic() - _osrm_demo_last_request_at
+        if elapsed < 1.0:
+            await asyncio.sleep(1.0 - elapsed)
+        _osrm_demo_last_request_at = time.monotonic()
 
 
 def clear_osrm_cache() -> None:
@@ -206,6 +222,8 @@ async def _fetch_routes_from_osrm(
 
     for attempt in range(1, max_attempts + 1):
         try:
+            if transport is None:
+                await _respect_public_osrm_demo_rate_limit(base_url)
             async with httpx.AsyncClient(
                 timeout=settings.osrm_timeout_seconds,
                 follow_redirects=False,
@@ -214,6 +232,7 @@ async def _fetch_routes_from_osrm(
                 response = await client.get(
                     f"{base_url}/route/v1/driving/{coordinates}",
                     params=params,
+                    headers={"User-Agent": "ContextRouteAI/1.0 (+https://github.com/Tharunkumarpallapu21/New-context-Ai-App)"},
                 )
 
             if response.status_code in (502, 503, 504) and attempt < max_attempts:
