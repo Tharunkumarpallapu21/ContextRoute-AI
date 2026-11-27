@@ -275,7 +275,7 @@ def test_concurrent_identical_route_requests_share_one_provider_call(monkeypatch
     monkeypatch.setattr(valhalla.httpx, "AsyncClient", client_factory)
 
     async def run():
-        async with valhalla._cache_lock:
+        with valhalla._cache_lock:
             valhalla._cache.clear()
         first, second = await asyncio.gather(
             calculate_valhalla_routes(12.1111, 77.2222, 12.3333, 77.4444, True, 2, {}),
