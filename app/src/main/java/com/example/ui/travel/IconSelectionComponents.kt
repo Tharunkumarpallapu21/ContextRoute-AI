@@ -420,6 +420,13 @@ fun AssistanceOptionsSection(
                 clarification = AssistanceRequirement.CHILD_ASSISTANCE.clarification
             ),
             IconSelectionItem(
+                value = AssistanceRequirement.PREGNANCY_SUPPORT,
+                label = AssistanceRequirement.PREGNANCY_SUPPORT.label,
+                icon = Icons.Outlined.Accessible,
+                testTag = "assistance_pregnancy",
+                clarification = AssistanceRequirement.PREGNANCY_SUPPORT.clarification
+            ),
+            IconSelectionItem(
                 value = AssistanceRequirement.OTHER_SUPPORT,
                 label = AssistanceRequirement.OTHER_SUPPORT.label,
                 icon = Icons.Outlined.HelpOutline,
