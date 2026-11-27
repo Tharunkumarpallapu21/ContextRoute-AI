@@ -162,7 +162,7 @@ class CachedRouteRepositoryTest {
         )
 
         val fakeProvider = FakeRoutingProvider(
-            RoutingResult.Success(listOf(sampleRoute), "OSRM", "driving")
+            RoutingResult.Success(listOf(sampleRoute), "Valhalla", "driving")
         )
         val repo = createRepository(fakeProvider)
 
@@ -245,7 +245,7 @@ class CachedRouteRepositoryTest {
     fun `test 5 - cache miss online returns LiveNetwork and inserts row`() = runTest {
         val (normO, normD) = Pair(CacheKeyNormalizer.normalize(origin), CacheKeyNormalizer.normalize(destination))
         val fakeProvider = FakeRoutingProvider(
-            RoutingResult.Success(listOf(sampleRoute), "OSRM", "driving")
+            RoutingResult.Success(listOf(sampleRoute), "Valhalla", "driving")
         )
         val repo = createRepository(fakeProvider)
 
@@ -271,7 +271,7 @@ class CachedRouteRepositoryTest {
     @Test
     fun `provider switch updates cached repository and preserves unavailable provider detail`() = runTest {
         val originalProvider = FakeRoutingProvider(
-            RoutingResult.Success(listOf(sampleRoute), "OSRM", "driving")
+            RoutingResult.Success(listOf(sampleRoute), "Valhalla", "driving")
         )
         val unavailableValhalla = FakeRoutingProvider(
             RoutingResult.Unavailable(
@@ -318,7 +318,7 @@ class CachedRouteRepositoryTest {
         )
 
         val fakeProvider = FakeRoutingProvider(
-            RoutingResult.Success(listOf(sampleRoute), "OSRM", "driving")
+            RoutingResult.Success(listOf(sampleRoute), "Valhalla", "driving")
         )
         val repo = createRepository(fakeProvider)
 
@@ -372,7 +372,7 @@ class CachedRouteRepositoryTest {
         )
         assertEquals(6, dao.count())
 
-        val fakeProvider = FakeRoutingProvider(RoutingResult.Success(listOf(sampleRoute), "OSRM", "driving"))
+        val fakeProvider = FakeRoutingProvider(RoutingResult.Success(listOf(sampleRoute), "Valhalla", "driving"))
         val repo = createRepository(fakeProvider)
         repo.getRoute(origin, destination, prefs, profileId)
 
@@ -425,7 +425,7 @@ class CachedRouteRepositoryTest {
         )
         assertEquals(6, dao.count())
 
-        val fakeProvider = FakeRoutingProvider(RoutingResult.Success(listOf(sampleRoute), "OSRM", "driving"))
+        val fakeProvider = FakeRoutingProvider(RoutingResult.Success(listOf(sampleRoute), "Valhalla", "driving"))
         val repo = createRepository(fakeProvider)
         val result = repo.getRoute(origin, destination, prefs, profileId)
 
@@ -508,7 +508,7 @@ class CachedRouteRepositoryTest {
         val originB = GeoPoint(13.0827, 75.0000) // Same lat as originA, different lon!
         val destB = GeoPoint(13.6288, 72.0000)   // Same lat as destA, different lon!
 
-        val fakeProvider = FakeRoutingProvider(RoutingResult.Success(listOf(sampleRoute), "OSRM", "driving"))
+        val fakeProvider = FakeRoutingProvider(RoutingResult.Success(listOf(sampleRoute), "Valhalla", "driving"))
         val repo = createRepository(fakeProvider)
 
         // Cache Route A
@@ -553,7 +553,7 @@ class CachedRouteRepositoryTest {
 
         val updatedRoute = sampleRoute.copy(routeLabel = "Updated Route via forceRefresh")
         val fakeProvider = FakeRoutingProvider(
-            RoutingResult.Success(listOf(updatedRoute), "OSRM", "driving")
+            RoutingResult.Success(listOf(updatedRoute), "Valhalla", "driving")
         )
         val repo = createRepository(fakeProvider)
 
@@ -574,7 +574,7 @@ class CachedRouteRepositoryTest {
     fun `test 9 - cache cap evicts oldest row when capacity exceeded`() = runTest {
         val config = CacheConfig(maxCachedRoutes = 200)
         val fakeProvider = FakeRoutingProvider(
-            RoutingResult.Success(listOf(sampleRoute), "OSRM", "driving")
+            RoutingResult.Success(listOf(sampleRoute), "Valhalla", "driving")
         )
         val repo = createRepository(fakeProvider, config)
 
@@ -632,7 +632,7 @@ class CachedRouteRepositoryTest {
         )
 
         val fakeProvider = FakeRoutingProvider(
-            RoutingResult.Success(listOf(sampleRoute), "OSRM", "driving")
+            RoutingResult.Success(listOf(sampleRoute), "Valhalla", "driving")
         )
         val repo = createRepository(fakeProvider)
 
