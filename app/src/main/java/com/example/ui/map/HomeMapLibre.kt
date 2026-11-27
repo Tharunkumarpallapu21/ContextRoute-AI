@@ -77,29 +77,8 @@ private const val DEST_PIN_LAYER_ID = "home-dest-pin-layer"
 
 private const val EMPTY_GEOJSON = """{"type":"FeatureCollection","features":[]}"""
 
-private const val OSM_VECTOR_STYLE = """
-{
-  "version": 8,
-  "sources": {
-    "openstreetmap": {
-      "type": "raster",
-      "tiles": ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-      "tileSize": 256,
-      "maxzoom": 19,
-      "attribution": "© OpenStreetMap contributors"
-    }
-  },
-  "layers": [
-    {
-      "id": "openstreetmap-raster",
-      "type": "raster",
-      "source": "openstreetmap",
-      "minzoom": 0,
-      "maxzoom": 22
-    }
-  ]
-}
-"""
+private const val OPENFREEMAP_VECTOR_STYLE_URL = "https://tiles.openfreemap.org/styles/positron"
+
 
 @Composable
 fun HomeMapLibre(
@@ -233,7 +212,7 @@ fun HomeMapLibre(
                 true
             }
 
-            map.setStyle(org.maplibre.android.maps.Style.Builder().fromJson(OSM_VECTOR_STYLE)) { style ->
+            map.setStyle(org.maplibre.android.maps.Style.Builder().fromUri(OPENFREEMAP_VECTOR_STYLE_URL)) { style ->
                 // User GPS Puck Sources & Layers
                 val puckSource = GeoJsonSource(HOME_PUCK_SOURCE_ID, Feature.fromGeometry(Point.fromLngLat(0.0, 0.0)))
                 val haloSource = GeoJsonSource(HOME_HALO_SOURCE_ID, Feature.fromGeometry(Point.fromLngLat(0.0, 0.0)))
