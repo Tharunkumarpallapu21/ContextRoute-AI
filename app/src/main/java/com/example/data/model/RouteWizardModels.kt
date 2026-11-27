@@ -204,6 +204,8 @@ data class RouteWizardState(
                 if (routePriorities.contains(WizardRoutePriority.AVOID_TOLLS)) add("Current routing provider cannot guarantee toll-free roads.")
                 if (routePriorities.contains(WizardRoutePriority.SAFEST_ROUTE)) add("No verified safety ranking is available; community reports are unverified context only.")
                 if (routePriorities.contains(WizardRoutePriority.FUEL_EFFICIENT)) add("Fuel-efficiency and stop-and-go data are unavailable.")
+                if (selectedContext == WizardTravelContext.NIGHT_TRAVEL) add("Night travel is recorded, but verified road-lighting and open-facility data are unavailable.")
+                if (selectedContext == WizardTravelContext.EMERGENCY_URGENT) add("Urgent travel uses a static route estimate; emergency dispatch and verified emergency-facility prioritization are not integrated.")
                 if (roadPreferences.contains(WizardRoadPreference.NATIONAL_HIGHWAYS)) add("National-highway prioritization is not supported by the current route provider.")
                 if (roadPreferences.contains(WizardRoadPreference.SMOOTH_PAVED) || roadPreferences.contains(WizardRoadPreference.AVOID_NARROW_BROKEN)) add("Verified road-surface and road-width data are unavailable.")
                 if (roadPreferences.contains(WizardRoadPreference.AVOID_STEEP_GHATS)) add("Verified gradient and ghat restriction data are unavailable.")
