@@ -3,7 +3,10 @@ package com.example.ui.map
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.util.Log
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -11,9 +14,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -23,6 +29,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -60,6 +67,7 @@ import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Feature
 import org.maplibre.geojson.Point
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CancellationException
 
 private const val HOME_PUCK_SOURCE_ID = "home-puck-source"
 private const val HOME_HALO_SOURCE_ID = "home-halo-source"
@@ -95,24 +103,80 @@ fun HomeMapLibre(
     onViewportChanged: (GeoPoint, Float) -> Unit
 ) {
     val context = LocalContext.current
+    val appContext = context.applicationContext
     val markerHalfSizePx = with(LocalDensity.current) { 18.dp.roundToPx() }
     val lifecycleOwner = LocalLifecycleOwner.current
     val currentPickerMode by rememberUpdatedState(isPickerMode)
 
-    val mapView = remember(context) {
-        MapLibreNetworkConfig.initialize(context)
-        MapLibre.getInstance(context)
-        MapView(context).also { it.onCreate(null) }
+    // MapLibre is deliberately initialized after Compose has had a frame to draw
+    // the Home chrome. A map SDK failure must not take down the whole Home screen.
+    var mapView by remember(appContext) { mutableStateOf<MapView?>(null) }
+    var mapInitializationError by remember(appContext) { mutableStateOf<String?>(null) }
+    var mapInitializationAttempt by remember(appContext) { mutableIntStateOf(0) }
+
+    LaunchedEffect(appContext, mapInitializationAttempt) {
+        mapInitializationError = null
+        withFrameNanos { }
+        try {
+            MapLibreNetworkConfig.initializeMapLibre(appContext)
+            val candidate = MapView(context)
+            try {
+                candidate.onCreate(null)
+                mapView = candidate
+            } catch (failure: Exception) {
+                candidate.onDestroy()
+                throw failure
+            } catch (failure: LinkageError) {
+                candidate.onDestroy()
+                throw failure
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            Log.e("ContextRouteMap", "MapView initialization failed", failure)
+            mapInitializationError = "The map could not be initialized. You can retry."
+        } catch (failure: LinkageError) {
+            Log.e("ContextRouteMap", "MapLibre native library initialization failed", failure)
+            mapInitializationError = "Map components are unavailable on this device. You can retry."
+        }
     }
 
-    var mapLibreMap by remember { mutableStateOf<MapLibreMap?>(null) }
+    val activeMapView = mapView
+    if (activeMapView == null) {
+        Box(
+            modifier = modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (mapInitializationError == null) {
+                    CircularProgressIndicator()
+                    Text("Preparing map…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else {
+                    Text(
+                        mapInitializationError.orEmpty(),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Button(onClick = { mapInitializationAttempt++ }) {
+                        Text("Retry map")
+                    }
+                }
+            }
+        }
+        return
+    }
+
+    var mapLibreMap by remember(activeMapView) { mutableStateOf<MapLibreMap?>(null) }
     var styleIsReady by remember { mutableStateOf(false) }
     var cameraRevision by remember { mutableIntStateOf(0) }
     var markerPositions by remember { mutableStateOf(emptyList<Pair<HazardReport, IntOffset>>()) }
 
     Box(modifier = modifier) {
         AndroidView(
-            factory = { mapView },
+            factory = { activeMapView },
             modifier = Modifier.fillMaxSize(),
             update = {}
         )
@@ -154,13 +218,13 @@ fun HomeMapLibre(
         }
     }
 
-    DisposableEffect(mapView, lifecycleOwner) {
+    DisposableEffect(activeMapView, lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_START -> mapView.onStart()
-                Lifecycle.Event.ON_RESUME -> mapView.onResume()
-                Lifecycle.Event.ON_PAUSE -> mapView.onPause()
-                Lifecycle.Event.ON_STOP -> mapView.onStop()
+                Lifecycle.Event.ON_START -> activeMapView.onStart()
+                Lifecycle.Event.ON_RESUME -> activeMapView.onResume()
+                Lifecycle.Event.ON_PAUSE -> activeMapView.onPause()
+                Lifecycle.Event.ON_STOP -> activeMapView.onStop()
                 else -> Unit
             }
         }
@@ -169,13 +233,13 @@ fun HomeMapLibre(
             lifecycleOwner.lifecycle.removeObserver(observer)
             mapView.onPause()
             mapView.onStop()
-            mapView.onDestroy()
+            activeMapView.onDestroy()
         }
     }
 
     // Map initialization & hardware accelerated style setup
-    LaunchedEffect(mapView) {
-        mapView.getMapAsync { map ->
+    LaunchedEffect(activeMapView) {
+        activeMapView.getMapAsync { map ->
             mapLibreMap = map
             map.uiSettings.apply {
                 isCompassEnabled = false
@@ -306,7 +370,7 @@ fun HomeMapLibre(
     LaunchedEffect(mapLibreMap, styleIsReady, hazards, cameraRevision) {
         val map = mapLibreMap ?: return@LaunchedEffect
         if (!styleIsReady) return@LaunchedEffect
-        if (mapView.width <= 0 || mapView.height <= 0) {
+        if (activeMapView.width <= 0 || activeMapView.height <= 0) {
             markerPositions = emptyList()
             return@LaunchedEffect
         }
