@@ -1,3 +1,5 @@
+> **Supersession notice (2026-11-28):** The historical audit below predates the current Valhalla-only routing migration. Current branch behavior is Valhalla-only, with no OSRM provider or fallback in the active backend route path. The API contract, deployment constraints and graph coverage decision are documented in [API_CONTRACT_CURRENT.md](API_CONTRACT_CURRENT.md) and [VALHALLA_DEPLOYMENT_AND_CAPACITY.md](VALHALLA_DEPLOYMENT_AND_CAPACITY.md). The live Valhalla host and graph remain unprovisioned.
+
 # ContextRoute AI — Engineering Traceability Audit
 
 **Audit date:** 2026-11-27  
