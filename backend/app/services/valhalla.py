@@ -142,7 +142,7 @@ def _canonical_preferences(preferences: dict[str, Any] | None) -> dict[str, Any]
 
 def _valhalla_cache_key(base_url: str, request_payload: dict[str, Any], preferences: dict[str, Any] | None, graph_version: str | None = None) -> str:
     cache_material = json.dumps(
-        {"provider": "Valhalla", "url": base_url.rstrip("/"), "graph_version": graph_version or settings.valhalla_graph_version, "request": request_payload, "preferences": _canonical_preferences(preferences)},
+        {"provider": "Valhalla", "url": base_url.rstrip("/"), "graph_version": graph_version or settings.valhalla_graph_version, "engine_version": settings.valhalla_engine_version, "request": request_payload, "preferences": _canonical_preferences(preferences)},
         sort_keys=True,
         separators=(",", ":"),
     )
