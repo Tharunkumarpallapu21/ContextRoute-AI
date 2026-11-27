@@ -1089,7 +1089,8 @@ class RoutePlannerViewModel(
                     start = startCoords,
                     destination = destCoords,
                     preferences = preferences,
-                    localHazards = _uiState.value.localHazards
+                    localHazards = _uiState.value.localHazards,
+                    forceRefresh = forceRefresh
                 )
 
                 if (!isActive) return@launch
