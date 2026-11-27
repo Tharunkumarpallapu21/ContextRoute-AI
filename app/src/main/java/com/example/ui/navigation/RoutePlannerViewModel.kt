@@ -130,7 +130,7 @@ data class RoutePlannerUiState(
 
 class RoutePlannerViewModel(
     private val geocodingProvider: GeocodingProvider = LocalDirectoryGeocodingProvider(),
-    private val routingProvider: RoutingProvider = OsrmRoutingProvider(),
+    private val routingProvider: RoutingProvider = ContextRouteBackendRoutingProvider(),
     private val localSearchIndex: LocalIndiaDirectorySearch = LocalIndiaDirectorySearch()
 ) : ViewModel() {
 
@@ -171,11 +171,9 @@ class RoutePlannerViewModel(
         clientProv.attachContext(appCtx)
 
         activeGeocodingProvider = BackendGeocodingProvider(clientProv, geocodingProvider)
-        activeRoutingProvider = if (_uiState.value.useValhallaRouting) {
-            com.example.data.provider.ValhallaRoutingProvider()
-        } else {
-            OsrmRoutingProvider()
-        }
+        // The backend owns provider selection (OSRM fallback or explicitly configured
+        // Valhalla). Android must not bypass server-side provider configuration.
+        activeRoutingProvider = ContextRouteBackendRoutingProvider()
 
         val routeDb = com.example.data.cache.CachedRouteDatabase.getInstance(appCtx)
         cachedRouteRepository = com.example.data.cache.CachedRouteRepository(
@@ -267,10 +265,12 @@ class RoutePlannerViewModel(
 
     fun setUseValhallaRouting(enabled: Boolean, valhallaUrlOverride: String? = null) {
         _uiState.update { it.copy(useValhallaRouting = enabled) }
-        activeRoutingProvider = if (enabled) {
+        activeRoutingProvider = if (enabled && !valhallaUrlOverride.isNullOrBlank()) {
+            // Explicit endpoint override is retained for controlled provider testing only.
             com.example.data.provider.ValhallaRoutingProvider(valhallaUrlOverride = valhallaUrlOverride)
         } else {
-            routingProvider
+            // Production provider selection is performed by the configured backend.
+            ContextRouteBackendRoutingProvider()
         }
     }
 
