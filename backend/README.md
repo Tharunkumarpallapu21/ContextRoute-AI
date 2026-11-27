@@ -36,10 +36,10 @@ The optional container image starts only the API and does not apply migrations d
 | `CONTEXTROUTE_ENVIRONMENT` | Deployment environment label. |
 | `CONTEXTROUTE_API_V1_PREFIX` | Versioned API prefix; defaults to `/api/v1`. |
 | `CONTEXTROUTE_CORS_ORIGINS` | Explicit browser origins, as a JSON list. |
-| `CONTEXTROUTE_ROUTING_PROVIDER` | `osrm` (default) or `valhalla`. Valhalla is never auto-enabled. |
-| `CONTEXTROUTE_OSRM_BASE_URL` | Optional trusted OSRM endpoint, without a trailing slash. If absent or unavailable, route requests return HTTP 503. |
-| `CONTEXTROUTE_VALHALLA_BASE_URL` | Optional self-hosted/approved Valhalla base URL, without `/route`. Required when `CONTEXTROUTE_ROUTING_PROVIDER=valhalla`. |
-| `CONTEXTROUTE_OSRM_TIMEOUT_SECONDS` | OSRM request timeout. |
+| `CONTEXTROUTE_ROUTING_PROVIDER` | `valhalla` only. OSRM and automatic routing fallback are disabled. |
+| `CONTEXTROUTE_VALHALLA_BASE_URL` | Required private/approved Valhalla base URL, without `/route`. If absent or unavailable, route requests return HTTP 503. |
+
+| `CONTEXTROUTE_VALHALLA_API_TOKEN` | Optional bearer token shared only with the authenticated Valhalla reverse proxy. Never expose it to Android. |\n| `CONTEXTROUTE_VALHALLA_GRAPH_VERSION` | Explicit graph version included in route-cache identity. Set it whenever graph tiles change. |
 | `CONTEXTROUTE_MAX_NEARBY_RADIUS_M` | Maximum spatial query radius; defaults to 50,000m. |
 | `CONTEXTROUTE_PROVIDER_STALE_AFTER_SECONDS` | Age after which observations are classified as stale. |
 | `CONTEXTROUTE_GUEST_TOKEN_LIFETIME_DAYS` | Guest bearer-token lifetime; defaults to 90 days. |
@@ -73,16 +73,16 @@ To deploy the FastAPI backend on Render:
 
 | Provider | Context/costing capability | Cost / operational constraint | Decision |
 |---|---|---|---|
-| OSRM | Static Lua profile, route alternatives and turn instructions; no runtime traveler/purpose or toll/highway costing in the active configuration | Open source to self-host; public demo is shared fair-use infrastructure with no SLA | Retained as current default/fallback |
-| Valhalla | Runtime costing profiles for auto, bus, taxi, truck, motor scooter and pedestrian; pedestrian options include wheelchair, hill, step and lighting preferences; route maneuvers can expose toll/highway/rough flags | Open source and no API key, but requires an approved host, memory and regional OSM graph/tile data; public demos are not assumed to be production infrastructure | Selected optional provider; backend adapter is implemented but not activated without a configured endpoint |
+| OSRM | Not registered or called by the active routing API | Legacy source/tests may remain for historical reference only | Disabled; never a fallback |
+| Valhalla | Runtime costing profiles for auto, bus, taxi, truck, motor scooter and pedestrian; supported soft context options and provider-returned alternatives | Requires an approved host, persistent graph tiles and sufficient always-on compute; no public demo is used | Exclusive active provider; currently unprovisioned, so route API returns HTTP 503 until configured |
 | openrouteservice | Rich profiles and avoid-feature controls, plus alternatives and POI/elevation endpoints | Hosted API requires a server-side API key and has per-minute/daily quotas; free quota is not an always-on SLA; self-hosting also requires graph infrastructure | Not selected because no API key/hosted quota dependency was approved |
 | GraphHopper | Custom models can adjust road-class priority/speed and create custom profiles | Hosted API requires an API key and its Free plan is non-commercial with limited credits/no guarantees; self-hosting still requires graph infrastructure | Not selected for the intended production app |
 
-OSRM remains the default because the project has no approved Valhalla deployment. OSRM returns actual geometry, route estimates and maneuvers, but the active profile is generic driving and does not apply trip-purpose, traveler, accessibility, toll or vehicle-specific costing inputs.
+Valhalla is the exclusive route-generation provider. The active API does not call OSRM and does not fall back to another engine. Until a reachable Valhalla endpoint with graph tiles is provisioned, route requests correctly return HTTP 503 rather than fabricated or substitute routes.
 
 Valhalla is the preferred upgrade path for *supported* contextual routing. Its API accepts costing profiles such as `auto`, `bus`, `taxi`, `truck`, `motor_scooter` and `pedestrian`, plus soft `use_highways` / `use_tolls` preferences. These are willingness settings, not hard guarantees. They are sent only for auto, bus, truck and motor-scooter profiles; the taxi profile does not receive these settings. Truck restrictions depend on mapped OSM attributes and configured/default dimensions; this app does not collect the actual vehicle's height, width, length or weight. Pedestrian `type=wheelchair` changes costing defaults but is not an accessibility audit or step-free guarantee. For walking routes, senior/mobility/pregnancy context can request softer hill and mapped-step costing (`use_hills=0`, `step_penalty=300`), and night-travel purpose can request `use_lit=1`; these depend on OSM elevation, step and lighting tags and do not guarantee gradients, step-free access or lighting. Family/group/children context, most trip purposes, live traffic and real-time closures are not used by this adapter. Valhalla's toll/highway maneuver flags are OSM graph evidence and may be incomplete. Hard exclusions are experimental and disabled by default on Valhalla servers, so the adapter does not claim guaranteed toll/highway exclusion.
 
-The backend adapter validates Valhalla geometry, maneuvers and route summaries, caps output at three actual provider-returned routes, and keys its short-lived cache by canonical request preferences. It is activated only when `CONTEXTROUTE_ROUTING_PROVIDER=valhalla` and a reachable `CONTEXTROUTE_VALHALLA_BASE_URL` are configured. The FOSSGIS public demo is fair-use infrastructure and asks end-user app publishers to contact maintainers and identify the client; it is not selected as a production dependency. Self-hosting requires compute, memory and regional OSM graph/tile data; no free always-on Valhalla deployment is included here.
+The backend adapter validates Valhalla geometry, maneuvers and route summaries, caps output at three actual provider-returned routes, and keys its short-lived cache by canonical request preferences. It is the only registered routing implementation; a reachable `CONTEXTROUTE_VALHALLA_BASE_URL` and graph version must be configured before route requests can succeed. The FOSSGIS public demo is fair-use infrastructure and asks end-user app publishers to contact maintainers and identify the client; it is not selected as a production dependency. Self-hosting requires compute, memory and regional OSM graph/tile data; no free always-on Valhalla deployment is included here.
 
 ## API
 
@@ -147,7 +147,7 @@ These endpoints return stored observations and their source, age, status and fre
 
 - `POST /api/v1/routing/routes`
 
-Provide origin and destination `{ "latitude": ..., "longitude": ... }` objects and optional `alternatives` / `max_alternatives`. Routes use OSRM driving geometry and steps when `CONTEXTROUTE_OSRM_BASE_URL` is configured. The successful response uses the common `{ "data": ..., "meta": ... }` envelope. The returned estimate is a static road-network estimate, not live traffic-aware.
+Provide origin and destination `{ "latitude": ..., "longitude": ... }` objects and optional `alternatives` / `max_alternatives`. Routes use Valhalla-generated geometry, distance, duration and maneuvers when the configured private Valhalla endpoint is healthy. The successful response uses the common `{ "data": ..., "meta": ... }` envelope. The returned estimate is a static road-network estimate, not live traffic-aware.
 
 ### Guest synchronization
 
@@ -179,18 +179,18 @@ alembic upgrade 0001_initial:head --sql
 python -c 'from app.main import app; app.openapi()'
 ```
 
-Tests use fake database sessions and mocked OSRM responses; they do not claim a live Supabase, PostGIS server or OSRM service was exercised. The health readiness endpoint must be checked against the configured database before deployment.
+Tests use controlled Valhalla response fixtures and PostgreSQL/PostGIS CI; fixtures do not claim a live Valhalla deployment or live Supabase project was exercised. The health readiness endpoint must be checked against the configured database before deployment.
 
 
 ### Provider reliability and cache correctness
 
-Both OSRM and Valhalla calls use the configured per-request timeout and at most three attempts with bounded exponential backoff for transient network, rate-limit and gateway/server failures. Non-transient provider responses are not retried. OSRM's short-lived process-local cache keys include the normalized provider endpoint, six-decimal coordinates and alternatives settings. Valhalla's short-lived process-local cache keys include the normalized endpoint, canonical request payload and the complete canonical preference set, including context that is recorded but not supported by the active costing profile. Cache hits are reported in response metadata. These in-memory caches are per backend process; they are not a distributed cache or cross-instance invalidation mechanism.
+Valhalla requests use a configured timeout and bounded retries for transient network, rate-limit and gateway/server failures. The persistent route-cache key includes the provider, endpoint, graph version, canonical request payload and canonical travel preferences. Force refresh bypasses cache reads. Cache failures do not fabricate routes; the provider result remains authoritative.
 
 ## Current integration limits
 
-- The Android application routes end-to-end via the FastAPI backend endpoint `/api/v1/routing/routes`, which proxies and validates calls to OSRM. Release builds enforce HTTPS.
+- The Android application routes via the FastAPI backend endpoint `/api/v1/routing/routes`, which validates and calls Valhalla only. The Android client never receives the Valhalla host or token. Release builds enforce HTTPS.
 - No live traffic-data provider or OSM import job is configured; provider metadata and observation tables are read-only through this API.
 - OSRM routing requires `CONTEXTROUTE_OSRM_BASE_URL` to be set to a reachable OSRM server instance.
-- Context-aware route reranking and personalized safety scoring are not implemented. OSRM alternatives are returned in provider order, with no fabricated score.
+- Deterministic route recommendation preserves provider order when supported Valhalla costing preferences are applied and otherwise ranks by supported route metadata. It does not generate a numerical safety score or claim unsupported context is applied.
 - Administrative hazard status changes require `CONTEXTROUTE_ADMIN_API_TOKEN`.
 - The existing database's actual RLS policies and grants must be verified in the target Supabase project before deployment; this implementation does not alter them.
