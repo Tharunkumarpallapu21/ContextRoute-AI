@@ -175,10 +175,12 @@ data class RouteWizardState(
             routePrefs.add(RoutePreferenceOption.AVOID_TOLLS)
         }
         if (roadPreferences.contains(WizardRoadPreference.SMOOTH_PAVED) ||
-            roadPreferences.contains(WizardRoadPreference.AVOID_NARROW_BROKEN) ||
-            routePriorities.contains(WizardRoutePriority.SAFEST_ROUTE)
+            roadPreferences.contains(WizardRoadPreference.AVOID_NARROW_BROKEN)
         ) {
             routePrefs.add(RoutePreferenceOption.BETTER_ROAD_QUALITY)
+        }
+        if (routePriorities.contains(WizardRoutePriority.SAFEST_ROUTE)) {
+            routePrefs.add(RoutePreferenceOption.CONSIDER_COMMUNITY_REPORTS)
         }
         if (routePriorities.contains(WizardRoutePriority.AVOID_HEAVY_TRAFFIC)) {
             routePrefs.add(RoutePreferenceOption.AVOID_HEAVY_TRAFFIC)
@@ -188,7 +190,17 @@ data class RouteWizardState(
             selectedPurpose = purpose,
             travellingWith = companions,
             selectedVehicle = vehicle,
-            routePreferences = routePrefs
+            routePreferences = routePrefs,
+            unsupportedSelections = buildSet {
+                if (routePriorities.contains(WizardRoutePriority.AVOID_HEAVY_TRAFFIC)) add("Live traffic data unavailable; traffic avoidance cannot currently change route ranking.")
+                if (routePriorities.contains(WizardRoutePriority.AVOID_TOLLS)) add("Current routing provider cannot guarantee toll-free roads.")
+                if (routePriorities.contains(WizardRoutePriority.SAFEST_ROUTE)) add("No verified safety ranking is available; community reports are unverified context only.")
+                if (routePriorities.contains(WizardRoutePriority.FUEL_EFFICIENT)) add("Fuel-efficiency and stop-and-go data are unavailable.")
+                if (roadPreferences.contains(WizardRoadPreference.NATIONAL_HIGHWAYS)) add("National-highway prioritization is not supported by the current route provider.")
+                if (roadPreferences.contains(WizardRoadPreference.SMOOTH_PAVED) || roadPreferences.contains(WizardRoadPreference.AVOID_NARROW_BROKEN)) add("Verified road-surface and road-width data are unavailable.")
+                if (roadPreferences.contains(WizardRoadPreference.AVOID_STEEP_GHATS)) add("Verified gradient and ghat restriction data are unavailable.")
+                if (roadPreferences.contains(WizardRoadPreference.WELL_LIT_ROADS)) add("Verified road-lighting data are unavailable.")
+            }
         )
     }
 }
