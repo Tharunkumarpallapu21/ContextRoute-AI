@@ -112,5 +112,6 @@ data class TravelPreferencesState(
     val assistanceRequirements: Set<AssistanceRequirement> = emptySet(),
     val selectedVehicle: VehicleType? = null,
     val routePreferences: Set<RoutePreferenceOption> = emptySet(),
-    val selectedProfileId: String? = null
+    val selectedProfileId: String? = null,
+    val unsupportedSelections: Set<String> = emptySet()
 )
