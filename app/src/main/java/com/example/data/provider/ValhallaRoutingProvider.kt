@@ -27,7 +27,7 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 class ValhallaRoutingProvider(
-    private val client: OkHttpClient = OsrmRoutingProvider.defaultOkHttpClient(),
+    private val client: OkHttpClient = BackendRoutingProvider.defaultOkHttpClient(),
     private val valhallaUrlOverride: String? = null
 ) : RoutingProvider {
 
