@@ -90,6 +90,7 @@ def test_calculate_routes_handles_transient_502_with_retry(monkeypatch):
                                 "steps": [
                                     {
                                         "name": "MG Road",
+                                        "ref": "NH16",
                                         "distance": 1000.0,
                                         "duration": 120.0,
                                         "maneuver": {"type": "depart"},
@@ -117,6 +118,7 @@ def test_calculate_routes_handles_transient_502_with_retry(monkeypatch):
     assert calls == 2
     assert len(result.routes) == 1
     assert result.routes[0].distance_meters == 1000.0
+    assert result.routes[0].steps[0].ref == "NH16"
 
 
 def test_calculate_routes_invalid_geometry(monkeypatch):
