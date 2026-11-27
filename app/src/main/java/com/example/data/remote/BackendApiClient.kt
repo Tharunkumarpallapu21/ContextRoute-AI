@@ -17,6 +17,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.IOException
 import java.security.SecureRandom
 import java.time.Instant
 import java.util.UUID
@@ -111,7 +112,7 @@ class BackendApiClient(
         .readTimeout(20, TimeUnit.SECONDS)
         .writeTimeout(20, TimeUnit.SECONDS)
         .build()
-) {
+) : HazardSubmissionClient {
     private val moshi = Moshi.Builder().addLast(KotlinJsonAdapterFactory()).build()
     private val identityStore = GuestIdentityStore(context)
     private val identityMutex = Mutex()
@@ -152,6 +153,12 @@ class BackendApiClient(
             }
         }
 
+    private fun throwForHttpFailure(operation: String, code: Int): Nothing {
+        val message = "$operation failed (HTTP $code)."
+        if (code == 408 || code == 429 || code >= 500) throw IOException(message)
+        throw BackendApiException(message)
+    }
+
     private fun createRecoveryToken(): String {
         val bytes = ByteArray(32)
         SecureRandom().nextBytes(bytes)
@@ -180,7 +187,7 @@ class BackendApiClient(
 
         client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
-                throw BackendApiException("Device registration failed (HTTP ${response.code}).")
+                throwForHttpFailure("Device registration", response.code)
             }
             val envelope = moshi.adapter(DeviceRegistrationEnvelope::class.java)
                 .fromJson(response.body?.source() ?: throw BackendApiException("Empty registration response"))
@@ -205,7 +212,7 @@ class BackendApiClient(
         client.newCall(request).execute().use { response ->
             if (response.code == 401 || response.code == 403 || response.code == 404) return null
             if (!response.isSuccessful) {
-                throw BackendApiException("Device token recovery failed (HTTP ${response.code}).")
+                throwForHttpFailure("Device token recovery", response.code)
             }
             val envelope = moshi.adapter(DeviceRegistrationEnvelope::class.java)
                 .fromJson(response.body?.source() ?: throw BackendApiException("Empty recovery response"))
@@ -215,7 +222,7 @@ class BackendApiClient(
         }
     }
 
-    suspend fun submitHazard(
+    override suspend fun submitHazard(
         category: HazardCategory,
         description: String,
         latitude: Double?,
@@ -240,7 +247,7 @@ class BackendApiClient(
 
         response.use {
             if (!it.isSuccessful) {
-                throw BackendApiException("Hazard submission failed (HTTP ${it.code}).")
+                throwForHttpFailure("Hazard submission", it.code)
             }
             val envelope = moshi.adapter(HazardResponseEnvelope::class.java)
                 .fromJson(it.body?.source() ?: throw BackendApiException("Empty hazard response"))
