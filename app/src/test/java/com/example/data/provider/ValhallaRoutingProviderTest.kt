@@ -1,6 +1,7 @@
 package com.example.data.provider
 
 import com.example.data.local.IndiaFormatters
+import com.example.data.model.GeoPoint
 import com.example.data.model.RoutingResult
 import com.example.data.model.TravelPreferencesState
 import com.example.data.model.ValhallaLegDto
@@ -8,7 +9,16 @@ import com.example.data.model.ValhallaManeuverDto
 import com.example.data.model.ValhallaResponseDto
 import com.example.data.model.ValhallaSummaryDto
 import com.example.data.model.ValhallaTripDto
+import com.example.data.model.ValhallaAutoCostingDto
+import com.example.data.model.ValhallaCostingOptionsDto
+import com.example.data.model.ValhallaLocationDto
+import com.example.data.model.ValhallaRouteRequestDto
+import com.example.data.model.VehicleType
+import com.squareup.moshi.Moshi
+import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -99,7 +109,7 @@ class ValhallaRoutingProviderTest {
         assertTrue(result is RoutingResult.Success)
         val success = result as RoutingResult.Success
         assertEquals(1, success.routes.size)
-        assertEquals("Valhalla Comfort Routing Engine", success.providerName)
+        assertEquals("Valhalla Routing Engine", success.providerName)
 
         val route = success.routes.first()
         assertEquals(85.0, route.distanceKm, 0.1)
@@ -127,4 +137,47 @@ class ValhallaRoutingProviderTest {
         val unavailable = result as RoutingResult.Unavailable
         assertEquals("No Valhalla routes found", unavailable.title)
     }
+
+    @Test
+    fun `vehicle categories map to distinct supported Valhalla costing profiles`() {
+        assertEquals("motor_scooter", ValhallaRoutingProvider.resolveCostingProfile(VehicleType.TWO_WHEELER))
+        assertEquals("taxi", ValhallaRoutingProvider.resolveCostingProfile(VehicleType.TAXI))
+        assertEquals("bus", ValhallaRoutingProvider.resolveCostingProfile(VehicleType.BUS))
+        assertEquals("truck", ValhallaRoutingProvider.resolveCostingProfile(VehicleType.HEAVY_VEHICLE))
+        assertEquals("pedestrian", ValhallaRoutingProvider.resolveCostingProfile(VehicleType.WALKING))
+        assertEquals("auto", ValhallaRoutingProvider.resolveCostingProfile(VehicleType.SUV))
+        assertEquals("auto", ValhallaRoutingProvider.resolveCostingProfile(VehicleType.CAR))
+    }
+
+    @Test
+    fun `Valhalla request serializes highway and toll fields without car surface heuristic`() {
+        val moshi = Moshi.Builder().addLast(KotlinJsonAdapterFactory()).build()
+        val request = ValhallaRouteRequestDto(
+            locations = listOf(ValhallaLocationDto(13.0, 80.0), ValhallaLocationDto(13.1, 80.1)),
+            costing = "auto",
+            costingOptions = ValhallaCostingOptionsDto(
+                auto = ValhallaAutoCostingDto(useHighways = 0.0, useTolls = 0.0)
+            ),
+            alternates = 2
+        )
+
+        val json = moshi.adapter(ValhallaRouteRequestDto::class.java).toJson(request)
+        assertTrue(json.contains("\"use_highways\":0.0"))
+        assertTrue(json.contains("\"use_tolls\":0.0"))
+        assertFalse(json.contains("avoid_bad_surfaces"))
+    }
+
+    @Test
+    fun `Valhalla does not silently reuse the ContextRoute backend URL`() = runTest {
+        val result = ValhallaRoutingProvider().findRoutes(
+            start = GeoPoint(13.0, 80.0),
+            destination = GeoPoint(13.1, 80.1),
+            preferences = TravelPreferencesState(),
+            localHazards = emptyList()
+        )
+
+        assertTrue(result is RoutingResult.Unavailable)
+        assertTrue((result as RoutingResult.Unavailable).reason.contains("explicitly approved endpoint"))
+    }
+
 }
