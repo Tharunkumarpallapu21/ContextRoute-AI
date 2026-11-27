@@ -74,8 +74,19 @@ internal data class HazardResponseData(
 )
 
 @JsonClass(generateAdapter = true)
+internal data class HazardFeedMetadata(
+    val source: String? = null,
+    val retrieved_at: String? = null,
+    val observed_at: String? = null,
+    val freshness: String? = null,
+    val is_cached: Boolean? = null,
+    val attribution: String? = null
+)
+
+@JsonClass(generateAdapter = true)
 internal data class NearbyHazardListEnvelope(
-    val data: List<NearbyHazardDto>
+    val data: List<NearbyHazardDto>,
+    val meta: HazardFeedMetadata? = null
 )
 
 @JsonClass(generateAdapter = true)
@@ -324,7 +335,9 @@ class BackendApiClient(
                     backendReportId = item.id,
                     verificationStatus = item.status,
                     source = item.source,
-                    distanceMeters = item.distance_meters
+                    distanceMeters = item.distance_meters,
+                    expiresAtMillis = expiryMillis,
+                    feedFreshness = envelope.meta?.freshness
                 )
             }
         }
