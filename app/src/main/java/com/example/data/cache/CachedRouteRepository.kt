@@ -1,0 +1,117 @@
+package com.example.data.cache
+
+import android.util.Log
+import com.example.data.model.GeoPoint
+import com.example.data.model.RouteAlternative
+import com.example.data.model.RoutingResult
+import com.example.data.model.TravelPreferencesState
+import com.example.data.provider.RoutingProvider
+import com.squareup.moshi.Moshi
+import com.squareup.moshi.Types
+import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+
+data class CacheConfig(
+    val ttlMillis: Long = 24 * 60 * 60 * 1000L,           // 24h
+    val maxStaleMillis: Long = 7 * 24 * 60 * 60 * 1000L,  // 7d — hard floor
+    val maxCachedRoutes: Int = 200,                       // cap for storage
+    val schemaVersion: Int = 1
+)
+
+sealed class RouteResult {
+    data class LiveNetwork(val routes: List<RouteAlternative>) : RouteResult()
+    data class FreshCache(val routes: List<RouteAlternative>, val cachedAtMillis: Long) : RouteResult()
+    data class StaleCache(val routes: List<RouteAlternative>, val cachedAtMillis: Long, val ageMillis: Long) : RouteResult()
+    data class Error(val title: String, val reason: String) : RouteResult()
+}
+
+enum class RouteSource { LIVE_NETWORK, FRESH_CACHE, STALE_CACHE }
+
+class CachedRouteRepository(
+    private val dao: CachedRouteDao,
+    private val routingProvider: RoutingProvider,
+    private val moshi: Moshi = Moshi.Builder()
+        .addLast(KotlinJsonAdapterFactory())
+        .build(),
+    private val clock: () -> Long = System::currentTimeMillis,
+    private val config: CacheConfig = CacheConfig()
+) {
+    private val routeListAdapter = moshi.adapter<List<RouteAlternative>>(
+        Types.newParameterizedType(List::class.java, RouteAlternative::class.java)
+    )
+
+    suspend fun getRoute(
+        origin: GeoPoint,
+        destination: GeoPoint,
+        preferences: TravelPreferencesState,
+        profileId: String,
+        forceRefresh: Boolean = false,
+        costingMode: String = "auto"
+    ): RouteResult {
+        val now = clock()
+        val normOrigin = CacheKeyNormalizer.normalize(origin)
+        val normDest = CacheKeyNormalizer.normalize(destination)
+        val oLat = normOrigin.first
+        val dLat = normDest.first
+
+        val entity = runCatching { dao.find(oLat, dLat, costingMode, profileId) }.getOrNull()
+
+        if (!forceRefresh && entity != null) {
+            if (entity.schemaVersion < config.schemaVersion) {
+                // Mismatched schema -> delete stale row
+                runCatching { dao.evictOlderThan(Long.MAX_VALUE) }
+            } else if (now < entity.expiresAtMillis) {
+                val cachedRoutes = runCatching { routeListAdapter.fromJson(entity.routeJson) }.getOrNull()
+                if (!cachedRoutes.isNullOrEmpty()) {
+                    return RouteResult.FreshCache(cachedRoutes, entity.cachedAtMillis)
+                } else {
+                    // Deserialization failure on valid schema -> delete corrupt row
+                    runCatching { dao.evictOlderThan(Long.MAX_VALUE) }
+                }
+            }
+        }
+
+        // Network fetch attempt (cache miss, expired, schema mismatch, malformed, or forceRefresh)
+        val networkResult = runCatching {
+            routingProvider.findRoutes(origin, destination, preferences, emptyList())
+        }.getOrNull()
+
+        if (networkResult is RoutingResult.Success && networkResult.routes.isNotEmpty()) {
+            val serializedJson = runCatching { routeListAdapter.toJson(networkResult.routes) }.getOrNull()
+            if (!serializedJson.isNullOrBlank()) {
+                val newEntity = CachedRouteEntity(
+                    originKey = oLat,
+                    destinationKey = dLat,
+                    costingMode = costingMode,
+                    profileId = profileId,
+                    routeJson = serializedJson,
+                    schemaVersion = config.schemaVersion,
+                    cachedAtMillis = now,
+                    expiresAtMillis = now + config.ttlMillis
+                )
+                runCatching {
+                    dao.upsert(newEntity)
+                    val currentCount = dao.count()
+                    if (currentCount > config.maxCachedRoutes) {
+                        dao.evictOldest(currentCount - config.maxCachedRoutes)
+                    }
+                }
+            }
+            return RouteResult.LiveNetwork(networkResult.routes)
+        }
+
+        // Stale fallback (reached when network fetch fails or is unavailable)
+        if (entity != null) {
+            val age = now - entity.cachedAtMillis
+            if (age <= config.maxStaleMillis) {
+                val cachedRoutes = runCatching { routeListAdapter.fromJson(entity.routeJson) }.getOrNull()
+                if (!cachedRoutes.isNullOrEmpty()) {
+                    return RouteResult.StaleCache(cachedRoutes, entity.cachedAtMillis, age)
+                }
+            }
+            // Older than maxStale or deserialization failed -> delete stale row
+            runCatching { dao.evictOlderThan(Long.MAX_VALUE) }
+        }
+
+        return RouteResult.Error("Offline", "No route available offline. Connect to plan this route.")
+    }
+}

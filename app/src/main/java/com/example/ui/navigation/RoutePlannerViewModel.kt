@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.local.HazardReportStore
+import com.example.data.local.IndiaFormatters
 import com.example.data.local.LocationFetchResult
 import com.example.data.local.LocationHelper
 import com.example.data.local.RecentSearchesStore
@@ -97,6 +98,9 @@ data class RoutePlannerUiState(
     val remainingDistanceKm: Double? = null,
     val remainingMinutes: Int? = null,
     val useValhallaRouting: Boolean = false,
+    val cachedRouteSource: com.example.data.cache.RouteSource? = null,
+    val cachedRouteAgeMillis: Long? = null,
+    val cacheStatusMessage: String? = null,
     val wizardState: RouteWizardState = RouteWizardState()
 ) {
     val canFindRoutes: Boolean
@@ -146,6 +150,7 @@ class RoutePlannerViewModel(
     private var activeGeocodingProvider: GeocodingProvider = geocodingProvider
     private var activeRoutingProvider: RoutingProvider = routingProvider
     private var offlineSyncManager: OfflineSyncManager? = null
+    private var cachedRouteRepository: com.example.data.cache.CachedRouteRepository? = null
 
     fun attachContext(context: Context) {
         if (appContext != null) {
@@ -167,6 +172,12 @@ class RoutePlannerViewModel(
         } else {
             BackendRoutingProvider(clientProv, routingProvider)
         }
+
+        val routeDb = com.example.data.cache.CachedRouteDatabase.getInstance(appCtx)
+        cachedRouteRepository = com.example.data.cache.CachedRouteRepository(
+            dao = routeDb.cachedRouteDao(),
+            routingProvider = activeRoutingProvider
+        )
 
         val syncMgr = OfflineSyncManager(clientProv, hStore)
         offlineSyncManager = syncMgr
@@ -912,7 +923,10 @@ class RoutePlannerViewModel(
             it.copy(
                 isLoadingRoutes = true,
                 routingResult = null,
-                selectedRouteIndex = 0
+                selectedRouteIndex = 0,
+                cachedRouteSource = null,
+                cachedRouteAgeMillis = null,
+                cacheStatusMessage = null
             )
         }
 
@@ -930,41 +944,106 @@ class RoutePlannerViewModel(
                 destinationId = state.destinationSelection.linkedDestinationId
             )
 
-            val ctx = appContext
-            if (ctx != null && !LocationHelper.isNetworkAvailable(ctx)) {
-                if (!isActive) return@launch
-                _uiState.update {
-                    it.copy(
-                        isLoadingRoutes = false,
-                        routingResult = RoutingResult.Unavailable(
-                            title = "Internet connection unavailable",
-                            reason = "Real route calculation via OSRM requires an active internet connection. Connect to the internet and tap Retry."
-                        )
-                    )
-                }
-                return@launch
-            }
-
-            val result = activeRoutingProvider.findRoutes(
-                start = startCoords,
-                destination = destCoords,
-                preferences = preferences,
-                localHazards = _uiState.value.localHazards
-            )
-
-            if (!isActive) return@launch
-
+            val repo = cachedRouteRepository
             val focusCenter = GeoPoint(
                 (startCoords.latitude + destCoords.latitude) / 2.0,
                 (startCoords.longitude + destCoords.longitude) / 2.0
             )
-            _uiState.update {
-                it.copy(
-                    isLoadingRoutes = false,
-                    routingResult = result,
-                    selectedRouteIndex = 0,
-                    mapCenter = focusCenter
+
+            if (repo != null) {
+                val profileId = preferences.routePreferences.firstOrNull()?.id ?: "default_profile"
+                when (val cacheRes = repo.getRoute(startCoords, destCoords, preferences, profileId)) {
+                    is com.example.data.cache.RouteResult.LiveNetwork -> {
+                        if (!isActive) return@launch
+                        _uiState.update {
+                            it.copy(
+                                isLoadingRoutes = false,
+                                routingResult = RoutingResult.Success(cacheRes.routes, "ContextRoute API", "auto"),
+                                selectedRouteIndex = 0,
+                                mapCenter = focusCenter,
+                                cachedRouteSource = com.example.data.cache.RouteSource.LIVE_NETWORK,
+                                cachedRouteAgeMillis = null,
+                                cacheStatusMessage = null
+                            )
+                        }
+                    }
+                    is com.example.data.cache.RouteResult.FreshCache -> {
+                        if (!isActive) return@launch
+                        val ageMs = System.currentTimeMillis() - cacheRes.cachedAtMillis
+                        val ageLabel = IndiaFormatters.formatRelativeAge(cacheRes.cachedAtMillis)
+                        _uiState.update {
+                            it.copy(
+                                isLoadingRoutes = false,
+                                routingResult = RoutingResult.Success(cacheRes.routes, "Local Cache", "cached"),
+                                selectedRouteIndex = 0,
+                                mapCenter = focusCenter,
+                                cachedRouteSource = com.example.data.cache.RouteSource.FRESH_CACHE,
+                                cachedRouteAgeMillis = ageMs,
+                                cacheStatusMessage = "Showing fresh cached route ($ageLabel)"
+                            )
+                        }
+                    }
+                    is com.example.data.cache.RouteResult.StaleCache -> {
+                        if (!isActive) return@launch
+                        val ageLabel = IndiaFormatters.formatRelativeAge(cacheRes.cachedAtMillis)
+                        _uiState.update {
+                            it.copy(
+                                isLoadingRoutes = false,
+                                routingResult = RoutingResult.Success(cacheRes.routes, "Local Cache (Offline)", "cached"),
+                                selectedRouteIndex = 0,
+                                mapCenter = focusCenter,
+                                cachedRouteSource = com.example.data.cache.RouteSource.STALE_CACHE,
+                                cachedRouteAgeMillis = cacheRes.ageMillis,
+                                cacheStatusMessage = "Offline — showing cached route from $ageLabel (may be outdated)"
+                            )
+                        }
+                    }
+                    is com.example.data.cache.RouteResult.Error -> {
+                        if (!isActive) return@launch
+                        _uiState.update {
+                            it.copy(
+                                isLoadingRoutes = false,
+                                routingResult = RoutingResult.Unavailable(cacheRes.title, cacheRes.reason),
+                                cachedRouteSource = null,
+                                cachedRouteAgeMillis = null,
+                                cacheStatusMessage = "${cacheRes.title}: ${cacheRes.reason}"
+                            )
+                        }
+                    }
+                }
+            } else {
+                val ctx = appContext
+                if (ctx != null && !LocationHelper.isNetworkAvailable(ctx)) {
+                    if (!isActive) return@launch
+                    _uiState.update {
+                        it.copy(
+                            isLoadingRoutes = false,
+                            routingResult = RoutingResult.Unavailable(
+                                title = "Internet connection unavailable",
+                                reason = "Real route calculation via OSRM requires an active internet connection. Connect to the internet and tap Retry."
+                            )
+                        )
+                    }
+                    return@launch
+                }
+
+                val result = activeRoutingProvider.findRoutes(
+                    start = startCoords,
+                    destination = destCoords,
+                    preferences = preferences,
+                    localHazards = _uiState.value.localHazards
                 )
+
+                if (!isActive) return@launch
+
+                _uiState.update {
+                    it.copy(
+                        isLoadingRoutes = false,
+                        routingResult = result,
+                        selectedRouteIndex = 0,
+                        mapCenter = focusCenter
+                    )
+                }
             }
         }
     }

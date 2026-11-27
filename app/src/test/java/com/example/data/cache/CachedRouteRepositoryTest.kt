@@ -1,0 +1,394 @@
+package com.example.data.cache
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.example.data.model.DataSourceProvenance
+import com.example.data.model.GeoPoint
+import com.example.data.model.HazardReport
+import com.example.data.model.RouteAlternative
+import com.example.data.model.RoutingResult
+import com.example.data.model.TravelPreferencesState
+import com.example.data.provider.RoutingProvider
+import com.squareup.moshi.Moshi
+import com.squareup.moshi.Types
+import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+private class FakeRoutingProvider(
+    var resultToReturn: RoutingResult = RoutingResult.Unavailable("Offline", "No network")
+) : RoutingProvider {
+    var callCount = 0
+
+    override suspend fun findRoutes(
+        start: GeoPoint,
+        destination: GeoPoint,
+        preferences: TravelPreferencesState,
+        localHazards: List<HazardReport>
+    ): RoutingResult {
+        callCount++
+        return resultToReturn
+    }
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class CachedRouteRepositoryTest {
+
+    private lateinit var db: CachedRouteDatabase
+    private lateinit var dao: CachedRouteDao
+    private lateinit var moshi: Moshi
+    private var currentTime = 1_000_000_000L
+
+    private val origin = GeoPoint(13.0827, 80.2707)
+    private val destination = GeoPoint(13.6288, 79.4192)
+    private val prefs = TravelPreferencesState()
+    private val profileId = "profile_test"
+
+    private val sampleRoute = RouteAlternative(
+        routeId = "r1",
+        routeLabel = "Route 1",
+        geometry = listOf(origin, destination),
+        distanceKm = 85.0,
+        durationMinutes = 75,
+        characteristics = listOf("Fastest"),
+        highwayNames = listOf("NH44"),
+        tollNote = null,
+        roadConditionNote = null,
+        suitabilityReasons = emptyList(),
+        preferenceCaveats = emptyList(),
+        nearbyHazards = emptyList(),
+        steps = emptyList(),
+        provenance = DataSourceProvenance.ACTUAL_PROVIDER
+    )
+
+    @Before
+    fun setUp() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        db = Room.inMemoryDatabaseBuilder(context, CachedRouteDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        dao = db.cachedRouteDao()
+        moshi = Moshi.Builder().addLast(KotlinJsonAdapterFactory()).build()
+    }
+
+    @After
+    fun tearDown() {
+        db.close()
+    }
+
+    private fun createRepository(
+        provider: RoutingProvider,
+        config: CacheConfig = CacheConfig()
+    ): CachedRouteRepository {
+        return CachedRouteRepository(
+            dao = dao,
+            routingProvider = provider,
+            moshi = moshi,
+            clock = { currentTime },
+            config = config
+        )
+    }
+
+    private fun serializeRoutes(routes: List<RouteAlternative>): String {
+        val adapter = moshi.adapter<List<RouteAlternative>>(
+            Types.newParameterizedType(List::class.java, RouteAlternative::class.java)
+        )
+        return adapter.toJson(routes)
+    }
+
+    // 1. Fresh cache hit, offline — provider never called (callCount == 0)
+    @Test
+    fun `test 1 - fresh cache hit offline returns FreshCache and never calls provider`() = runTest {
+        val (normO, normD) = Pair(CacheKeyNormalizer.normalize(origin), CacheKeyNormalizer.normalize(destination))
+        val json = serializeRoutes(listOf(sampleRoute))
+
+        dao.upsert(
+            CachedRouteEntity(
+                originKey = normO.first,
+                destinationKey = normD.first,
+                costingMode = "auto",
+                profileId = profileId,
+                routeJson = json,
+                schemaVersion = 1,
+                cachedAtMillis = currentTime - 1000L,
+                expiresAtMillis = currentTime + 100_000L // Fresh
+            )
+        )
+
+        val fakeProvider = FakeRoutingProvider(RoutingResult.Unavailable("Error", "Network down"))
+        val repo = createRepository(fakeProvider)
+
+        val result = repo.getRoute(origin, destination, prefs, profileId)
+
+        assertTrue(result is RouteResult.FreshCache)
+        assertEquals(0, fakeProvider.callCount)
+        assertEquals(listOf(sampleRoute), (result as RouteResult.FreshCache).routes)
+    }
+
+    // 2. Expired cache, online — provider returns Success, DB updated
+    @Test
+    fun `test 2 - expired cache online fetches network and updates cache`() = runTest {
+        val (normO, normD) = Pair(CacheKeyNormalizer.normalize(origin), CacheKeyNormalizer.normalize(destination))
+        val oldJson = serializeRoutes(listOf(sampleRoute))
+
+        dao.upsert(
+            CachedRouteEntity(
+                originKey = normO.first,
+                destinationKey = normD.first,
+                costingMode = "auto",
+                profileId = profileId,
+                routeJson = oldJson,
+                schemaVersion = 1,
+                cachedAtMillis = currentTime - 200_000L,
+                expiresAtMillis = currentTime - 100_000L // Expired
+            )
+        )
+
+        val fakeProvider = FakeRoutingProvider(
+            RoutingResult.Success(listOf(sampleRoute), "OSRM", "driving")
+        )
+        val repo = createRepository(fakeProvider)
+
+        val result = repo.getRoute(origin, destination, prefs, profileId)
+
+        assertTrue(result is RouteResult.LiveNetwork)
+        assertEquals(1, fakeProvider.callCount)
+
+        val updatedEntity = dao.find(normO.first, normD.first, "auto", profileId)
+        assertNotNull(updatedEntity)
+        assertEquals(currentTime, updatedEntity?.cachedAtMillis)
+    }
+
+    // 3. Expired cache, offline — within maxStale returns StaleCache
+    @Test
+    fun `test 3 - expired cache offline within maxStale returns StaleCache`() = runTest {
+        val (normO, normD) = Pair(CacheKeyNormalizer.normalize(origin), CacheKeyNormalizer.normalize(destination))
+        val json = serializeRoutes(listOf(sampleRoute))
+
+        val cachedAt = currentTime - 2 * 24 * 60 * 60 * 1000L // 2 days ago
+        dao.upsert(
+            CachedRouteEntity(
+                originKey = normO.first,
+                destinationKey = normD.first,
+                costingMode = "auto",
+                profileId = profileId,
+                routeJson = json,
+                schemaVersion = 1,
+                cachedAtMillis = cachedAt,
+                expiresAtMillis = currentTime - 1000L // Expired
+            )
+        )
+
+        val fakeProvider = FakeRoutingProvider(RoutingResult.Unavailable("Error", "Offline"))
+        val repo = createRepository(fakeProvider)
+
+        val result = repo.getRoute(origin, destination, prefs, profileId)
+
+        assertTrue(result is RouteResult.StaleCache)
+        val stale = result as RouteResult.StaleCache
+        assertEquals(cachedAt, stale.cachedAtMillis)
+        assertEquals(listOf(sampleRoute), stale.routes)
+    }
+
+    // 4. Expired cache, offline, beyond maxStale — returns Error and deletes stale row
+    @Test
+    fun `test 4 - expired cache offline beyond maxStale returns Error and deletes row`() = runTest {
+        val (normO, normD) = Pair(CacheKeyNormalizer.normalize(origin), CacheKeyNormalizer.normalize(destination))
+        val json = serializeRoutes(listOf(sampleRoute))
+
+        val cachedAt = currentTime - 8 * 24 * 60 * 60 * 1000L // 8 days ago (> 7 days maxStale)
+        dao.upsert(
+            CachedRouteEntity(
+                originKey = normO.first,
+                destinationKey = normD.first,
+                costingMode = "auto",
+                profileId = profileId,
+                routeJson = json,
+                schemaVersion = 1,
+                cachedAtMillis = cachedAt,
+                expiresAtMillis = cachedAt + 24 * 60 * 60 * 1000L
+            )
+        )
+
+        val fakeProvider = FakeRoutingProvider(RoutingResult.Unavailable("Error", "Offline"))
+        val repo = createRepository(fakeProvider)
+
+        val result = repo.getRoute(origin, destination, prefs, profileId)
+
+        assertTrue(result is RouteResult.Error)
+        assertNull(dao.find(normO.first, normD.first, "auto", profileId))
+    }
+
+    // 5. Cache miss, online — inserts new row
+    @Test
+    fun `test 5 - cache miss online returns LiveNetwork and inserts row`() = runTest {
+        val (normO, normD) = Pair(CacheKeyNormalizer.normalize(origin), CacheKeyNormalizer.normalize(destination))
+        val fakeProvider = FakeRoutingProvider(
+            RoutingResult.Success(listOf(sampleRoute), "OSRM", "driving")
+        )
+        val repo = createRepository(fakeProvider)
+
+        val result = repo.getRoute(origin, destination, prefs, profileId)
+
+        assertTrue(result is RouteResult.LiveNetwork)
+        assertEquals(1, dao.count())
+        assertNotNull(dao.find(normO.first, normD.first, "auto", profileId))
+    }
+
+    // 6. Cache miss, offline — returns Error
+    @Test
+    fun `test 6 - cache miss offline returns Error`() = runTest {
+        val fakeProvider = FakeRoutingProvider(RoutingResult.Unavailable("Error", "Offline"))
+        val repo = createRepository(fakeProvider)
+
+        val result = repo.getRoute(origin, destination, prefs, profileId)
+
+        assertTrue(result is RouteResult.Error)
+        assertEquals(0, dao.count())
+    }
+
+    // 7. Schema version mismatch — deletes old row and inserts new schemaVersion = 1 row
+    @Test
+    fun `test 7 - schema version mismatch treats as miss and replaces with new version`() = runTest {
+        val (normO, normD) = Pair(CacheKeyNormalizer.normalize(origin), CacheKeyNormalizer.normalize(destination))
+
+        dao.upsert(
+            CachedRouteEntity(
+                originKey = normO.first,
+                destinationKey = normD.first,
+                costingMode = "auto",
+                profileId = profileId,
+                routeJson = "old_schema_json",
+                schemaVersion = 0, // Mismatched
+                cachedAtMillis = currentTime - 1000L,
+                expiresAtMillis = currentTime + 100_000L
+            )
+        )
+
+        val fakeProvider = FakeRoutingProvider(
+            RoutingResult.Success(listOf(sampleRoute), "OSRM", "driving")
+        )
+        val repo = createRepository(fakeProvider)
+
+        val result = repo.getRoute(origin, destination, prefs, profileId)
+
+        assertTrue(result is RouteResult.LiveNetwork)
+        val newEntity = dao.find(normO.first, normD.first, "auto", profileId)
+        assertNotNull(newEntity)
+        assertEquals(1, newEntity?.schemaVersion)
+    }
+
+    // 8. forceRefresh = true bypasses fresh cache
+    @Test
+    fun `test 8 - forceRefresh true bypasses fresh cache and calls provider`() = runTest {
+        val (normO, normD) = Pair(CacheKeyNormalizer.normalize(origin), CacheKeyNormalizer.normalize(destination))
+        val json = serializeRoutes(listOf(sampleRoute))
+
+        dao.upsert(
+            CachedRouteEntity(
+                originKey = normO.first,
+                destinationKey = normD.first,
+                costingMode = "auto",
+                profileId = profileId,
+                routeJson = json,
+                schemaVersion = 1,
+                cachedAtMillis = currentTime,
+                expiresAtMillis = currentTime + 100_000L
+            )
+        )
+
+        val fakeProvider = FakeRoutingProvider(
+            RoutingResult.Success(listOf(sampleRoute), "OSRM", "driving")
+        )
+        val repo = createRepository(fakeProvider)
+
+        val result = repo.getRoute(origin, destination, prefs, profileId, forceRefresh = true)
+
+        assertTrue(result is RouteResult.LiveNetwork)
+        assertEquals(1, fakeProvider.callCount)
+    }
+
+    // 9. Cache cap — 200 row limit enforced
+    @Test
+    fun `test 9 - cache cap evicts oldest row when capacity exceeded`() = runTest {
+        val config = CacheConfig(maxCachedRoutes = 200)
+        val fakeProvider = FakeRoutingProvider(
+            RoutingResult.Success(listOf(sampleRoute), "OSRM", "driving")
+        )
+        val repo = createRepository(fakeProvider, config)
+
+        // Pre-fill 200 rows with distinct origin keys
+        for (i in 1..200) {
+            val timeOffset = i * 1000L
+            dao.upsert(
+                CachedRouteEntity(
+                    originKey = i.toLong(),
+                    destinationKey = 100L,
+                    costingMode = "auto",
+                    profileId = profileId,
+                    routeJson = "json_$i",
+                    schemaVersion = 1,
+                    cachedAtMillis = timeOffset,
+                    expiresAtMillis = timeOffset + 100_000L
+                )
+            )
+        }
+        assertEquals(200, dao.count())
+
+        // Insert 201st route
+        val newOrigin = GeoPoint(20.0, 80.0)
+        val (normNewO, normNewD) = Pair(CacheKeyNormalizer.normalize(newOrigin), CacheKeyNormalizer.normalize(destination))
+
+        repo.getRoute(newOrigin, destination, prefs, profileId)
+
+        assertEquals(200, dao.count())
+        // Oldest row (originKey = 1L) should be evicted
+        assertNull(dao.find(1L, 100L, "auto", profileId))
+        // New row (201st) is present
+        assertNotNull(dao.find(normNewO.first, normNewD.first, "auto", profileId))
+    }
+
+    // 10. Deserialization failure treats as cache miss
+    @Test
+    fun `test 10 - deserialization failure on valid row treats as miss and replaces with fresh data`() = runTest {
+        val (normO, normD) = Pair(CacheKeyNormalizer.normalize(origin), CacheKeyNormalizer.normalize(destination))
+
+        dao.upsert(
+            CachedRouteEntity(
+                originKey = normO.first,
+                destinationKey = normD.first,
+                costingMode = "auto",
+                profileId = profileId,
+                routeJson = "{not_a_valid_json_string}",
+                schemaVersion = 1,
+                cachedAtMillis = currentTime,
+                expiresAtMillis = currentTime + 100_000L
+            )
+        )
+
+        val fakeProvider = FakeRoutingProvider(
+            RoutingResult.Success(listOf(sampleRoute), "OSRM", "driving")
+        )
+        val repo = createRepository(fakeProvider)
+
+        val result = repo.getRoute(origin, destination, prefs, profileId)
+
+        assertTrue(result is RouteResult.LiveNetwork)
+        val updatedEntity = dao.find(normO.first, normD.first, "auto", profileId)
+        assertNotNull(updatedEntity)
+        assertTrue(updatedEntity?.routeJson?.contains("r1") == true)
+    }
+}
