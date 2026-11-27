@@ -18,7 +18,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class OsrmRoutingProviderTest {
+class BackendRoutingProviderTest {
 
     @Test
     fun `backend url validator rejects blank and enforces https in release`() {
@@ -40,8 +40,8 @@ class OsrmRoutingProviderTest {
     }
 
     @Test
-    fun `osrm provider returns success when valid osrm json is parsed`() {
-        val rawJson = OsrmRoutingProvider.parseOsrmRouteJson(
+    fun `backend Valhalla provider returns success when valid backend Valhalla json is parsed`() {
+        val rawJson = BackendRoutingProvider.parseOsrmRouteJson(
             rawJson = """
                 {
                   "code": "Ok",
@@ -69,7 +69,7 @@ class OsrmRoutingProviderTest {
 
     @Test
     fun `unsupported journey and accessibility context is disclosed and not claimed as tailored`() {
-        val result = OsrmRoutingProvider.parseOsrmRouteJson(
+        val result = BackendRoutingProvider.parseOsrmRouteJson(
             rawJson = """
                 {
                   "code": "Ok",
@@ -104,7 +104,7 @@ class OsrmRoutingProviderTest {
 
     @Test
     fun `Valhalla provider costing order is preserved instead of being replaced by fastest first`() {
-        val result = OsrmRoutingProvider.parseOsrmRouteJson(
+        val result = BackendRoutingProvider.parseOsrmRouteJson(
             rawJson = """
                 {
                   "code": "Ok",
@@ -133,7 +133,7 @@ class OsrmRoutingProviderTest {
 
     @Test
     fun `Valhalla pedestrian applied context is not described as unsupported`() {
-        val result = OsrmRoutingProvider.parseOsrmRouteJson(
+        val result = BackendRoutingProvider.parseOsrmRouteJson(
             rawJson = """
                 {
                   "code":"Ok",
@@ -170,7 +170,7 @@ class OsrmRoutingProviderTest {
 
     @Test
     fun `Valhalla toll highway and rough road attributes are surfaced as provider evidence`() {
-        val result = OsrmRoutingProvider.parseOsrmRouteJson(
+        val result = BackendRoutingProvider.parseOsrmRouteJson(
             rawJson = """
                 {
                   "code": "Ok",
@@ -244,7 +244,7 @@ class OsrmRoutingProviderTest {
                 .build()
         }.build()
 
-        val result = OsrmRoutingProvider(client = http).findRoutes(
+        val result = BackendRoutingProvider(client = http).findRoutes(
             start = com.example.data.model.GeoPoint(13.0827, 80.2707),
             destination = com.example.data.model.GeoPoint(13.6288, 79.4192),
             preferences = TravelPreferencesState(),
@@ -291,14 +291,14 @@ class OsrmRoutingProviderTest {
     @Test
     fun `parse backend error message extracts detail and message fields`() {
         val detailJson = """{"error": {"code": "http_400", "message": "No drivable route found between these locations."}}"""
-        val detailExtracted = OsrmRoutingProvider.parseBackendErrorMessage(detailJson)
+        val detailExtracted = BackendRoutingProvider.parseBackendErrorMessage(detailJson)
         assertEquals("No drivable route found between these locations.", detailExtracted)
 
         val directDetail = """{"detail": "Routing service is temporarily unavailable."}"""
-        val extracted = OsrmRoutingProvider.parseBackendErrorMessage(directDetail)
+        val extracted = BackendRoutingProvider.parseBackendErrorMessage(directDetail)
         assertEquals("Routing service is temporarily unavailable.", extracted)
 
-        val emptyExtracted = OsrmRoutingProvider.parseBackendErrorMessage("")
+        val emptyExtracted = BackendRoutingProvider.parseBackendErrorMessage("")
         assertEquals("", emptyExtracted)
     }
 }
