@@ -14,10 +14,19 @@ import com.example.data.model.VehicleType
 import com.squareup.moshi.Json
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
+import java.io.IOException
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.util.Locale
@@ -196,50 +205,78 @@ class OsrmRoutingProvider(
             .post(payload.toRequestBody("application/json".toMediaType()))
             .build()
 
-        runCatching {
-            client.newCall(request).execute().use { response ->
-                val body = response.body?.string().orEmpty()
-                if (!response.isSuccessful) {
-                    val serverDetail = parseBackendErrorMessage(body)
-                    val titleText = when (response.code) {
-                        400 -> "No routes available"
-                        503 -> "Routing service unavailable"
-                        else -> "Routing service error"
-                    }
-                    val reasonText = serverDetail.ifBlank {
-                        "The OSRM routing provider returned HTTP ${response.code}. No routes were found."
-                    }
-                    return@withContext RoutingResult.Unavailable(
-                        title = titleText,
-                        reason = reasonText
-                    )
+        try {
+            var responseBody: String? = null
+            for (attempt in 0 until MAX_ATTEMPTS) {
+                val response = try {
+                    executeCancellable(client.newCall(request))
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (networkError: IOException) {
+                    if (attempt == MAX_ATTEMPTS - 1) throw networkError
+                    delay(RETRY_BASE_DELAY_MS shl attempt)
+                    continue
                 }
-                val envelopeAdapter = moshi.adapter(BackendRoutingEnvelopeDto::class.java)
-                val envelope = runCatching { envelopeAdapter.fromJson(body) }.getOrNull()
-                val backendData = envelope?.data
-                val backendRoutes = backendData?.routes.orEmpty()
-                if (backendRoutes.isEmpty()) {
-                    return@withContext RoutingResult.Unavailable(
-                        title = "No routes found",
-                        reason = "The routing provider returned zero routes for this start and destination."
-                    )
+
+                var retryableStatus = false
+                response.use {
+                    if (it.code == 429 || it.code in 500..599) {
+                        if (attempt == MAX_ATTEMPTS - 1) {
+                            throw IOException("Routing backend temporarily unavailable (HTTP ${it.code}).")
+                        }
+                        retryableStatus = true
+                    } else if (!it.isSuccessful) {
+                        val body = it.body?.string().orEmpty()
+                        val serverDetail = parseBackendErrorMessage(body)
+                        val titleText = when (it.code) {
+                            400 -> "No routes available"
+                            503 -> "Routing service unavailable"
+                            else -> "Routing service error"
+                        }
+                        val reasonText = serverDetail.ifBlank {
+                            "The configured routing provider returned HTTP ${it.code}. No routes were found."
+                        }
+                        return@withContext RoutingResult.Unavailable(title = titleText, reason = reasonText)
+                    } else {
+                        responseBody = it.body?.string().orEmpty()
+                    }
                 }
-                val osrmRoutes = backendRoutes.map(BackendRouteDto::toOsrmRouteDto)
-                val convertedJson = moshi.adapter(OsrmResponseDto::class.java)
-                    .toJson(OsrmResponseDto(code = "Ok", routes = osrmRoutes))
-                parseOsrmRouteJson(
-                    rawJson = convertedJson,
-                    preferences = preferences,
-                    localHazards = localHazards,
-                    profileUsed = backendData?.profileUsed ?: osrmProfile,
-                    providerName = backendData?.provider ?: "OSRM",
-                    providerAppliedPreferences = backendData?.providerAppliedPreferences.orEmpty()
-                        .mapNotNull { id -> RoutePreferenceOption.values().firstOrNull { it.id == id } }
-                        .toSet(),
-                    providerNotes = backendData?.providerNotes.orEmpty()
+                if (responseBody != null) break
+                if (retryableStatus) delay(RETRY_BASE_DELAY_MS shl attempt)
+            }
+
+            val body = responseBody ?: throw IOException("Routing backend returned no response body.")
+            val envelopeAdapter = moshi.adapter(BackendRoutingEnvelopeDto::class.java)
+            val envelope = runCatching { envelopeAdapter.fromJson(body) }.getOrNull()
+                ?: return@withContext RoutingResult.Unavailable(
+                    title = "Invalid routing response",
+                    reason = "The ContextRoute backend returned an invalid route response envelope."
+                )
+            val backendData = envelope.data
+            val backendRoutes = backendData?.routes.orEmpty()
+            if (backendRoutes.isEmpty()) {
+                return@withContext RoutingResult.Unavailable(
+                    title = "No routes found",
+                    reason = "The routing provider returned zero routes for this start and destination."
                 )
             }
-        }.getOrElse { err ->
+            val osrmRoutes = backendRoutes.map(BackendRouteDto::toOsrmRouteDto)
+            val convertedJson = moshi.adapter(OsrmResponseDto::class.java)
+                .toJson(OsrmResponseDto(code = "Ok", routes = osrmRoutes))
+            parseOsrmRouteJson(
+                rawJson = convertedJson,
+                preferences = preferences,
+                localHazards = localHazards,
+                profileUsed = backendData?.profileUsed ?: osrmProfile,
+                providerName = backendData?.provider ?: "OSRM",
+                providerAppliedPreferences = backendData?.providerAppliedPreferences.orEmpty()
+                    .mapNotNull { id -> RoutePreferenceOption.values().firstOrNull { it.id == id } }
+                    .toSet(),
+                providerNotes = backendData?.providerNotes.orEmpty()
+            )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (err: Exception) {
             when (err) {
                 is java.net.UnknownHostException, is java.net.ConnectException -> {
                     RoutingResult.Unavailable(
@@ -253,7 +290,7 @@ class OsrmRoutingProvider(
                         reason = "The request timed out while communicating with the routing backend. Please try again."
                     )
                 }
-                is java.io.IOException -> {
+                is IOException -> {
                     RoutingResult.Unavailable(
                         title = "Network error",
                         reason = "A network error occurred while reaching the routing backend (${err.message ?: "IOException"})."
@@ -286,9 +323,28 @@ class OsrmRoutingProvider(
             }.getOrDefault("")
         }
 
+        private const val MAX_ATTEMPTS = 3
+        private const val RETRY_BASE_DELAY_MS = 250L
+
+        private suspend fun executeCancellable(call: Call): Response =
+            suspendCancellableCoroutine { continuation ->
+                continuation.invokeOnCancellation { call.cancel() }
+                call.enqueue(object : Callback {
+                    override fun onFailure(call: Call, error: IOException) {
+                        if (continuation.isActive) continuation.resumeWithException(error)
+                    }
+
+                    override fun onResponse(call: Call, response: Response) {
+                        if (continuation.isActive) continuation.resume(response) else response.close()
+                    }
+                })
+            }
+
         fun defaultOkHttpClient(): OkHttpClient = OkHttpClient.Builder()
             .connectTimeout(10, TimeUnit.SECONDS)
             .readTimeout(15, TimeUnit.SECONDS)
+            .writeTimeout(10, TimeUnit.SECONDS)
+            .callTimeout(20, TimeUnit.SECONDS)
             .build()
 
         fun parseOsrmRouteJson(
