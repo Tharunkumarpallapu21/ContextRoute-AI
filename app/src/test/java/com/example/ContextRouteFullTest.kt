@@ -178,7 +178,7 @@ class ContextRouteFullTest {
             routePreferences = setOf(RoutePreferenceOption.AVOID_TOLLS, RoutePreferenceOption.BETTER_ROAD_QUALITY)
         )
 
-        val result = BackendRoutingProvider.parseOsrmRouteJson(
+        val result = BackendRoutingProvider.parseBackendRouteJson(
             rawJson = sampleOsrmJson,
             preferences = prefs,
             localHazards = listOf(nearbyHazard),
@@ -195,7 +195,7 @@ class ContextRouteFullTest {
         assertEquals(1, firstRoute.nearbyHazards.size)
         assertTrue(firstRoute.preferenceCaveats.any { it.contains("toll-free", ignoreCase = true) })
 
-        val unavailable = BackendRoutingProvider.parseOsrmRouteJson(
+        val unavailable = BackendRoutingProvider.parseBackendRouteJson(
             rawJson = """{"code":"NoRoute","message":"Impossible route"}""",
             preferences = prefs,
             localHazards = emptyList(),
