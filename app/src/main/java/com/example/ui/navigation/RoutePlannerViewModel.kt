@@ -39,6 +39,8 @@ import com.example.data.remote.BackendClientProvider
 import com.example.data.remote.OfflineSyncManager
 import com.example.data.repository.LocalExploreRepository
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -150,6 +152,7 @@ class RoutePlannerViewModel(
     private var activeGeocodingProvider: GeocodingProvider = geocodingProvider
     private var activeRoutingProvider: RoutingProvider = routingProvider
     private var offlineSyncManager: OfflineSyncManager? = null
+    private var backendApiClient: BackendApiClient? = null
     private var cachedRouteRepository: com.example.data.cache.CachedRouteRepository? = null
 
     fun attachContext(context: Context) {
@@ -179,7 +182,9 @@ class RoutePlannerViewModel(
             routingProvider = activeRoutingProvider
         )
 
-        val syncMgr = OfflineSyncManager(BackendApiClient(appCtx), hStore)
+        val apiClient = BackendApiClient(appCtx)
+        backendApiClient = apiClient
+        val syncMgr = OfflineSyncManager(apiClient, hStore)
         offlineSyncManager = syncMgr
 
         refreshConnectivityState()
@@ -199,6 +204,44 @@ class RoutePlannerViewModel(
             refreshUserGpsLocation(centerMapIfIdle = true, setAsStartIfUnset = true)
         } else {
             _uiState.update { it.copy(gpsStatus = GpsBannerStatus.PermissionDenied) }
+        }
+    }
+
+    private suspend fun fetchCommunityHazards(
+        origin: GeoPoint,
+        destination: GeoPoint
+    ): Pair<List<HazardReport>, String> {
+        val client = backendApiClient
+            ?: return emptyList<HazardReport>() to "Community hazard feed is not configured; only device-saved reports are considered."
+        if (!_uiState.value.isNetworkAvailable) {
+            return emptyList<HazardReport>() to "Offline: community hazard feed unavailable; only device-saved reports are considered."
+        }
+
+        return coroutineScope {
+            val originRequest = async {
+                runCatching { client.getNearbyHazards(origin.latitude, origin.longitude, radiusMeters = 10_000) }
+            }
+            val destinationRequest = async {
+                runCatching { client.getNearbyHazards(destination.latitude, destination.longitude, radiusMeters = 10_000) }
+            }
+            val originResult = originRequest.await()
+            val destinationResult = destinationRequest.await()
+            val reports = (
+                originResult.getOrDefault(emptyList()) +
+                    destinationResult.getOrDefault(emptyList())
+                ).distinctBy { it.backendReportId ?: it.reportId }
+
+            val message = when {
+                originResult.isSuccess && destinationResult.isSuccess && reports.isEmpty() ->
+                    "No active community reports were returned within 10 km of the origin and destination. Intermediate route segments were not exhaustively queried; absence of reports is not evidence of clear roads."
+                originResult.isSuccess && destinationResult.isSuccess ->
+                    "${reports.size} active community report(s) returned from 10 km searches around the origin and destination. Intermediate route segments were not exhaustively queried."
+                originResult.isSuccess || destinationResult.isSuccess ->
+                    "Community feed was available for only one endpoint area. Intermediate route segments and the unavailable endpoint area were not checked."
+                else ->
+                    "Community hazard feed unavailable; only reports saved on this device are considered."
+            }
+            reports to message
         }
     }
 
@@ -946,6 +989,10 @@ class RoutePlannerViewModel(
                 destinationId = state.destinationSelection.linkedDestinationId
             )
 
+            val (communityHazards, communityFeedMessage) = fetchCommunityHazards(startCoords, destCoords)
+            val routeHazards = (state.localHazards + communityHazards)
+                .distinctBy { it.backendReportId ?: it.reportId }
+
             val repo = cachedRouteRepository
             val focusCenter = GeoPoint(
                 (startCoords.latitude + destCoords.latitude) / 2.0,
@@ -954,7 +1001,15 @@ class RoutePlannerViewModel(
 
             if (repo != null) {
                 val profileId = preferences.selectedProfileId ?: "default_profile"
-                when (val cacheRes = repo.getRoute(startCoords, destCoords, preferences, profileId, forceRefresh = forceRefresh, localHazards = state.localHazards)) {
+                when (val cacheRes = repo.getRoute(
+                    startCoords,
+                    destCoords,
+                    preferences,
+                    profileId,
+                    forceRefresh = forceRefresh,
+                    localHazards = routeHazards,
+                    communityFeedMessage = communityFeedMessage
+                )) {
                     is com.example.data.cache.RouteResult.LiveNetwork -> {
                         if (!isActive) return@launch
                         _uiState.update {
