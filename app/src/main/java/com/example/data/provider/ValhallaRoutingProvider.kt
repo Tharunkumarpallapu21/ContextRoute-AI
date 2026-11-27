@@ -38,6 +38,12 @@ class ValhallaRoutingProvider(
         preferences: TravelPreferencesState,
         localHazards: List<HazardReport>
     ): RoutingResult = withContext(Dispatchers.IO) {
+        if (preferences.selectedVehicle == com.example.data.model.VehicleType.WALKING) {
+            return@withContext RoutingResult.Unavailable(
+                title = "Walking routes unavailable",
+                reason = "The configured Valhalla request currently uses automobile costing; a walking profile is not configured."
+            )
+        }
         val baseUrlResult = BackendUrlValidator.validateBaseUrl()
         if (baseUrlResult.isFailure && valhallaUrlOverride == null) {
             val err = baseUrlResult.exceptionOrNull()
