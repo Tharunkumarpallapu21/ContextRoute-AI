@@ -38,12 +38,17 @@ import org.robolectric.annotation.Config
 private class MockRoutingProvider(
     var result: RoutingResult = RoutingResult.Unavailable("Error", "Offline")
 ) : RoutingProvider {
+    var callCount = 0
+
     override suspend fun findRoutes(
         start: GeoPoint,
         destination: GeoPoint,
         preferences: TravelPreferencesState,
         localHazards: List<HazardReport>
-    ): RoutingResult = result
+    ): RoutingResult {
+        callCount++
+        return result
+    }
 }
 
 private class MockDao : CachedRouteDao {
@@ -258,5 +263,89 @@ class RoutePlannerViewModelCacheTest {
         viewModelB.findRoutes(TravelPreferencesState(selectedProfileId = "pregnant_profile"))
 
         assertEquals(2, sharedDao.count())
+    }
+
+    @Test
+    fun `end-to-end real-time routing lifecycle on arbitrary coordinates transitions cleanly across states`() = runTest {
+        val viewModel = RoutePlannerViewModel()
+
+        val p1 = GeoPoint(18.5204, 73.8567) // Pune
+        val p2 = GeoPoint(19.0760, 72.8777) // Mumbai
+
+        val mockRoute1 = RouteAlternative(
+            routeId = "route_pune_mumbai_v1", routeLabel = "Via Expressway V1", geometry = listOf(p1, p2),
+            distanceKm = 148.0, durationMinutes = 150, characteristics = listOf("Fastest"),
+            highwayNames = listOf("Mumbai-Pune Expressway"), tollNote = null, roadConditionNote = null,
+            suitabilityReasons = emptyList(), preferenceCaveats = emptyList(),
+            nearbyHazards = emptyList(), steps = emptyList(), provenance = DataSourceProvenance.ACTUAL_PROVIDER
+        )
+
+        val localMoshi = Moshi.Builder().addLast(KotlinJsonAdapterFactory()).build()
+        val mockDao = MockDao()
+        val mockProvider = MockRoutingProvider(RoutingResult.Success(listOf(mockRoute1), "OSRM", "driving"))
+
+        var simulatedTime = 1_000_000_000L
+        val repo = CachedRouteRepository(
+            dao = mockDao,
+            routingProvider = mockProvider,
+            moshi = localMoshi,
+            clock = { simulatedTime }
+        )
+
+        val repoField = RoutePlannerViewModel::class.java.getDeclaredField("cachedRouteRepository")
+        repoField.isAccessible = true
+        repoField.set(viewModel, repo)
+
+        viewModel.selectGeocodedPlace(LocationSearchTarget.STARTING_LOCATION, GeocodedPlace("pune", "Pune", "", p1, DataSourceProvenance.ACTUAL_PROVIDER))
+        viewModel.selectGeocodedPlace(LocationSearchTarget.DESTINATION, GeocodedPlace("mumbai", "Mumbai", "", p2, DataSourceProvenance.ACTUAL_PROVIDER))
+
+        // 1. Online query (LiveNetwork) -> writes route to Room v2 cache
+        viewModel.findRoutes(TravelPreferencesState(selectedProfileId = "commute_profile"))
+
+        assertEquals(RouteSource.LIVE_NETWORK, viewModel.uiState.value.cachedRouteSource)
+        assertNull(viewModel.uiState.value.cacheStatusMessage)
+        assertEquals(1, mockDao.count())
+
+        // 2. Subsequent offline query within TTL -> returns FreshCache with zero provider calls
+        mockProvider.result = RoutingResult.Unavailable("Offline", "Network disconnected")
+        mockProvider.callCount = 0
+
+        viewModel.findRoutes(TravelPreferencesState(selectedProfileId = "commute_profile"))
+
+        assertEquals(RouteSource.FRESH_CACHE, viewModel.uiState.value.cachedRouteSource)
+        assertNotNull(viewModel.uiState.value.cacheStatusMessage)
+        assertTrue(viewModel.uiState.value.cacheStatusMessage!!.contains("fresh"))
+        assertEquals(0, mockProvider.callCount)
+
+        // 3. Subsequent offline query after TTL expiry within maxStale -> returns StaleCache
+        simulatedTime += 26 * 60 * 60 * 1000L // 26 hours later (> 24h TTL)
+
+        viewModel.findRoutes(TravelPreferencesState(selectedProfileId = "commute_profile"))
+
+        assertEquals(RouteSource.STALE_CACHE, viewModel.uiState.value.cachedRouteSource)
+        assertNotNull(viewModel.uiState.value.cacheStatusMessage)
+        assertTrue(viewModel.uiState.value.cacheStatusMessage!!.contains("Offline"))
+
+        // 4. forceRefresh = true when online -> updates cached entry in place and transitions state back to LiveNetwork
+        val mockRoute2 = mockRoute1.copy(routeLabel = "Via Expressway V2 Updated")
+        mockProvider.result = RoutingResult.Success(listOf(mockRoute2), "OSRM", "driving")
+
+        val prefsWithProfile = TravelPreferencesState(selectedProfileId = "commute_profile")
+        val getRouteRes = repo.getRoute(p1, p2, prefsWithProfile, "commute_profile", forceRefresh = true)
+
+        assertTrue(getRouteRes is com.example.data.cache.RouteResult.LiveNetwork)
+        assertEquals(1, mockDao.count()) // Overwritten in-place, count stays 1
+
+        val updatedEntity = mockDao.find(
+            com.example.data.cache.CacheKeyNormalizer.normalize(p1).first,
+            com.example.data.cache.CacheKeyNormalizer.normalize(p1).second,
+            com.example.data.cache.CacheKeyNormalizer.normalize(p2).first,
+            com.example.data.cache.CacheKeyNormalizer.normalize(p2).second,
+            "auto",
+            "commute_profile"
+        )
+        assertNotNull(updatedEntity)
+        assertEquals(simulatedTime, updatedEntity?.cachedAtMillis)
+        assertTrue(updatedEntity?.routeJson?.contains("Expressway V2 Updated") == true)
     }
 }

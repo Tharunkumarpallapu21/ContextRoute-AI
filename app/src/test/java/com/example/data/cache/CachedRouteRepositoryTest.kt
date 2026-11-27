@@ -499,7 +499,7 @@ class CachedRouteRepositoryTest {
         assertNotNull(dao.find(normB_O.first, normB_O.second, normB_D.first, normB_D.second, "auto", profileId))
     }
 
-    // 8. forceRefresh = true bypasses fresh cache
+    // 8. forceRefresh = true bypasses fresh cache and updates room row in place
     @Test
     fun `test 8 - forceRefresh true bypasses fresh cache and calls provider`() = runTest {
         val (normO, normD) = Pair(CacheKeyNormalizer.normalize(origin), CacheKeyNormalizer.normalize(destination))
@@ -519,9 +519,11 @@ class CachedRouteRepositoryTest {
                 expiresAtMillis = currentTime + 100_000L
             )
         )
+        assertEquals(1, dao.count())
 
+        val updatedRoute = sampleRoute.copy(routeLabel = "Updated Route via forceRefresh")
         val fakeProvider = FakeRoutingProvider(
-            RoutingResult.Success(listOf(sampleRoute), "OSRM", "driving")
+            RoutingResult.Success(listOf(updatedRoute), "OSRM", "driving")
         )
         val repo = createRepository(fakeProvider)
 
@@ -529,6 +531,12 @@ class CachedRouteRepositoryTest {
 
         assertTrue(result is RouteResult.LiveNetwork)
         assertEquals(1, fakeProvider.callCount)
+        assertEquals(1, dao.count()) // Overwritten in-place without duplicate rows
+
+        val updatedEntity = dao.find(normO.first, normO.second, normD.first, normD.second, "auto", profileId)
+        assertNotNull(updatedEntity)
+        assertEquals(currentTime, updatedEntity?.cachedAtMillis)
+        assertTrue(updatedEntity?.routeJson?.contains("Updated Route via forceRefresh") == true)
     }
 
     // 9. Cache cap — 200 row limit enforced
