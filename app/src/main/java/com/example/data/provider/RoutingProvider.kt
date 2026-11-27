@@ -104,6 +104,12 @@ class OsrmRoutingProvider(
         preferences: TravelPreferencesState,
         localHazards: List<HazardReport>
     ): RoutingResult = withContext(Dispatchers.IO) {
+        if (preferences.selectedVehicle == VehicleType.WALKING) {
+            return@withContext RoutingResult.Unavailable(
+                title = "Walking routes unavailable",
+                reason = "The configured ContextRoute OSRM endpoint currently provides driving routes only. A walking profile has not been configured."
+            )
+        }
         val osrmProfile = "driving"
         val baseUrlResult = BackendUrlValidator.validateBaseUrl()
         if (baseUrlResult.isFailure) {
@@ -397,7 +403,7 @@ class OsrmRoutingProvider(
             }
 
             return RoutingResult.Success(
-                routes = parsedRoutes,
+                routes = RouteRankingEngine.rank(parsedRoutes, preferences),
                 providerName = "OpenStreetMap / OSRM",
                 profileUsed = profileUsed
             )
@@ -501,11 +507,11 @@ class OsrmRoutingProvider(
             ) {
                 caveats.add("Step-free sidewalk and curb-ramp audits are not provided by OSRM.")
             }
-            if (preferences.selectedVehicle == VehicleType.TWO_WHEELER ||
-                preferences.selectedVehicle == VehicleType.AUTO ||
-                preferences.selectedVehicle == VehicleType.BUS
+            if (preferences.selectedVehicle != null &&
+                preferences.selectedVehicle != VehicleType.CAR &&
+                preferences.selectedVehicle != VehicleType.WALKING
             ) {
-                caveats.add("Public OSRM uses a standard driving profile; verify vehicle-specific restrictions locally.")
+                caveats.add("Public OSRM uses a generic driving profile; ${preferences.selectedVehicle.label} restrictions are not validated.")
             }
             return caveats
         }
