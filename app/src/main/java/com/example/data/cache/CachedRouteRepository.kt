@@ -57,7 +57,7 @@ class CachedRouteRepository(
         preferences: TravelPreferencesState,
         profileId: String,
         forceRefresh: Boolean = false,
-        costingMode: String = "auto",
+        costingMode: String = "valhalla",
         localHazards: List<HazardReport> = emptyList(),
         communityFeedMessage: String? = null
     ): RouteResult {
@@ -75,7 +75,9 @@ class CachedRouteRepository(
         // A forced refresh invalidates the local TTL so a failed refresh cannot
         // leave this row eligible for a later 'fresh cache' result.
         if (forceRefresh && entity != null && entity.expiresAtMillis > now) {
-            runCatching { dao.upsert(entity.copy(expiresAtMillis = now)) }
+            runCatching { dao.upsert(entity.copy(expiresAtMillis = now)) }.onFailure {
+                runCatching { dao.deleteOne(oLat, oLon, dLat, dLon, cacheVariant, profileId) }
+            }
         }
 
         if (!forceRefresh && entity != null) {
