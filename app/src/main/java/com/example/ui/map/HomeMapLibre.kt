@@ -103,7 +103,8 @@ fun HomeMapLibre(
     zoomOutTrigger: Int = 0,
     recenterTrigger: Int = 0,
     onViewportChanged: (GeoPoint, Float) -> Unit,
-    mapInitializer: (Context) -> Unit = MapLibreNetworkConfig::initializeMapLibre
+    mapInitializer: (Context) -> Unit = { MapLibreNetworkConfig.initializeMapLibre(it) },
+    mapViewFactory: (Context) -> MapView = { MapView(it) }
 ) {
     val context = LocalContext.current
     val appContext = context.applicationContext
@@ -123,7 +124,7 @@ fun HomeMapLibre(
         withFrameNanos { }
         try {
             mapInitializer(appContext)
-            val candidate = MapView(context)
+            val candidate = mapViewFactory(context)
             try {
                 candidate.onCreate(null)
                 mapView = candidate
