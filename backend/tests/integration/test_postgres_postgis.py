@@ -213,3 +213,40 @@ def test_route_evidence_matches_live_and_excludes_expired_reports():
         )
         db.commit()
         db.close()
+
+
+@pytest.mark.skipif(not IS_POSTGRES, reason="Requires live PostgreSQL connection string in TEST_DATABASE_URL or DATABASE_URL")
+def test_provider_route_cache_upsert_and_expiry():
+    """Verifies atomic cache replacement and TTL filtering on PostgreSQL."""
+    from app.repositories.provider_cache_repository import ProviderCacheRepository
+
+    engine = create_engine(PG_URL)
+    TestingSession = sessionmaker(bind=engine)
+    db = TestingSession()
+    cache_key = f"valhalla-test-{uuid.uuid4().hex}"
+    try:
+        ProviderCacheRepository.set_cached_payload(
+            db, cache_key, "Valhalla", "route", {"graph_version": "g1", "routes": [1]}, ttl_seconds=60
+        )
+        assert ProviderCacheRepository.get_cached_payload(db, cache_key) == {
+            "graph_version": "g1", "routes": [1]
+        }
+
+        # A second write to the same unique key must update, not raise a race/duplicate-key error.
+        ProviderCacheRepository.set_cached_payload(
+            db, cache_key, "Valhalla", "route", {"graph_version": "g2", "routes": [2]}, ttl_seconds=60
+        )
+        assert ProviderCacheRepository.get_cached_payload(db, cache_key) == {
+            "graph_version": "g2", "routes": [2]
+        }
+
+        db.execute(
+            text("UPDATE provider_cache_entries SET expires_at = NOW() - INTERVAL '1 second' WHERE cache_key = :key"),
+            {"key": cache_key},
+        )
+        db.commit()
+        assert ProviderCacheRepository.get_cached_payload(db, cache_key) is None
+    finally:
+        db.execute(text("DELETE FROM provider_cache_entries WHERE cache_key = :key"), {"key": cache_key})
+        db.commit()
+        db.close()
