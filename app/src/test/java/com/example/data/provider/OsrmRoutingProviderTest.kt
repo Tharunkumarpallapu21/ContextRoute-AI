@@ -39,7 +39,7 @@ class OsrmRoutingProviderTest {
                       "distance": 15000.0,
                       "duration": 900.0,
                       "geometry": {"coordinates": [[77.5946, 12.9716], [77.6000, 12.9800]]},
-                      "legs": [{"steps": [{"name": "Kasturba Road", "distance": 5000.0, "duration": 300.0}]}]
+                      "legs": [{"steps": [{"instruction": "Turn left onto Kasturba Road", "name": "Kasturba Road", "distance": 5000.0, "duration": 300.0}]}]
                     }
                   ]
                 }
@@ -53,6 +53,7 @@ class OsrmRoutingProviderTest {
         val success = rawJson as RoutingResult.Success
         assertEquals(1, success.routes.size)
         assertEquals(15.0, success.routes.first().distanceKm, 0.01)
+        assertEquals("Turn left onto Kasturba Road", success.routes.first().steps.first().instruction)
     }
 
     @Test
