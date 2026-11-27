@@ -46,6 +46,23 @@ while time.monotonic() < deadline:
         else:
             print(json.dumps(body, indent=2))
             print("Valhalla HTTP status endpoint is reachable.")
+            route = {
+                "locations": [
+                    {"lat": 12.9716, "lon": 77.5946, "type": "break"},
+                    {"lat": 13.0827, "lon": 80.2707, "type": "break"},
+                ],
+                "costing": "auto",
+                "directions_type": "instructions",
+                "units": "kilometers",
+                "alternates": 1,
+            }
+            from urllib.parse import urlencode
+            route_url = f"http://127.0.0.1:{port}/route?" + urlencode({"json": json.dumps(route, separators=(",", ":"))})
+            with urllib.request.urlopen(route_url, timeout=60) as route_response:
+                route_body = json.loads(route_response.read().decode("utf-8"))
+            if not route_body.get("trip", {}).get("legs"):
+                raise RuntimeError("Valhalla status is up but the Bangalore-Chennai route smoke test returned no trip.")
+            print("Valhalla Bangalore-Chennai auto route smoke test passed.")
             raise SystemExit(0)
     except (OSError, ValueError, urllib.error.URLError) as exc:
         last_error = str(exc)
