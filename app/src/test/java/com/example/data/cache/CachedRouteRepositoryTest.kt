@@ -294,7 +294,7 @@ class CachedRouteRepositoryTest {
         assertEquals(1, unavailableValhalla.callCount)
         assertTrue(result is RouteResult.Error)
         assertEquals("Valhalla provider not configured", (result as RouteResult.Error).title)
-        assertEquals("No approved Valhalla endpoint is configured.", result.reason)
+        assertEquals("No approved Valhalla endpoint is configured.", (result as RouteResult.Error).reason)
     }
 
     // 7. Schema version mismatch — deletes old row and inserts new schemaVersion = 2 row
