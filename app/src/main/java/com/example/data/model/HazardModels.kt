@@ -1,5 +1,7 @@
 package com.example.data.model
 
+import java.util.UUID
+
 enum class HazardCategory(
     val id: String,
     val label: String,
@@ -36,5 +38,7 @@ data class HazardReport(
     val photoPath: String?,
     val createdAtMillis: Long,
     val localStatus: HazardLocalStatus,
-    val syncStatusLabel: String
+    val syncStatusLabel: String,
+    val backendReportId: String? = null,
+    val idempotencyKey: String = UUID.nameUUIDFromBytes(reportId.toByteArray()).toString()
 )
