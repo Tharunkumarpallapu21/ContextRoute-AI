@@ -82,3 +82,8 @@ This document provides a comprehensive overview of the PostgreSQL database schem
 
 ---
 *End of Database Schema Specification.*
+
+
+## Route cache identity (current Valhalla contract)
+
+The existing `provider_cache_entries` table from migration `0006_provider_cache_entries` is reused; the route cache requires migration 0006 to be applied. Its SHA-256 `cache_key` includes provider, Valhalla endpoint, engine version, graph version, origin/destination, costing request, alternatives and canonicalized travel-context preferences. `expires_at` enforces TTL. `force_refresh=true` bypasses persistent and in-process route cache reads and replaces the entry after a successful provider response. A graph refresh must use a new `CONTEXTROUTE_VALHALLA_GRAPH_VERSION`; old graph entries cannot match the new key. Migration 0007 also adds the runtime guest/hazard/search schema used by current repositories.
