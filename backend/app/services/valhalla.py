@@ -11,7 +11,9 @@ import httpx
 
 from app.core.config import settings
 from app.schemas.routing import RouteGeometryOut, RouteOut, RouteResponse, RouteStepOut
-from app.services.osrm import RoutingNoRouteFound, RoutingProviderUnavailable
+from app.services.routing_errors import RoutingNoRouteFound, RoutingProviderUnavailable
+from app.repositories.provider_cache_repository import ProviderCacheRepository
+from sqlalchemy.orm import Session
 
 logger = logging.getLogger(__name__)
 _CACHE_TTL_SECONDS = 30.0
@@ -138,9 +140,9 @@ def _canonical_preferences(preferences: dict[str, Any] | None) -> dict[str, Any]
     }
 
 
-def _valhalla_cache_key(base_url: str, request_payload: dict[str, Any], preferences: dict[str, Any] | None) -> str:
+def _valhalla_cache_key(base_url: str, request_payload: dict[str, Any], preferences: dict[str, Any] | None, graph_version: str | None = None) -> str:
     cache_material = json.dumps(
-        {"url": base_url.rstrip("/"), "request": request_payload, "preferences": _canonical_preferences(preferences)},
+        {"provider": "Valhalla", "url": base_url.rstrip("/"), "graph_version": graph_version or settings.valhalla_graph_version, "request": request_payload, "preferences": _canonical_preferences(preferences)},
         sort_keys=True,
         separators=(",", ":"),
     )
@@ -258,7 +260,8 @@ def parse_valhalla_response(payload: dict[str, Any], costing: str,
 async def calculate_valhalla_routes(origin_latitude: float, origin_longitude: float,
     destination_latitude: float, destination_longitude: float, alternatives: bool,
     max_alternatives: int, preferences: dict[str, Any] | None = None,
-    transport: httpx.AsyncBaseTransport | None = None) -> RouteResponse:
+    transport: httpx.AsyncBaseTransport | None = None, db: Session | None = None,
+    force_refresh: bool = False) -> RouteResponse:
     if not (-90 <= origin_latitude <= 90 and -180 <= origin_longitude <= 180
             and -90 <= destination_latitude <= 90 and -180 <= destination_longitude <= 180):
         raise RoutingProviderUnavailable("Route coordinates are outside valid geographical bounds.")
@@ -270,11 +273,19 @@ async def calculate_valhalla_routes(origin_latitude: float, origin_longitude: fl
     request_payload, costing, applied, notes = build_valhalla_request(
         origin_latitude, origin_longitude, destination_latitude, destination_longitude,
         alternatives, max_alternatives, preferences)
-    cache_key = _valhalla_cache_key(base_url, request_payload, preferences)
-    if transport is None:
+    cache_key = _valhalla_cache_key(base_url, request_payload, preferences, settings.valhalla_graph_version)
+    if transport is None and not force_refresh and db is not None:
+        try:
+            persisted = ProviderCacheRepository.get_cached_payload(db, cache_key)
+            if isinstance(persisted, dict):
+                return RouteResponse.model_validate(persisted).model_copy(update={"is_cached": True})
+        except Exception:
+            db.rollback()
+            logger.exception("Persistent Valhalla route cache read failed; continuing to provider")
+    if transport is None and not force_refresh:
         async with _cache_lock:
             cached = _cache.get(cache_key)
-            if cached and time.monotonic() - cached[0] < _CACHE_TTL_SECONDS:
+            if cached and time.monotonic() - cached[0] < settings.provider_cache_ttl_seconds:
                 return cached[1].model_copy(update={"is_cached": True})
             _cache.pop(cache_key, None)
     url = f"{base_url.rstrip('/')}/route"
@@ -284,10 +295,13 @@ async def calculate_valhalla_routes(origin_latitude: float, origin_longitude: fl
         try:
             async with httpx.AsyncClient(timeout=settings.external_provider_timeout_seconds,
                     follow_redirects=False, transport=transport) as client:
-                response = await client.get(url, params=params, headers={
+                headers = {
                     "User-Agent": settings.external_provider_user_agent,
                     "X-Client-Id": "ContextRouteAI",
-                })
+                }
+                if settings.valhalla_api_token is not None:
+                    headers["Authorization"] = f"Bearer {settings.valhalla_api_token.get_secret_value()}"
+                response = await client.get(url, params=params, headers=headers)
             if response.status_code in (429, 500, 502, 503, 504) and attempt < 2:
                 await asyncio.sleep(min(0.25 * (2 ** attempt), 1.0))
                 continue
@@ -311,6 +325,16 @@ async def calculate_valhalla_routes(origin_latitude: float, origin_longitude: fl
                 raise RoutingProviderUnavailable("Valhalla returned an invalid response envelope.")
             result = parse_valhalla_response(body, costing, applied, notes)
             if transport is None:
+                if db is not None:
+                    try:
+                        ProviderCacheRepository.set_cached_payload(
+                            db=db, cache_key=cache_key, provider_name="Valhalla",
+                            endpoint_type="route", payload=result.model_dump(mode="json"),
+                            ttl_seconds=settings.provider_cache_ttl_seconds,
+                        )
+                    except Exception:
+                        db.rollback()
+                        logger.exception("Persistent Valhalla route cache write failed; returning provider result")
                 async with _cache_lock:
                     if len(_cache) >= _CACHE_MAX_ITEMS:
                         oldest = min(_cache, key=lambda key: _cache[key][0])
@@ -340,12 +364,15 @@ async def check_valhalla_health(
         return {"configured": False, "healthy": False, "reason": "Valhalla base URL is not configured."}
 
     try:
+        headers = {}
+        if settings.valhalla_api_token is not None:
+            headers["Authorization"] = f"Bearer {settings.valhalla_api_token.get_secret_value()}"
         async with httpx.AsyncClient(
             timeout=httpx.Timeout(settings.external_provider_timeout_seconds),
             follow_redirects=False,
             transport=transport,
         ) as client:
-            response = await client.get(f"{base_url.rstrip('/')}/status")
+            response = await client.get(f"{base_url.rstrip('/')}/status", headers=headers)
         if response.status_code != 200:
             return {
                 "configured": True,
