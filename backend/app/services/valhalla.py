@@ -264,7 +264,7 @@ async def calculate_valhalla_routes(origin_latitude: float, origin_longitude: fl
     url = f"{base_url.rstrip('/')}/route"
     params = {"json": json.dumps(request_payload, separators=(",", ":"))}
     last_error: Exception | None = None
-    for attempt in range(2):
+    for attempt in range(3):
         try:
             async with httpx.AsyncClient(timeout=settings.external_provider_timeout_seconds,
                     follow_redirects=False, transport=transport) as client:
@@ -272,8 +272,8 @@ async def calculate_valhalla_routes(origin_latitude: float, origin_longitude: fl
                     "User-Agent": settings.external_provider_user_agent,
                     "X-Client-Id": "ContextRouteAI",
                 })
-            if response.status_code in (502, 503, 504) and attempt == 0:
-                await asyncio.sleep(0.25)
+            if response.status_code in (429, 500, 502, 503, 504) and attempt < 2:
+                await asyncio.sleep(min(0.25 * (2 ** attempt), 1.0))
                 continue
             if response.status_code >= 400:
                 detail = "Valhalla routing provider returned an HTTP error."
@@ -307,8 +307,8 @@ async def calculate_valhalla_routes(origin_latitude: float, origin_longitude: fl
             raise
         except (httpx.TimeoutException, httpx.NetworkError, httpx.HTTPError) as error:
             last_error = error
-            if attempt == 0:
-                await asyncio.sleep(0.25)
+            if attempt < 2:
+                await asyncio.sleep(min(0.25 * (2 ** attempt), 1.0))
                 continue
             break
     logger.warning("Valhalla request failed: %s", last_error)

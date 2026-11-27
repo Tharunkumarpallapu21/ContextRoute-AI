@@ -110,3 +110,22 @@ def test_pedestrian_senior_pregnancy_and_night_context_change_costing_options():
     assert any("use_lit=1" in note for note in notes)
     assert not any("Traveler context seniors" in note for note in notes)
     assert not any("pregnancy_support was recorded but is not applied" in note for note in notes)
+
+
+
+def test_valhalla_retries_transient_gateway_errors_with_bounded_backoff(monkeypatch):
+    monkeypatch.setattr("app.services.valhalla.settings.valhalla_base_url", "https://valhalla.example.test")
+    calls = {"count": 0}
+    async def handler(request: httpx.Request) -> httpx.Response:
+        calls["count"] += 1
+        if calls["count"] == 1:
+            return httpx.Response(503, json={"status_message": "temporarily unavailable"})
+        if calls["count"] == 2:
+            return httpx.Response(502, json={"status_message": "bad gateway"})
+        return httpx.Response(200, json=_payload())
+    async def run():
+        return await calculate_valhalla_routes(12.9716,77.5946,12.98,77.6,True,2,
+            {"selected_vehicle":"car"},transport=httpx.MockTransport(handler))
+    result = asyncio.run(run())
+    assert calls["count"] == 3
+    assert result.provider == "Valhalla"

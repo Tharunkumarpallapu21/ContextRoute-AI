@@ -156,8 +156,8 @@ class OsrmRoutingProviderTest {
         assertTrue(result is RoutingResult.Success)
         val route = (result as RoutingResult.Success).routes.single()
         assertTrue(route.routeId.startsWith("valhalla_route_"))
-        assertTrue(route.tollNote.contains("flags 1 toll maneuver"))
-        assertTrue(route.roadConditionNote.contains("flags 1 rough/unpaved"))
+        assertTrue(route.tollNote?.contains("flags 1 toll maneuver") == true)
+        assertTrue(route.roadConditionNote?.contains("flags 1 rough/unpaved") == true)
         assertTrue(route.suitabilityReasons.any { it.contains("flag 1 highway maneuver") })
     }
 

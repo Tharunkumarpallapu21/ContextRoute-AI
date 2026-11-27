@@ -67,7 +67,7 @@ def test_calculate_routes_handles_no_route(monkeypatch):
         )
 
 
-def test_calculate_routes_handles_transient_502_with_retry(monkeypatch):
+def test_calculate_routes_retries_transient_failures_with_bounded_backoff(monkeypatch):
     monkeypatch.setattr(settings, "osrm_base_url", "https://routing.example")
     calls = 0
 
@@ -76,6 +76,8 @@ def test_calculate_routes_handles_transient_502_with_retry(monkeypatch):
         calls += 1
         if calls == 1:
             return httpx.Response(502, text="Bad Gateway")
+        if calls == 2:
+            return httpx.Response(503, text="Service Unavailable")
         return httpx.Response(
             200,
             json={
@@ -115,7 +117,7 @@ def test_calculate_routes_handles_transient_502_with_retry(monkeypatch):
             transport=transport,
         )
     )
-    assert calls == 2
+    assert calls == 3
     assert len(result.routes) == 1
     assert result.routes[0].distance_meters == 1000.0
     assert result.routes[0].steps[0].ref == "NH16"

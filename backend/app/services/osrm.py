@@ -201,7 +201,7 @@ async def _fetch_routes_from_osrm(
         "steps": "true",
     }
 
-    max_attempts = 2
+    max_attempts = 3
     response_payload: Any = None
 
     for attempt in range(1, max_attempts + 1):
@@ -219,9 +219,9 @@ async def _fetch_routes_from_osrm(
                     headers={"User-Agent": "ContextRouteAI/1.0 (+https://github.com/Tharunkumarpallapu21/New-context-Ai-App)"},
                 )
 
-            if response.status_code in (502, 503, 504) and attempt < max_attempts:
+            if response.status_code in (429, 500, 502, 503, 504) and attempt < max_attempts:
                 logger.warning(f"OSRM returned HTTP {response.status_code} on attempt {attempt}, retrying...")
-                await asyncio.sleep(0.3)
+                await asyncio.sleep(min(0.25 * (2 ** (attempt - 1)), 1.0))
                 continue
 
             try:
@@ -244,7 +244,7 @@ async def _fetch_routes_from_osrm(
         except (httpx.TimeoutException, httpx.NetworkError, httpx.ConnectError):
             if attempt < max_attempts:
                 logger.warning(f"OSRM request failed on attempt {attempt}, retrying...")
-                await asyncio.sleep(0.3)
+                await asyncio.sleep(min(0.25 * (2 ** (attempt - 1)), 1.0))
                 continue
             raise RoutingProviderUnavailable("OSRM did not return a usable response.") from None
         except httpx.HTTPError:
