@@ -201,17 +201,17 @@ class ExploreHomeTest {
             AssistanceRequirement.entries.map { it.label }
         )
         assertEquals(
-            listOf("Two-Wheeler", "Car", "Auto", "Taxi", "Bus", "Walking"),
+            listOf("Two-Wheeler", "Car", "Auto", "Taxi", "Bus", "SUV", "Heavy Vehicle", "Auto / Cab", "Walking"),
             VehicleType.entries.map { it.label }
         )
         assertEquals(
-            listOf("Avoid Tolls", "Avoid Highways", "Better Road Quality", "Accessibility Support"),
+            listOf("Avoid Tolls", "Avoid Highways", "Avoid Heavy Traffic", "Consider Community Reports", "Better Road Quality", "Accessibility Support"),
             RoutePreferenceOption.entries.map { it.label }
         )
 
         val walkingRelevant = RoutePreferenceOption.entries.filterNot { it.requiresMotorVehicle }
         assertEquals(
-            listOf(RoutePreferenceOption.BETTER_ROAD_QUALITY, RoutePreferenceOption.ACCESSIBILITY_SUPPORT),
+            listOf(RoutePreferenceOption.CONSIDER_COMMUNITY_REPORTS, RoutePreferenceOption.BETTER_ROAD_QUALITY, RoutePreferenceOption.ACCESSIBILITY_SUPPORT),
             walkingRelevant
         )
     }
