@@ -10,17 +10,21 @@ data class ValhallaLocationDto(
 
 data class ValhallaAutoCostingDto(
     @Json(name = "use_highways") val useHighways: Double? = 0.50,
-    @Json(name = "avoid_bad_surfaces") val avoidBadSurfaces: Double? = 0.85
+    @Json(name = "use_tolls") val useTolls: Double? = 0.50
 )
 
 data class ValhallaCostingOptionsDto(
-    val auto: ValhallaAutoCostingDto? = ValhallaAutoCostingDto()
+    val auto: ValhallaAutoCostingDto? = null,
+    val bus: ValhallaAutoCostingDto? = null,
+    val taxi: ValhallaAutoCostingDto? = null,
+    val truck: ValhallaAutoCostingDto? = null,
+    @Json(name = "motor_scooter") val motorScooter: ValhallaAutoCostingDto? = null
 )
 
 data class ValhallaRouteRequestDto(
     val locations: List<ValhallaLocationDto>,
     val costing: String = "auto",
-    @Json(name = "costing_options") val costingOptions: ValhallaCostingOptionsDto? = ValhallaCostingOptionsDto(),
+    @Json(name = "costing_options") val costingOptions: ValhallaCostingOptionsDto? = null,
     @Json(name = "directions_type") val directionsType: String = "instructions",
     val units: String = "km",
     val alternates: Int = 2
