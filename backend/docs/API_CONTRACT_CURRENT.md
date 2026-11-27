@@ -60,6 +60,7 @@ The response uses the shared `ApiResponse` envelope. The route payload is in `da
           {
             "instruction": "Continue",
             "name": "Road name",
+            "ref": "NH16",
             "distance_meters": 500.0,
             "duration_seconds": 60.0,
             "maneuver": {
@@ -82,7 +83,7 @@ The response uses the shared `ApiResponse` envelope. The route payload is in `da
 }
 ```
 
-Geometry uses GeoJSON coordinate order: `[longitude, latitude]`. The backend returns only the routes supplied by OSRM; it does not fabricate alternatives.
+Geometry uses GeoJSON coordinate order: `[longitude, latitude]`. The backend returns only the routes supplied by OSRM; it does not fabricate alternatives. Each maneuver step may include an optional road `ref` from OSRM. Missing road references are unknown, not proof that a segment is not a highway.
 
 ## Errors
 
@@ -104,7 +105,7 @@ These limitations must be preserved in Android route caveats. Do not claim traff
 
 ## Android implementation
 
-The active Android route provider is `app/src/main/java/com/example/data/provider/RoutingProvider.kt` (`OsrmRoutingProvider`). It posts the current request shape, parses the `data.routes` envelope, maps GeoJSON coordinates to `GeoPoint`, and applies the deterministic client-side `RouteRankingEngine`.
+The active Android route provider is `app/src/main/java/com/example/data/provider/RoutingProvider.kt` (`OsrmRoutingProvider`). It posts the current request shape, parses the `data.routes` envelope, preserves backend-provided instruction text, road references and maneuver locations, maps GeoJSON coordinates to `GeoPoint`, and applies the deterministic client-side `RouteRankingEngine`.
 
 The older `ContextRouteApiService.calculateRoute` / `BackendRoutingProvider` request DTO is a legacy contract and is not the active route path. Do not wire it back without first aligning it with this document and the backend Pydantic schema.
 
