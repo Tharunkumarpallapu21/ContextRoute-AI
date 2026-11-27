@@ -233,6 +233,7 @@ def upgrade() -> None:
     op.add_column("emergency_facilities", sa.Column("geom", postgresql.ARRAY(sa.Float()), nullable=True))
     op.add_column("emergency_facilities", sa.Column("phone_number", sa.String(50), nullable=True))
     op.add_column("emergency_facilities", sa.Column("operating_hours_note", sa.String(255), nullable=True))
+    op.add_column("emergency_facilities", sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("NOW()"), nullable=False))
     op.create_unique_constraint("uq_emergency_facilities_facility_id", "emergency_facilities", ["facility_id"])
     op.create_index("ix_emergency_facilities_facility_id", "emergency_facilities", ["facility_id"], unique=True)
     op.create_index("ix_emergency_facilities_type", "emergency_facilities", ["type"])
