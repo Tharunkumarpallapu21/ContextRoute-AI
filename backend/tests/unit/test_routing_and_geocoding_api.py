@@ -183,3 +183,26 @@ def test_valhalla_unavailable_does_not_fallback_for_walking(
     assert response.status_code == 503
     mock_valhalla.assert_awaited_once()
     mock_osrm.assert_not_awaited()
+
+
+@patch("app.api.v1.endpoints.routing.check_valhalla_health", new_callable=AsyncMock)
+def test_routing_provider_health_reports_valhalla_readiness(mock_health, client, monkeypatch):
+    from app.api.v1.endpoints.routing import settings
+
+    monkeypatch.setattr(settings, "routing_provider", "valhalla")
+    monkeypatch.setattr(settings, "routing_fallback_to_osrm", True)
+    mock_health.return_value = {
+        "configured": True,
+        "healthy": True,
+        "version": "3.5.1",
+        "tileset_last_modified": 1234,
+    }
+
+    response = client.get("/api/v1/routing/provider-health")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["provider"] == "Valhalla"
+    assert body["healthy"] is True
+    assert body["fallback_enabled"] is True
+    mock_health.assert_awaited_once()
