@@ -545,7 +545,19 @@ class OsrmRoutingProvider(
                 routes = RouteRankingEngine.rank(
                     parsedRoutes, preferences,
                     providerAppliedPreferences = providerAppliedPreferences,
-                    preserveProviderOrder = providerName.contains("Valhalla", ignoreCase = true)
+                    preserveProviderOrder = providerName.contains("Valhalla", ignoreCase = true),
+                    providerAppliedPurpose = providerName.contains("Valhalla", ignoreCase = true) &&
+                        profileUsed == "pedestrian" &&
+                        providerNotes.any { it.contains("use_lit=1", ignoreCase = true) },
+                    providerAppliedTravelerContext = providerName.contains("Valhalla", ignoreCase = true) &&
+                        profileUsed == "pedestrian" &&
+                        providerNotes.any { it.contains("senior/mobility context", ignoreCase = true) },
+                    providerAppliedAssistanceContext = providerName.contains("Valhalla", ignoreCase = true) &&
+                        profileUsed == "pedestrian" &&
+                        providerNotes.any {
+                            it.contains("senior/mobility context", ignoreCase = true) ||
+                                it.contains("wheelchair costing was requested", ignoreCase = true)
+                        }
                 ).map { route ->
                     route.copy(preferenceCaveats = (route.preferenceCaveats + providerNotes).distinct())
                 },
