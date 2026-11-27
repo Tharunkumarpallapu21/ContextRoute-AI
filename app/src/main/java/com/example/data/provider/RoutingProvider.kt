@@ -38,7 +38,8 @@ interface RoutingProvider {
         start: GeoPoint,
         destination: GeoPoint,
         preferences: TravelPreferencesState,
-        localHazards: List<HazardReport>
+        localHazards: List<HazardReport>,
+        forceRefresh: Boolean = false
     ): RoutingResult
 }
 
@@ -110,7 +111,8 @@ internal data class BackendRouteRequestDto(
     val destination: BackendCoordinateDto,
     val alternatives: Boolean = true,
     @Json(name = "max_alternatives") val maxAlternatives: Int = 2,
-    val preferences: BackendRoutePreferencesDto
+    val preferences: BackendRoutePreferencesDto,
+    @Json(name = "force_refresh") val forceRefresh: Boolean = false
 )
 
 internal data class BackendRouteDto(
@@ -174,9 +176,10 @@ class BackendRoutingProvider(
         start: GeoPoint,
         destination: GeoPoint,
         preferences: TravelPreferencesState,
-        localHazards: List<HazardReport>
+        localHazards: List<HazardReport>,
+        forceRefresh: Boolean
     ): RoutingResult = withContext(Dispatchers.IO) {
-        val osrmProfile = "driving"
+        val defaultProfile = "auto"
         val baseUrlResult = BackendUrlValidator.validateBaseUrl()
         if (baseUrlResult.isFailure) {
             val err = baseUrlResult.exceptionOrNull()
@@ -196,7 +199,8 @@ class BackendRoutingProvider(
                     routePreferences = preferences.routePreferences.map { it.id }.sorted(),
                     travellingWith = preferences.travellingWith.map { it.id }.sorted(),
                     assistanceRequirements = preferences.assistanceRequirements.map { it.id }.sorted()
-                )
+                ),
+                forceRefresh = forceRefresh
             )
         )
         val request = Request.Builder()
@@ -260,14 +264,14 @@ class BackendRoutingProvider(
                     reason = "The routing provider returned zero routes for this start and destination."
                 )
             }
-            val osrmRoutes = backendRoutes.map(BackendRouteDto::toBackendRouteDto)
+            val mappedRoutes = backendRoutes.map(BackendRouteDto::toBackendRouteDto)
             val convertedJson = moshi.adapter(BackendResponseDto::class.java)
-                .toJson(BackendResponseDto(code = "Ok", routes = osrmRoutes))
+                .toJson(BackendResponseDto(code = "Ok", routes = mappedRoutes))
             parseBackendRouteJson(
                 rawJson = convertedJson,
                 preferences = preferences,
                 localHazards = localHazards,
-                profileUsed = backendData?.profileUsed ?: osrmProfile,
+                profileUsed = backendData?.profileUsed ?: defaultProfile,
                 providerName = backendData?.provider ?: "Valhalla",
                 providerAppliedPreferences = backendData?.providerAppliedPreferences.orEmpty()
                     .mapNotNull { id -> RoutePreferenceOption.values().firstOrNull { it.id == id } }
