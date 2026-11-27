@@ -198,12 +198,16 @@ class ContextRouteBackendRoutingProvider(
         val pedestrianContextApplied = response.profile_used == "pedestrian" &&
             response.provider_notes.any {
                 it.contains("pedestrian costing applied", ignoreCase = true) ||
+                    it.contains("wheelchair costing was requested", ignoreCase = true) ||
                     it.contains("use_lit=1", ignoreCase = true)
             }
         val appliedPurpose = response.profile_used == "pedestrian" &&
             response.provider_notes.any { it.contains("use_lit=1", ignoreCase = true) }
         val appliedTraveler = response.profile_used == "pedestrian" &&
-            response.provider_notes.any { it.contains("senior/mobility context", ignoreCase = true) }
+            response.provider_notes.any {
+                it.contains("senior/mobility context", ignoreCase = true) ||
+                    it.contains("wheelchair costing was requested", ignoreCase = true)
+            }
         val appliedAssistance = response.profile_used == "pedestrian" &&
             response.provider_notes.any { it.contains("senior/mobility context", ignoreCase = true) }
 
