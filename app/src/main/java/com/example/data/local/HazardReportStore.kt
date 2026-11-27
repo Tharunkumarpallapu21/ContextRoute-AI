@@ -290,39 +290,6 @@ class HazardReportStore(private val context: Context) {
         }
     }
 
-    suspend fun markReportSubmitted(reportId: String, backendReportId: String) {
-        context.hazardReportsDataStore.edit { prefs ->
-            val current = HazardReportJsonCodec.decode(prefs[reportsKey])
-            prefs[reportsKey] = HazardReportJsonCodec.encode(
-                current.map { report ->
-                    if (report.reportId == reportId) {
-                        report.copy(
-                            backendReportId = backendReportId,
-                            localStatus = HazardLocalStatus.SUBMITTED,
-                            syncStatusLabel = "Submitted to backend; awaiting review. Not verified."
-                        )
-                    } else report
-                }
-            )
-        }
-    }
-
-    suspend fun markReportFailed(reportId: String, message: String) {
-        context.hazardReportsDataStore.edit { prefs ->
-            val current = HazardReportJsonCodec.decode(prefs[reportsKey])
-            prefs[reportsKey] = HazardReportJsonCodec.encode(
-                current.map { report ->
-                    if (report.reportId == reportId) {
-                        report.copy(
-                            localStatus = HazardLocalStatus.FAILED,
-                            syncStatusLabel = "Saved locally; sync failed: $message"
-                        )
-                    } else report
-                }
-            )
-        }
-    }
-
     suspend fun updateReportSyncStatus(reportId: String, newLabel: String) {
         context.hazardReportsDataStore.edit { prefs ->
             val current = HazardReportJsonCodec.decode(prefs[reportsKey])
