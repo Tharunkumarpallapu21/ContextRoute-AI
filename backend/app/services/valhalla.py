@@ -5,6 +5,9 @@ import json
 import logging
 import math
 import time
+import threading
+import weakref
+import asyncio
 from typing import Any
 
 import httpx
@@ -19,6 +22,18 @@ logger = logging.getLogger(__name__)
 _CACHE_MAX_ITEMS = 100
 _cache: dict[str, tuple[float, RouteResponse]] = {}
 _cache_lock = asyncio.Lock()
+_route_lock_registry: weakref.WeakValueDictionary[tuple[int, str], asyncio.Lock] = weakref.WeakValueDictionary()
+_route_lock_registry_guard = threading.Lock()
+
+
+def _route_lock_for_key(cache_key: str) -> asyncio.Lock:
+    registry_key = (id(asyncio.get_running_loop()), cache_key)
+    with _route_lock_registry_guard:
+        lock = _route_lock_registry.get(registry_key)
+        if lock is None:
+            lock = asyncio.Lock()
+            _route_lock_registry[registry_key] = lock
+        return lock
 
 
 def build_valhalla_request(origin_latitude: float, origin_longitude: float,
@@ -260,7 +275,7 @@ async def calculate_valhalla_routes(origin_latitude: float, origin_longitude: fl
     destination_latitude: float, destination_longitude: float, alternatives: bool,
     max_alternatives: int, preferences: dict[str, Any] | None = None,
     transport: httpx.AsyncBaseTransport | None = None, db: Session | None = None,
-    force_refresh: bool = False) -> RouteResponse:
+    force_refresh: bool = False, _singleflight_lock_held: bool = False) -> RouteResponse:
     if not (-90 <= origin_latitude <= 90 and -180 <= origin_longitude <= 180
             and -90 <= destination_latitude <= 90 and -180 <= destination_longitude <= 180):
         raise RoutingProviderUnavailable("Route coordinates are outside valid geographical bounds.")
@@ -273,6 +288,13 @@ async def calculate_valhalla_routes(origin_latitude: float, origin_longitude: fl
         origin_latitude, origin_longitude, destination_latitude, destination_longitude,
         alternatives, max_alternatives, preferences)
     cache_key = _valhalla_cache_key(base_url, request_payload, preferences, settings.valhalla_graph_version)
+    if transport is None and not force_refresh and not _singleflight_lock_held:
+        async with _route_lock_for_key(cache_key):
+            return await calculate_valhalla_routes(
+                origin_latitude, origin_longitude, destination_latitude, destination_longitude,
+                alternatives, max_alternatives, preferences, db=db, force_refresh=force_refresh,
+                _singleflight_lock_held=True,
+            )
     if transport is None and not force_refresh and db is not None:
         try:
             persisted = ProviderCacheRepository.get_cached_payload(db, cache_key)
