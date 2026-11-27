@@ -19,6 +19,9 @@ interface CachedRouteDao {
     @Query("SELECT COUNT(*) FROM cached_routes")
     suspend fun count(): Int
 
+    @Query("DELETE FROM cached_routes WHERE originKey = :o AND destinationKey = :d AND costingMode = :c AND profileId = :p")
+    suspend fun deleteOne(o: Long, d: Long, c: String, p: String): Int
+
     @Query("DELETE FROM cached_routes WHERE rowid IN (SELECT rowid FROM cached_routes ORDER BY cachedAtMillis ASC LIMIT :n)")
     suspend fun evictOldest(n: Int): Int
 }

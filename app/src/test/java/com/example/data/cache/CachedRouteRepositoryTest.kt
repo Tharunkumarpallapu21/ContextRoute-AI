@@ -291,6 +291,55 @@ class CachedRouteRepositoryTest {
         assertEquals(1, newEntity?.schemaVersion)
     }
 
+    // 7b. Schema version mismatch must delete ONLY the mismatched row, not the whole cache
+    @Test
+    fun `test 7b - schema version mismatch deletes only the mismatched row`() = runTest {
+        val (normO, normD) = Pair(CacheKeyNormalizer.normalize(origin), CacheKeyNormalizer.normalize(destination))
+
+        // Pre-populate 5 rows with different origins — none of them should be touched
+        val otherOrigins = (100L..104L).toList()
+        for (i in otherOrigins) {
+            dao.upsert(
+                CachedRouteEntity(
+                    originKey = i,
+                    destinationKey = 999L,
+                    costingMode = "auto",
+                    profileId = profileId,
+                    routeJson = serializeRoutes(listOf(sampleRoute)),
+                    schemaVersion = 1,
+                    cachedAtMillis = currentTime,
+                    expiresAtMillis = currentTime + 100_000L
+                )
+            )
+        }
+        assertEquals(5, dao.count())
+
+        // Insert ONE mismatched row for the route we're about to plan
+        dao.upsert(
+            CachedRouteEntity(
+                originKey = normO.first,
+                destinationKey = normD.first,
+                costingMode = "auto",
+                profileId = profileId,
+                routeJson = "old_schema_json",
+                schemaVersion = 0,
+                cachedAtMillis = currentTime,
+                expiresAtMillis = currentTime + 100_000L
+            )
+        )
+        assertEquals(6, dao.count())
+
+        val fakeProvider = FakeRoutingProvider(RoutingResult.Success(listOf(sampleRoute), "OSRM", "driving"))
+        val repo = createRepository(fakeProvider)
+        repo.getRoute(origin, destination, prefs, profileId)
+
+        // Correct: 5 untouched + 1 new = 6
+        for (i in otherOrigins) {
+            assertNotNull("Row with originKey=$i should NOT have been evicted", dao.find(i, 999L, "auto", profileId))
+        }
+        assertEquals(6, dao.count())
+    }
+
     // 8. forceRefresh = true bypasses fresh cache
     @Test
     fun `test 8 - forceRefresh true bypasses fresh cache and calls provider`() = runTest {

@@ -51,21 +51,23 @@ class CachedRouteRepository(
         val normOrigin = CacheKeyNormalizer.normalize(origin)
         val normDest = CacheKeyNormalizer.normalize(destination)
         val oLat = normOrigin.first
+        val oLon = normOrigin.second
         val dLat = normDest.first
+        val dLon = normDest.second
 
         val entity = runCatching { dao.find(oLat, dLat, costingMode, profileId) }.getOrNull()
 
         if (!forceRefresh && entity != null) {
             if (entity.schemaVersion < config.schemaVersion) {
-                // Mismatched schema -> delete stale row
-                runCatching { dao.evictOlderThan(Long.MAX_VALUE) }
+                // Mismatched schema -> delete only this specific row
+                runCatching { dao.deleteOne(oLat, dLat, costingMode, profileId) }
             } else if (now < entity.expiresAtMillis) {
                 val cachedRoutes = runCatching { routeListAdapter.fromJson(entity.routeJson) }.getOrNull()
                 if (!cachedRoutes.isNullOrEmpty()) {
                     return RouteResult.FreshCache(cachedRoutes, entity.cachedAtMillis)
                 } else {
-                    // Deserialization failure on valid schema -> delete corrupt row
-                    runCatching { dao.evictOlderThan(Long.MAX_VALUE) }
+                    // Deserialization failure on valid schema -> delete only corrupt row
+                    runCatching { dao.deleteOne(oLat, dLat, costingMode, profileId) }
                 }
             }
         }
@@ -108,8 +110,8 @@ class CachedRouteRepository(
                     return RouteResult.StaleCache(cachedRoutes, entity.cachedAtMillis, age)
                 }
             }
-            // Older than maxStale or deserialization failed -> delete stale row
-            runCatching { dao.evictOlderThan(Long.MAX_VALUE) }
+            // Older than maxStale or deserialization failed -> delete only this stale row
+            runCatching { dao.deleteOne(oLat, dLat, costingMode, profileId) }
         }
 
         return RouteResult.Error("Offline", "No route available offline. Connect to plan this route.")
