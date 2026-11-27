@@ -1,10 +1,10 @@
 # Self-hosted Valhalla for ContextRoute AI
 
-This deployment is **optional infrastructure**, not a public endpoint. It is intended for a regional pilot and keeps the Valhalla listener bound to loopback. Put an HTTPS reverse proxy in front of it and configure the backend with that externally reachable HTTPS URL.
+Valhalla is the **exclusive route-generation provider** for ContextRoute AI. This repository supplies a regional pilot deployment path, not a hosted endpoint. The Valhalla listener stays bound to loopback; put an authenticated HTTPS reverse proxy in front of it and configure the backend with that externally reachable HTTPS URL.
 
 ## Why Valhalla is not operational today
 
-The backend has a Valhalla adapter and request-construction tests, but the repository has no deployed Valhalla host, no regional graph tiles, and no health-checked endpoint. The backend defaults to OSRM. Setting `CONTEXTROUTE_ROUTING_PROVIDER=valhalla` without a reachable Valhalla service is not a deployment.
+The backend is configured for Valhalla only, but the repository has no deployed Valhalla host, no generated regional graph tiles, and no live health-checked endpoint. Until `CONTEXTROUTE_VALHALLA_BASE_URL` points to a reachable authenticated deployment with graph tiles, route requests return a recoverable HTTP 503. No OSRM or public-demo fallback is attempted.
 
 ## Prerequisites and sizing
 
@@ -43,9 +43,9 @@ Geofabrik extracts are refreshed regularly. Geofabrik attributes the data to Ope
 
 ## Provider readiness API
 
-The backend exposes `GET /api/v1/routing/provider-health`. With Valhalla selected it performs a bounded request to the configured Valhalla `/status` endpoint and returns provider readiness, version/tile timestamp when supplied, and fallback configuration. The root `/health` endpoint only indicates that the API process is alive; it is not a routing-provider readiness check.
+The backend exposes `GET /api/v1/routing/provider-health`. With Valhalla selected it performs a bounded request to the configured Valhalla `/status` endpoint and returns provider readiness and version/tile timestamp when supplied. No fallback provider is registered. The root `/health` endpoint only indicates that the API process is alive; it is not a routing-provider readiness check.
 
-## Capability and fallback truth
+## Capability and provider-failure behavior
 
 Valhalla costing controls are provider-specific and generally soft preferences. Highway/toll settings reduce preference; they do not guarantee exclusion. Pedestrian wheelchair costing does not certify curb ramps, lifts or step-free access. Lighting/hill/step behavior depends on mapped attributes. No live traffic feed is created by this deployment.
 
