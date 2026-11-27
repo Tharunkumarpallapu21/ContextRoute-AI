@@ -17,29 +17,29 @@ The implementation is in this repository. The six approved documents (PRD, Archi
 | Home / Explore / Report navigation | Implemented but unverified | Navigation and Report feature exist | Verify latest Profile entry and navigation tests |
 | Genuine OSRM route geometry, ETA, steps | Implemented but unverified | Backend OSRM endpoint and Android adapter exist | Contract and live-provider tests |
 | Up to three actual alternatives | Implemented but unverified | Code caps provider-returned alternatives at three | Fixtures returning 1/2/3 and distinct geometry |
-| Context-aware ranking engine | Missing | No dedicated ranking engine verified; suitability strings are not ranking | Deterministic ranking tests |
+| Context-aware ranking engine | Partially implemented | Deterministic ranking orders fastest provider estimates by default, compares identified highway references when requested, and only reorders for platform-verified physical obstruction reports when the feed is fresh. Purpose, traveler composition, accessibility, traffic, toll and road quality remain caveats where evidence/providers are unavailable. No safety score exists. | `RouteRankingEngineTest`; current branch CI required |
 | Heavy-traffic preference mapping | Broken | Wizard maps `AVOID_HEAVY_TRAFFIC` to `AVOID_HIGHWAYS` | Mapping regression test |
 | Toll avoidance | Blocked | UI preference exists; public OSRM does not guarantee toll exclusion | Provider capability evidence |
 | Highway avoidance | Partially implemented | Road refs are extracted, but missing refs do not prove a road is not a highway | Evidence-aware ranking and caveat tests |
 | Road quality, lighting, ghats, accessibility | Blocked | No validated road-surface/lighting/gradient/accessibility evidence in current OSRM response | Real provider or explicit unsupported state |
 | Live traffic | Blocked | Current backend route response says static estimate and `traffic_aware=false` | Operational traffic feed and freshness checks |
 | Vehicle restrictions | Partially implemented | SUV and heavy vehicle map to CAR; OSRM profiles are only driving/foot | Vehicle-specific provider support |
-| Route provenance / explanations | Partially implemented | Provider and community report labels exist; stale/unknown semantics need end-to-end review | Provenance/freshness tests |
-| Preference-aware route cache | Broken | DAO key is coordinates + costing mode + profile; full preferences are omitted | Cache-key isolation tests |
+| Route provenance / explanations | Partially implemented | Provider estimates and community reports are distinguished; hazard expiry/feed freshness is carried into Android models. Stale or freshness-unknown verified reports remain visible but are excluded from route ordering. | `RouteRankingEngineTest`; current CI required |
+| Preference-aware route cache | Implemented but unverified | `CachedRouteRepository` passes a canonical preference fingerprint into the DAO key, including profile, purpose, vehicle, traveler composition, assistance, route preferences and unsupported selections; cache schema version is 2. | `CacheKeyNormalizerTest`; cache repository tests |
 | Cache freshness | Partially implemented | Fresh/stale states and warnings exist; hazard freshness/overlay requires work | TTL and stale hazard tests |
-| Android/backend routing contract | Partially implemented | Legacy Retrofit route DTO targets `routing/calculate`; current API is `routing/routes` with `origin/destination` and a common envelope. A separate OkHttp adapter targets the current endpoint. | Generated OpenAPI contract tests |
+| Android/backend routing contract | Partially implemented | Active `OsrmRoutingProvider` posts the current `routing/routes` contract and parses the `data.routes` envelope. Legacy Retrofit DTOs remain but are not the active path. Backend maneuver instruction text is now preserved by the adapter. | `OsrmRoutingProviderTest`; end-to-end provider contract still required |
 | Guest-first / local persistence | Implemented but unverified | Device token and local stores exist | No-token/offline/restart tests |
 | Offline sync | Implemented but unverified | OfflineSyncManager and backend sync endpoints exist | Idempotency/retry/conflict integration tests |
-| Hazard reporting | Partially implemented | Local store and backend APIs exist; verification/retry/ack path needs proof | Pending/submitted/failed tests |
-| Explore / nearby places | Partially implemented | Local/demo and provider-backed sources coexist | Provenance, empty, offline and source tests |
-| Emergency facilities | Partially implemented | Repository and backend endpoint exist; real facility dataset not verified | Real data and dialer-intent tests |
+| Hazard reporting | Partially implemented | Local persistence, guest-authenticated backend submission, stable idempotency keys, retry for failed reports and truthful Submitted/Pending/Failed states exist. Attached photos remain local and are not uploaded. | Codec test and backend hazard tests; Android store/ViewModel integration tests required |
+| Explore / nearby places | Partially implemented | Explore uses a small bundled catalogue of known Indian destinations marked `isDemoData=true`; Nearby returns an empty list until a real provider is connected. No synthetic business listings are shown. | UI tests plus backend catalogue integration |
+| Emergency facilities | Partially implemented | Android repository deliberately returns empty results; backend endpoints exist but Android is not wired to them and no verified facility catalogue is confirmed. | Real catalogue and Android API integration tests |
 | Profile / saved places / preferences | Implemented but unverified | Local persistence exists | Persistence, reset and sync tests |
 | No microphone / no RECORD_AUDIO | Implemented but unverified | No RECORD_AUDIO permission in inspected main manifest | Full code/permission scan |
 | No compulsory login / OTP | Implemented but unverified | Guest-first flow exists | Primary flows without token |
 | No background tracking | Implemented but unverified | Foreground location helper exists | Manifest/service/device audit |
 | FastAPI, SQLAlchemy, PostGIS, Alembic | Implemented but unverified | Versioned API, models and migrations exist | Current pytest and local DB migration tests |
 | Backend security / guest lifecycle | Partially implemented | Historical audit flags expired-token recovery, event-ID payload binding and registration throttling; revalidate current main | Security regression tests |
-| Android/backend tests | Implemented but unverified | Test sources exist; prior test counts are historical and not reused as current results | Execute current branch test suites |
+| Android/backend tests | Partially implemented | Backend CI passed on commit `c7b3f531`; Android unit tests compiled but lint failed while minSdk was 24. Minimum SDK was subsequently aligned to API 31; later route/map/hazard changes still need a fresh CI run. | Trigger current branch CI and review complete lint report |
 | Release readiness | Implemented but unverified | Gradle and Render configuration exist | Build, lint, dependency scan and runtime verification |
 
 ## Confirmed source-level defects and risks
@@ -64,3 +64,18 @@ The implementation is in this repository. The six approved documents (PRD, Archi
 4. Add a deterministic, explainable ranking engine using only supported evidence; never convert unknown data into a safety claim.
 5. Correct hazard provenance/freshness for cached routes.
 6. Run Android and backend suites in CI and report only actual results.
+
+
+## Current implementation updates (2026-11-27)
+
+The following changes were committed on `codex/contextroute-ai-engineering` after the initial source-level inspection. These are implementation claims, not test-pass claims:
+
+- Aligned `app/build.gradle.kts` minimum SDK with the approved API 31 baseline.
+- Preserved backend-provided maneuver instruction text in Android route-step parsing and added a regression assertion.
+- Moved Route Alternatives and Route Preview onto the shared MapLibre/OpenFreeMap vector map used by Home and Active Navigation; added subdued alternate-route line rendering.
+- Added backend hazard feed freshness/expiry parsing. Only platform-verified physical obstructions from a fresh feed can affect route ordering; stale/unknown reports remain visible but are excluded from ranking.
+- Added stable hazard idempotency keys, failed-report retry, and truthful report status labels. Attached photos are not uploaded by the current API and remain local.
+- Nearby and Emergency Android repositories return empty results rather than fabricated facilities. Explore's bundled destination catalogue remains explicitly labelled local demo content.
+- Updated provider capability notes. Live traffic, verified road quality, authoritative closures, accessibility audits, and live emergency facility availability remain unavailable.
+
+**Verification boundary:** the last completed Android CI run before the API 31 correction failed lint with two errors; the log exposed `java.time.Instant.parse` as the first API-level error. The backend job passed on that run. The latest source changes listed above still require a fresh CI run. No production database migration, deployment, live traffic integration, or emergency dataset import was performed.
