@@ -1016,7 +1016,7 @@ class RoutePlannerViewModel(
                         _uiState.update {
                             it.copy(
                                 isLoadingRoutes = false,
-                                routingResult = RoutingResult.Success(cacheRes.routes, "ContextRoute API", "auto"),
+                                routingResult = RoutingResult.Success(cacheRes.routes, cacheRes.providerName, cacheRes.profileUsed),
                                 selectedRouteIndex = 0,
                                 mapCenter = focusCenter,
                                 cachedRouteSource = com.example.data.cache.RouteSource.LIVE_NETWORK,
