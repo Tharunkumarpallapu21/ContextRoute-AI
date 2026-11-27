@@ -57,6 +57,37 @@ class OsrmRoutingProviderTest {
     }
 
     @Test
+    fun `backend route mapping preserves road reference and maneuver location`() {
+        val mapped = BackendRouteDto(
+            distance_meters = 1500.0,
+            duration_seconds = 180.0,
+            geometry = BackendGeometryDto(
+                coordinates = listOf(listOf(80.27, 13.08), listOf(80.28, 13.09))
+            ),
+            steps = listOf(
+                BackendStepDto(
+                    instruction = "Turn left onto NH16",
+                    name = "National Highway 16",
+                    ref = "NH16",
+                    distance_meters = 500.0,
+                    duration_seconds = 60.0,
+                    maneuver = mapOf(
+                        "type" to "turn",
+                        "modifier" to "left",
+                        "location" to listOf(80.275, 13.085)
+                    )
+                )
+            )
+        ).toOsrmRouteDto()
+
+        val step = mapped.legs!!.first().steps!!.first()
+        assertEquals("NH16", step.ref)
+        assertEquals("Turn left onto NH16", step.instruction)
+        assertEquals("turn", step.maneuver?.type)
+        assertEquals(listOf(80.275, 13.085), step.maneuver?.location)
+    }
+
+    @Test
     fun `parse backend error message extracts detail and message fields`() {
         val detailJson = """{"error": {"code": "http_400", "message": "No drivable route found between these locations."}}"""
         val detailExtracted = OsrmRoutingProvider.parseBackendErrorMessage(detailJson)
