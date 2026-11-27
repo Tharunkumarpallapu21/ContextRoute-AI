@@ -353,6 +353,53 @@ class MapPickerUiTest {
     }
 
     @Test
+    fun testRouteAlternativesScreenCacheStatusBannerAndRefresh() {
+        var refreshed = false
+        val route = RouteAlternative(
+            routeId = "r1",
+            routeLabel = "Route 1",
+            geometry = listOf(GeoPoint(12.0, 77.0), GeoPoint(13.0, 78.0)),
+            distanceKm = 100.0,
+            durationMinutes = 90,
+            characteristics = listOf("Fastest"),
+            highwayNames = listOf("NH44"),
+            tollNote = null,
+            roadConditionNote = null,
+            suitabilityReasons = emptyList(),
+            preferenceCaveats = emptyList(),
+            nearbyHazards = emptyList(),
+            steps = emptyList(),
+            provenance = DataSourceProvenance.ACTUAL_PROVIDER
+        )
+        val uiState = RoutePlannerUiState(
+            startingLocation = "Start City",
+            destinationLocation = "End City",
+            routingResult = RoutingResult.Success(routes = listOf(route), providerName = "Local Cache", profileUsed = "cached"),
+            cachedRouteSource = com.example.data.cache.RouteSource.FRESH_CACHE,
+            cacheStatusMessage = "Showing fresh cached route (10 min ago)"
+        )
+
+        composeTestRule.setContent {
+            RouteAlternativesScreen(
+                uiState = uiState,
+                settings = AppSettingsState(),
+                onBackClick = {},
+                onSelectRoute = {},
+                onOpenRouteDetails = {},
+                onOpenRoutePreview = {},
+                onRetryFindRoutes = { refreshed = true },
+                onEditLocations = {},
+                onViewportChanged = { _, _ -> }
+            )
+        }
+
+        composeTestRule.onNodeWithText("Showing fresh cached route (10 min ago)").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("refresh_routes_button").performClick()
+
+        assertTrue(refreshed)
+    }
+
+    @Test
     fun testLiveNavigationScreenUIAndEmergencyButton() {
         var emergencyOpened = false
         val step = RouteStep(

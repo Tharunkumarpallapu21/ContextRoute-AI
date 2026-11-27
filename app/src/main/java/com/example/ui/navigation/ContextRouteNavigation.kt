@@ -373,7 +373,7 @@ fun ContextRouteApp(
                                     homeNavController.navigate(HomeRoutes.ROUTE_PREVIEW)
                                 },
                                 onRetryFindRoutes = {
-                                    routePlannerViewModel.findRoutes(travelPrefsState)
+                                    routePlannerViewModel.findRoutes(travelPrefsState, forceRefresh = true)
                                 },
                                 onEditLocations = {
                                     homeNavController.popBackStack(
