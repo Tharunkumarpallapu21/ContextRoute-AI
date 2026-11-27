@@ -952,7 +952,7 @@ class RoutePlannerViewModel(
 
             if (repo != null) {
                 val profileId = preferences.selectedProfileId ?: "default_profile"
-                when (val cacheRes = repo.getRoute(startCoords, destCoords, preferences, profileId, forceRefresh = forceRefresh)) {
+                when (val cacheRes = repo.getRoute(startCoords, destCoords, preferences, profileId, forceRefresh = forceRefresh, localHazards = state.localHazards)) {
                     is com.example.data.cache.RouteResult.LiveNetwork -> {
                         if (!isActive) return@launch
                         _uiState.update {
