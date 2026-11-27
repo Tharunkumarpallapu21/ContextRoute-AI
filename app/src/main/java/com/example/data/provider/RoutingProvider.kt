@@ -483,6 +483,13 @@ class OsrmRoutingProvider(
             if (preferences.routePreferences.contains(RoutePreferenceOption.AVOID_TOLLS)) {
                 caveats.add("Public OSRM routing does not guarantee toll-free road exclusion.")
             }
+            if (preferences.routePreferences.contains(RoutePreferenceOption.AVOID_HEAVY_TRAFFIC)) {
+                caveats.add("Live traffic data is unavailable; this route is not traffic-aware.")
+            }
+            if (preferences.routePreferences.contains(RoutePreferenceOption.CONSIDER_COMMUNITY_REPORTS)) {
+                caveats.add("Community reports are unverified context and are not a safety certification.")
+            }
+            caveats.addAll(preferences.unsupportedSelections)
             if (preferences.routePreferences.contains(RoutePreferenceOption.AVOID_HIGHWAYS) && highwayRefs.isNotEmpty()) {
                 caveats.add("Contains highway segment(s): ${highwayRefs.take(2).joinToString(", ")}.")
             }
