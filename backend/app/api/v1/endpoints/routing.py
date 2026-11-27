@@ -23,10 +23,29 @@ async def create_routes(payload: RouteRequest) -> ApiResponse[RouteResponse]:
             max_alternatives=payload.max_alternatives,
         )
         if settings.routing_provider == "valhalla":
-            route_result = await calculate_valhalla_routes(
-                **route_args,
-                preferences=payload.preferences.model_dump(exclude_none=True) if payload.preferences else {},
-            )
+            requested_preferences = payload.preferences.model_dump(exclude_none=True) if payload.preferences else {}
+            try:
+                route_result = await calculate_valhalla_routes(
+                    **route_args,
+                    preferences=requested_preferences,
+                )
+            except RoutingProviderUnavailable:
+                # OSRM is a driving-only fallback. Never silently apply Valhalla
+                # preferences to OSRM or use it for pedestrian/non-car profiles.
+                vehicle = requested_preferences.get("selected_vehicle") or "car"
+                if not settings.routing_fallback_to_osrm or vehicle != "car":
+                    raise
+                route_result = await calculate_routes(**route_args)
+                route_result = route_result.model_copy(update={
+                    "provider_notes": list(route_result.provider_notes) + [
+                        "Valhalla was unavailable; this route is an OSRM driving fallback. Valhalla contextual costing was not applied."
+                    ] + [
+                        f"Preference '{preference}' was not applied by the OSRM fallback."
+                        for preference in requested_preferences.get("route_preferences", [])
+                    ] + [
+                        "Journey purpose, traveler composition and assistance requirements were not applied by the OSRM fallback."
+                    ],
+                })
         else:
             if payload.preferences and payload.preferences.selected_vehicle == "walking":
                 raise RoutingProviderUnavailable(
