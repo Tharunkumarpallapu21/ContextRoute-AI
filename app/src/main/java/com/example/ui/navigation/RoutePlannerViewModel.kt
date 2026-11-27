@@ -29,11 +29,11 @@ import com.example.data.model.WizardRoutePriority
 import com.example.data.model.WizardTravelContext
 import com.example.data.model.WizardVehicleType
 import com.example.data.provider.BackendGeocodingProvider
-import com.example.data.provider.BackendRoutingProvider
 import com.example.data.provider.GeocodingProvider
 import com.example.data.provider.LocalIndiaDirectorySearch
 import com.example.data.provider.OsrmRoutingProvider
 import com.example.data.provider.RoutingProvider
+import com.example.data.remote.BackendApiClient
 import com.example.data.remote.BackendClientProvider
 import com.example.data.remote.OfflineSyncManager
 import com.example.data.repository.LocalExploreRepository
