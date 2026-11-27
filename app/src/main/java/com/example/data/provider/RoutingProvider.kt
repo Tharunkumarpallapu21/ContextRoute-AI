@@ -278,8 +278,7 @@ class OsrmRoutingProvider(
             val parsedRoutes = mutableListOf<RouteAlternative>()
             val maxAlternatives = minOf(routesList.size, 3)
 
-            for (i in 0 until maxAlternatives) {
-                val routeObj = routesList[i]
+            for (routeObj in routesList.take(maxAlternatives)) {
                 val distanceMeters = routeObj.distance ?: continue
                 val durationSeconds = routeObj.duration ?: continue
                 val rawCoordinates = routeObj.geometry?.coordinates.orEmpty()
@@ -290,6 +289,7 @@ class OsrmRoutingProvider(
                             pair[0] !in -180.0..180.0 || pair[1] !in -90.0..90.0
                     }
                 ) continue
+                val routeIndex = parsedRoutes.size
                 val distanceKm = distanceMeters / 1000.0
                 val durationMinutes = (durationSeconds / 60.0).roundToInt().coerceAtLeast(1)
                 val geometry = rawCoordinates.map { pair -> GeoPoint(latitude = pair[1], longitude = pair[0]) }
@@ -344,7 +344,7 @@ class OsrmRoutingProvider(
                 }
 
                 val characteristics = buildList {
-                    add(if (i == 0) "Primary provider route" else "Alternative ${i + 1}")
+                    add(if (routeIndex == 0) "Primary provider route" else "Alternative ${routeIndex + 1}")
                     if (highwayRefs.isNotEmpty()) {
                         add("Uses ${highwayRefs.take(2).joinToString(", ")}")
                     } else if (roadNames.isNotEmpty()) {
@@ -356,7 +356,7 @@ class OsrmRoutingProvider(
                 }
 
                 val suitabilityReasons = buildSuitabilityReasons(
-                    index = i,
+                    index = routeIndex,
                     distanceKm = distanceKm,
                     durationMinutes = durationMinutes,
                     highwayRefs = highwayRefs.toList(),
