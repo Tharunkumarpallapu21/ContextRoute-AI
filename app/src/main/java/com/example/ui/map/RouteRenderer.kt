@@ -78,9 +78,10 @@ object RouteRenderer {
             style.addLayer(layer)
         }
 
-        // Origin marker (green)
+        val (originPoint, destPoint) = computeMarkerFeatures(origin, destination)
+
+        // Origin marker (green - rendered above polyline)
         val originSourceId = "$originLayerId-source"
-        val originPoint = Point.fromLngLat(origin.longitude, origin.latitude)
         val existingOriginSource = style.getSource(originSourceId) as? GeoJsonSource
         if (existingOriginSource != null) {
             existingOriginSource.setGeoJson(originPoint)
@@ -96,9 +97,8 @@ object RouteRenderer {
             )
         }
 
-        // Destination marker (red)
+        // Destination marker (red - rendered above polyline)
         val destSourceId = "$destLayerId-source"
-        val destPoint = Point.fromLngLat(destination.longitude, destination.latitude)
         val existingDestSource = style.getSource(destSourceId) as? GeoJsonSource
         if (existingDestSource != null) {
             existingDestSource.setGeoJson(destPoint)
