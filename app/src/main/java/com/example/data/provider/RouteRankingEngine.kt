@@ -32,13 +32,28 @@ object RouteRankingEngine {
         fun count(route: RouteAlternative): Int = route.nearbyHazards
             .asSequence()
             .filter { it.verificationStatus.equals("verified", ignoreCase = true) }
+            .filter { it.feedFreshness.equals("live", ignoreCase = true) || it.feedFreshness.equals("recently_refreshed", ignoreCase = true) }
+            .filter { it.expiresAtMillis == null || it.expiresAtMillis > System.currentTimeMillis() }
             .filter { it.hazardType in obstructionTypes }
             .map { it.backendReportId ?: it.reportId }
             .distinct()
             .count()
 
         val counts = routes.map(::count)
-        if (counts.all { it == 0 }) return routes
+        if (counts.all { it == 0 }) {
+            val hasVerifiedObstruction = routes.any { route ->
+                route.nearbyHazards.any { report ->
+                    report.verificationStatus.equals("verified", ignoreCase = true) && report.hazardType in obstructionTypes
+                }
+            }
+            if (!hasVerifiedObstruction) return routes
+            return routes.map { route ->
+                route.copy(
+                    preferenceCaveats = (route.preferenceCaveats +
+                        "Platform-verified obstruction reports are present but their feed freshness is stale or unknown; they are displayed but excluded from route ordering.").distinct()
+                )
+            }
+        }
 
         return routes.withIndex()
             .sortedWith(compareBy<IndexedValue<RouteAlternative>> { count(it.value) }.thenBy { it.index })
