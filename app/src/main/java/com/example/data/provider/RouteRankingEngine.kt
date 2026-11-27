@@ -16,7 +16,17 @@ object RouteRankingEngine {
     ): List<RouteAlternative> {
         if (candidates.isEmpty()) return emptyList()
 
-        val indexed = candidates.withIndex()
+        // OSRM/Valhalla may return duplicate geometry; keep only genuinely distinct paths.
+        val distinctCandidates = candidates.distinctBy { route ->
+            if (route.geometry.isEmpty()) {
+                "empty:${route.distanceKm}:${route.durationMinutes}"
+            } else {
+                route.geometry.map { point ->
+                    (point.latitude * 100_000.0).toLong() to (point.longitude * 100_000.0).toLong()
+                }
+            }
+        }
+        val indexed = distinctCandidates.withIndex()
         val ranked = if (RoutePreferenceOption.AVOID_HIGHWAYS in preferences.routePreferences) {
             indexed.sortedWith(
                 compareBy<IndexedValue<RouteAlternative>> { it.value.highwayNames.distinct().size }
