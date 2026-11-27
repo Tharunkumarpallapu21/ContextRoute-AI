@@ -235,7 +235,7 @@ class ValhallaRoutingProvider(
             }
 
             return RoutingResult.Success(
-                routes = parsedRoutes,
+                routes = RouteRankingEngine.rank(parsedRoutes, preferences),
                 providerName = "Valhalla Comfort Routing Engine",
                 profileUsed = "auto"
             )
