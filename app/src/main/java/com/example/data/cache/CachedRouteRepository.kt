@@ -21,7 +21,11 @@ data class CacheConfig(
 )
 
 sealed class RouteResult {
-    data class LiveNetwork(val routes: List<RouteAlternative>) : RouteResult()
+    data class LiveNetwork(
+        val routes: List<RouteAlternative>,
+        val providerName: String,
+        val profileUsed: String?
+    ) : RouteResult()
     data class FreshCache(val routes: List<RouteAlternative>, val cachedAtMillis: Long) : RouteResult()
     data class StaleCache(val routes: List<RouteAlternative>, val cachedAtMillis: Long, val ageMillis: Long) : RouteResult()
     data class Error(val title: String, val reason: String) : RouteResult()
@@ -128,9 +132,11 @@ class CachedRouteRepository(
                 }
             }
             return RouteResult.LiveNetwork(
-                RouteRankingEngine.annotateVerifiedObstructions(
+                routes = RouteRankingEngine.annotateVerifiedObstructions(
                     applyCurrentHazards(networkResult.routes, localHazards, communityFeedMessage)
-                )
+                ),
+                providerName = networkResult.providerName,
+                profileUsed = networkResult.profileUsed
             )
         }
 
