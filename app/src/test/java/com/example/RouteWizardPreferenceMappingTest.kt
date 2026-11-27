@@ -71,4 +71,15 @@ class RouteWizardPreferenceMappingTest {
         assertTrue(preferences.unsupportedSelections.any { it.contains("lighting") })
         assertTrue(preferences.unsupportedSelections.any { it.contains("Fuel-efficiency") })
     }
+
+    @Test
+    fun `night travel is retained as a distinct travel purpose`() {
+        val preferences = RouteWizardState(
+            selectedContext = com.example.data.model.WizardTravelContext.NIGHT_TRAVEL
+        ).toTravelPreferencesState()
+
+        assertEquals(com.example.data.model.TravelPurpose.NIGHT_TRAVEL, preferences.selectedPurpose)
+        assertTrue(preferences.unsupportedSelections.any { it.contains("lighting") })
+    }
+
 }
