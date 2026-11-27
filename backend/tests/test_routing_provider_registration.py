@@ -21,8 +21,7 @@ def test_active_android_and_backend_sources_contain_no_osrm_route_implementation
     repository_root = Path(__file__).resolve().parents[2]
     source_roots = [
         repository_root / "backend" / "app",
-        repository_root / "app" / "src" / "main" / "java" / "com" / "example" / "data" / "provider",
-        repository_root / "app" / "src" / "main" / "java" / "com" / "example" / "ui" / "navigation",
+        repository_root / "app" / "src" / "main" / "java",
     ]
     offenders = []
     for root in source_roots:
