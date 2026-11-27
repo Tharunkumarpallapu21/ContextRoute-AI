@@ -573,8 +573,11 @@ class LocalExploreRepository : ExploreRepository {
 
     override fun getAllDestinations(): List<Destination> = destinations
 
-    override fun getDestinationsByCategory(category: ExploreCategoryType): List<Destination> =
-        destinations.filter { it.matchesCategory(category) }
+    override fun getDestinationsByCategory(category: ExploreCategoryType): List<Destination> {
+        // Nearby is location-dependent; never treat a bundled nationwide demo destination as nearby.
+        if (category == ExploreCategoryType.NEARBY_PLACES) return emptyList()
+        return destinations.filter { it.matchesCategory(category) }
+    }
 
     override fun getDestinationById(destinationId: String): Destination? =
         destinations.firstOrNull { it.destinationId == destinationId }
