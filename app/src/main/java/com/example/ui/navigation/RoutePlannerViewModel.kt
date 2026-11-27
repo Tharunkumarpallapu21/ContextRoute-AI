@@ -32,7 +32,7 @@ import com.example.data.provider.BackendGeocodingProvider
 import com.example.data.provider.GeocodingProvider
 import com.example.data.provider.LocalDirectoryGeocodingProvider
 import com.example.data.provider.LocalIndiaDirectorySearch
-import com.example.data.provider.OsrmRoutingProvider
+import com.example.data.provider.BackendRoutingProvider
 import com.example.data.provider.RoutingProvider
 import com.example.data.remote.BackendApiClient
 import com.example.data.remote.BackendClientProvider
@@ -100,7 +100,6 @@ data class RoutePlannerUiState(
     val currentStepIndex: Int = 0,
     val remainingDistanceKm: Double? = null,
     val remainingMinutes: Int? = null,
-    val useValhallaRouting: Boolean = false,
     val cachedRouteSource: com.example.data.cache.RouteSource? = null,
     val cachedRouteAgeMillis: Long? = null,
     val cacheStatusMessage: String? = null,
@@ -130,7 +129,7 @@ data class RoutePlannerUiState(
 
 class RoutePlannerViewModel(
     private val geocodingProvider: GeocodingProvider = LocalDirectoryGeocodingProvider(),
-    private val routingProvider: RoutingProvider = OsrmRoutingProvider(),
+    private val routingProvider: RoutingProvider = BackendRoutingProvider(),
     private val localSearchIndex: LocalIndiaDirectorySearch = LocalIndiaDirectorySearch()
 ) : ViewModel() {
 
@@ -171,11 +170,8 @@ class RoutePlannerViewModel(
         clientProv.attachContext(appCtx)
 
         activeGeocodingProvider = BackendGeocodingProvider(clientProv, geocodingProvider)
-        activeRoutingProvider = if (_uiState.value.useValhallaRouting) {
-            com.example.data.provider.ValhallaRoutingProvider()
-        } else {
-            OsrmRoutingProvider()
-        }
+        // Android always calls the ContextRoute backend; Valhalla is selected server-side.
+        activeRoutingProvider = routingProvider
 
         val routeDb = com.example.data.cache.CachedRouteDatabase.getInstance(appCtx)
         cachedRouteRepository = com.example.data.cache.CachedRouteRepository(
@@ -263,16 +259,6 @@ class RoutePlannerViewModel(
         _uiState.update {
             it.copy(isNetworkAvailable = LocationHelper.isNetworkAvailable(ctx))
         }
-    }
-
-    fun setUseValhallaRouting(enabled: Boolean, valhallaUrlOverride: String? = null) {
-        _uiState.update { it.copy(useValhallaRouting = enabled) }
-        activeRoutingProvider = if (enabled) {
-            com.example.data.provider.ValhallaRoutingProvider(valhallaUrlOverride = valhallaUrlOverride)
-        } else {
-            routingProvider
-        }
-        cachedRouteRepository?.updateRoutingProvider(activeRoutingProvider)
     }
 
     fun onTileLoadStatusChanged(healthy: Boolean) {
@@ -1021,7 +1007,7 @@ class RoutePlannerViewModel(
                     preferences,
                     profileId,
                     forceRefresh = forceRefresh,
-                    costingMode = if (state.useValhallaRouting) "valhalla" else "backend-osrm",
+                    costingMode = "valhalla",
                     localHazards = routeHazards,
                     communityFeedMessage = communityFeedMessage
                 )) {
@@ -1092,7 +1078,7 @@ class RoutePlannerViewModel(
                             isLoadingRoutes = false,
                             routingResult = RoutingResult.Unavailable(
                                 title = "Internet connection unavailable",
-                                reason = "Real route calculation via OSRM requires an active internet connection. Connect to the internet and tap Retry."
+                                reason = "Real route calculation via Valhalla requires an active internet connection. Connect to the internet and tap Retry."
                             )
                         )
                     }
