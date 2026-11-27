@@ -2,6 +2,9 @@ package com.example.data.provider
 
 import com.example.data.model.DataSourceProvenance
 import com.example.data.model.GeoPoint
+import com.example.data.model.HazardCategory
+import com.example.data.model.HazardLocalStatus
+import com.example.data.model.HazardReport
 import com.example.data.model.RouteAlternative
 import com.example.data.model.RoutePreferenceOption
 import com.example.data.model.TravelPreferencesState
@@ -71,7 +74,65 @@ class RouteRankingEngineTest {
             TravelPreferencesState(routePreferences = setOf(RoutePreferenceOption.CONSIDER_COMMUNITY_REPORTS))
         )
         assertEquals("with-report", ranked.first().routeId)
-        assertTrue(ranked.first().preferenceCaveats.any { it.contains("unverified context only") })
+        assertTrue(ranked.first().preferenceCaveats.any { it.contains("backend moderation status") })
+    }
+
+    @Test
+    fun `only platform-verified physical obstructions affect route ordering`() {
+        fun report(id: String, status: String, category: HazardCategory) = HazardReport(
+            reportId = id,
+            hazardType = category,
+            description = "Test report",
+            latitude = 13.0,
+            longitude = 80.0,
+            locationName = "Test location",
+            photoPath = null,
+            createdAtMillis = 1L,
+            localStatus = HazardLocalStatus.SUBMITTED,
+            syncStatusLabel = "Test status",
+            backendReportId = id,
+            verificationStatus = status,
+            source = "community"
+        )
+
+        val verifiedBlockage = route("verified-blockage", 20, 30.0).copy(
+            nearbyHazards = listOf(report("h-verified", "verified", HazardCategory.ROAD_BLOCKAGE))
+        )
+        val pendingBlockage = route("pending-blockage", 25, 31.0).copy(
+            nearbyHazards = listOf(report("h-pending", "pending_review", HazardCategory.ROAD_BLOCKAGE))
+        )
+        val noReport = route("no-report", 35, 35.0)
+
+        val ordered = RouteRankingEngine.prioritizeVerifiedObstructions(
+            listOf(verifiedBlockage, pendingBlockage, noReport)
+        )
+
+        assertEquals(listOf("pending-blockage", "no-report", "verified-blockage"), ordered.map { it.routeId })
+        assertTrue(ordered.last().suitabilityReasons.any { it.contains("platform-verified community obstruction") })
+        assertTrue(ordered.last().preferenceCaveats.any { it.contains("not official road-authority confirmation") })
+    }
+
+    @Test
+    fun `verified potholes do not count as route blockages`() {
+        fun report() = HazardReport(
+            reportId = "h-pothole",
+            hazardType = HazardCategory.POTHOLE,
+            description = "Pothole",
+            latitude = 13.0,
+            longitude = 80.0,
+            locationName = "Test location",
+            photoPath = null,
+            createdAtMillis = 1L,
+            localStatus = HazardLocalStatus.SUBMITTED,
+            syncStatusLabel = "Platform verified",
+            backendReportId = "h-pothole",
+            verificationStatus = "verified",
+            source = "community"
+        )
+        val withPothole = route("with-pothole", 20, 30.0).copy(nearbyHazards = listOf(report()))
+        val faster = route("faster", 15, 28.0)
+        val ordered = RouteRankingEngine.prioritizeVerifiedObstructions(listOf(withPothole, faster))
+        assertEquals(listOf("with-pothole", "faster"), ordered.map { it.routeId })
     }
 
     @Test
