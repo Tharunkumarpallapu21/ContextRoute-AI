@@ -283,6 +283,7 @@ fun ContextRouteApp(
                                 onOpenTargetSearch = routePlannerViewModel::openLocationSearch,
                                 onCloseSubmode = routePlannerViewModel::closeLocationSearchSubmode,
                                 onSearchQueryChange = routePlannerViewModel::onLocationSearchQueryChange,
+                                onSearchOnline = routePlannerViewModel::searchLocationProvider,
                                 onSelectPlace = routePlannerViewModel::selectGeocodedPlace,
                                 onUseCurrentGps = {
                                     routePlannerViewModel.useCurrentGpsForStartingLocation()
