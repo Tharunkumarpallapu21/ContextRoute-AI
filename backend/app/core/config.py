@@ -13,6 +13,10 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://contextroute:change-this-local-development-password@localhost:5432/contextroute"
     cors_origins: list[str] = Field(default_factory=list)
     osrm_base_url: str | None = None
+    nominatim_base_url: str = "https://nominatim.openstreetmap.org"
+    external_provider_timeout_seconds: float = Field(default=8.0, gt=0, le=60)
+    external_provider_user_agent: str = "ContextRouteAI-Backend/1.0 (+https://github.com/Tharunkumarpallapu21/New-context-Ai-App)"
+    provider_cache_ttl_seconds: int = Field(default=86_400, ge=60, le=604_800)
     osrm_timeout_seconds: float = Field(default=8.0, gt=0, le=60)
     max_nearby_radius_m: int = Field(default=50_000, ge=100, le=500_000)
     provider_stale_after_seconds: int = Field(default=3_600, ge=1)
