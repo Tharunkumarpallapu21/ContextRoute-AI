@@ -76,6 +76,8 @@ class Settings(BaseSettings):
             raise ValueError("Only Valhalla routing is supported.")
         if self.valhalla_base_url and not self.valhalla_base_url.startswith("https://"):
             raise ValueError("Production Valhalla endpoints must use HTTPS.")
+        if self.valhalla_base_url and self.valhalla_graph_version == "unprovisioned":
+            raise ValueError("A configured Valhalla endpoint requires an explicit graph version.")
         if self.valhalla_base_url and (
             self.valhalla_api_token is None
             or len(self.valhalla_api_token.get_secret_value()) < 32
