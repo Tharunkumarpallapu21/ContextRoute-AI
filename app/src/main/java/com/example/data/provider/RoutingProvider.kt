@@ -90,10 +90,39 @@ internal data class BackendGeometryDto(
 internal data class BackendStepDto(
     val instruction: String? = null,
     val name: String? = null,
+    val ref: String? = null,
     val distance_meters: Double? = null,
     val duration_seconds: Double? = null,
     val maneuver: Map<String, Any>? = null
 )
+
+internal fun BackendRouteDto.toOsrmRouteDto(): OsrmRouteDto {
+    val mappedSteps = steps.orEmpty().map { step ->
+        val maneuver = step.maneuver
+        val location = (maneuver?.get("location") as? List<*>)
+            ?.mapNotNull { (it as? Number)?.toDouble() }
+        OsrmStepDto(
+            instruction = step.instruction,
+            name = step.name,
+            ref = step.ref,
+            distance = step.distance_meters,
+            duration = step.duration_seconds,
+            maneuver = maneuver?.let {
+                OsrmManeuverDto(
+                    type = it["type"] as? String,
+                    modifier = it["modifier"] as? String,
+                    location = location
+                )
+            }
+        )
+    }
+    return OsrmRouteDto(
+        distance = distance_meters,
+        duration = duration_seconds,
+        geometry = OsrmGeometryDto(geometry?.coordinates),
+        legs = listOf(OsrmLegDto(mappedSteps))
+    )
+}
 
 class OsrmRoutingProvider(
     private val client: OkHttpClient = defaultOkHttpClient()
@@ -162,22 +191,7 @@ class OsrmRoutingProvider(
                         reason = "The routing provider returned zero routes for this start and destination."
                     )
                 }
-                val osrmRoutes = backendRoutes.map { route ->
-                    val legSteps = route.steps.orEmpty().map { step ->
-                        OsrmStepDto(
-                            instruction = step.instruction,
-                            name = step.name,
-                            distance = step.distance_meters,
-                            duration = step.duration_seconds
-                        )
-                    }
-                    OsrmRouteDto(
-                        distance = route.distance_meters,
-                        duration = route.duration_seconds,
-                        geometry = OsrmGeometryDto(route.geometry?.coordinates),
-                        legs = listOf(OsrmLegDto(legSteps))
-                    )
-                }
+                val osrmRoutes = backendRoutes.map(BackendRouteDto::toOsrmRouteDto)
                 val convertedJson = moshi.adapter(OsrmResponseDto::class.java)
                     .toJson(OsrmResponseDto(code = "Ok", routes = osrmRoutes))
                 parseOsrmRouteJson(
