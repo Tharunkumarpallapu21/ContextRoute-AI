@@ -90,7 +90,7 @@ class CachedRouteRepository(
 
         // Network fetch attempt (cache miss, expired, schema mismatch, malformed, or forceRefresh)
         val networkResult = try {
-            routingProvider.findRoutes(origin, destination, preferences, localHazards)
+            routingProvider.findRoutes(origin, destination, preferences, localHazards, forceRefresh)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
