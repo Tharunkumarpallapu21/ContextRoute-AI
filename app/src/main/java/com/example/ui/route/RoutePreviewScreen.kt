@@ -46,7 +46,6 @@ import com.example.data.model.AppSettingsState
 import com.example.data.model.GeoPoint
 import com.example.data.model.RoutingResult
 import com.example.data.model.TravelPreferencesState
-import com.example.ui.map.InteractiveVectorMap
 import com.example.ui.navigation.RoutePlannerUiState
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -101,19 +100,22 @@ fun RoutePreviewScreen(
                 .padding(padding)
         ) {
             // Top ~58% map preview
-            InteractiveVectorMap(
-                centerPoint = uiState.mapCenter,
-                zoomLevel = uiState.mapZoom,
-                onViewportChanged = onViewportChanged,
-                userGpsLocation = uiState.userGpsLocation,
-                startLocation = uiState.startSelection.coordinates,
-                destinationLocation = uiState.destinationSelection.coordinates,
-                routes = routes,
-                selectedRouteIndex = uiState.selectedRouteIndex,
+            NavigationMapLibre(
+                route = route?.geometry.orEmpty(),
+                alternativeRoutes = routes.mapIndexedNotNull { index, candidate ->
+                    candidate.geometry.takeIf { index != uiState.selectedRouteIndex && it.size > 1 }
+                },
+                location = uiState.userGpsLocation,
+                puckBearingDegrees = 0.0,
+                isFollowingUser = false,
+                routeOverviewRequest = 1,
                 hazards = uiState.localHazards,
-                showOsmTiles = settings.showOsmTiles,
-                allowNetworkTiles = uiState.isNetworkAvailable,
-                attributionBottomPaddingDp = 10,
+                routeColor = MaterialTheme.colorScheme.primary,
+                routeCasingColor = MaterialTheme.colorScheme.surface,
+                puckColor = MaterialTheme.colorScheme.primary,
+                puckSurfaceColor = MaterialTheme.colorScheme.surface,
+                onGestureDetected = {},
+                onViewportChanged = onViewportChanged,
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(0.58f)
