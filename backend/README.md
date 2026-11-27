@@ -39,7 +39,8 @@ The optional container image starts only the API and does not apply migrations d
 | `CONTEXTROUTE_ROUTING_PROVIDER` | `valhalla` only. OSRM and automatic routing fallback are disabled. |
 | `CONTEXTROUTE_VALHALLA_BASE_URL` | Required private/approved Valhalla base URL, without `/route`. If absent or unavailable, route requests return HTTP 503. |
 
-| `CONTEXTROUTE_VALHALLA_API_TOKEN` | Optional bearer token shared only with the authenticated Valhalla reverse proxy. Never expose it to Android. |\n| `CONTEXTROUTE_VALHALLA_GRAPH_VERSION` | Explicit graph version included in route-cache identity. Set it whenever graph tiles change. |
+| `CONTEXTROUTE_VALHALLA_API_TOKEN` | Optional bearer token shared only with the authenticated Valhalla reverse proxy. Never expose it to Android. |
+| `CONTEXTROUTE_VALHALLA_GRAPH_VERSION` | Explicit graph version included in route-cache identity. Set it whenever graph tiles change. |
 | `CONTEXTROUTE_MAX_NEARBY_RADIUS_M` | Maximum spatial query radius; defaults to 50,000m. |
 | `CONTEXTROUTE_PROVIDER_STALE_AFTER_SECONDS` | Age after which observations are classified as stale. |
 | `CONTEXTROUTE_GUEST_TOKEN_LIFETIME_DAYS` | Guest bearer-token lifetime; defaults to 90 days. |
@@ -60,9 +61,10 @@ To deploy the FastAPI backend on Render:
 6. **Required Environment Variables**:
    - `CONTEXTROUTE_ENVIRONMENT`: `production`
    - `CONTEXTROUTE_DATABASE_URL`: Your Supabase connection string using `postgresql+psycopg://` with `?sslmode=require`.
-   - `CONTEXTROUTE_ROUTING_PROVIDER`: `osrm` by default; set `valhalla` only after deploying and validating your own endpoint.
-   - `CONTEXTROUTE_OSRM_BASE_URL`: Trusted OSRM instance URL (e.g., `https://router.project-osrm.org` or your deployed OSRM instance).
-   - `CONTEXTROUTE_VALHALLA_BASE_URL`: Required only when Valhalla is selected; use a self-hosted or explicitly approved endpoint.
+   - `CONTEXTROUTE_ROUTING_PROVIDER`: `valhalla` (the only supported routing provider).
+   - `CONTEXTROUTE_VALHALLA_BASE_URL`: Required private/approved HTTPS endpoint; requests fail closed with HTTP 503 until it is reachable.
+   - `CONTEXTROUTE_VALHALLA_API_TOKEN`: Optional shared bearer secret for the backend-to-proxy request.
+   - `CONTEXTROUTE_VALHALLA_GRAPH_VERSION`: Change this value whenever the deployed graph tiles are replaced.
    - `CONTEXTROUTE_ADMIN_API_TOKEN`: Random secret token at least 32 characters long.
 7. **Android Client Configuration**:
    - **Emulator**: `CONTEXTROUTE_BACKEND_BASE_URL=http://10.0.2.2:8000`
@@ -190,7 +192,7 @@ Valhalla requests use a configured timeout and bounded retries for transient net
 
 - The Android application routes via the FastAPI backend endpoint `/api/v1/routing/routes`, which validates and calls Valhalla only. The Android client never receives the Valhalla host or token. Release builds enforce HTTPS.
 - No live traffic-data provider or OSM import job is configured; provider metadata and observation tables are read-only through this API.
-- OSRM routing requires `CONTEXTROUTE_OSRM_BASE_URL` to be set to a reachable OSRM server instance.
+- Valhalla routing requires a reachable authenticated endpoint, persistent graph tiles and a correctly updated `CONTEXTROUTE_VALHALLA_GRAPH_VERSION`.
 - Deterministic route recommendation preserves provider order when supported Valhalla costing preferences are applied and otherwise ranks by supported route metadata. It does not generate a numerical safety score or claim unsupported context is applied.
 - Administrative hazard status changes require `CONTEXTROUTE_ADMIN_API_TOKEN`.
 - The existing database's actual RLS policies and grants must be verified in the target Supabase project before deployment; this implementation does not alter them.
