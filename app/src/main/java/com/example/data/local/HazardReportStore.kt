@@ -137,6 +137,7 @@ object PhotoStorageHelper {
 class HazardReportStore(private val context: Context) {
 
     private val reportsKey = stringPreferencesKey("hazard_reports_json")
+    private val backendApiClient = BackendApiClient(context)
 
     val reportsFlow: Flow<List<HazardReport>> = context.hazardReportsDataStore.data.map { prefs ->
         HazardReportJsonCodec.decode(prefs[reportsKey])
@@ -171,7 +172,7 @@ class HazardReportStore(private val context: Context) {
                 prefs[reportsKey] = HazardReportJsonCodec.encode(updated)
             }
             val submitted = runCatching {
-                BackendApiClient(context).submitHazard(
+                backendApiClient.submitHazard(
                     category = category,
                     description = description,
                     latitude = latitude,
@@ -183,7 +184,11 @@ class HazardReportStore(private val context: Context) {
                 report.copy(
                     backendReportId = submitted.getOrThrow(),
                     localStatus = HazardLocalStatus.SUBMITTED,
-                    syncStatusLabel = "Submitted to backend; awaiting review. Not verified."
+                    syncStatusLabel = if (report.photoPath == null) {
+                        "Submitted to backend; awaiting review. Not verified."
+                    } else {
+                        "Submitted without its photo; the photo remains on this device. Awaiting review; not verified."
+                    }
                 )
             } else {
                 report.copy(
