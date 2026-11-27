@@ -1,0 +1,51 @@
+# Self-hosted Valhalla for ContextRoute AI
+
+This deployment is **optional infrastructure**, not a public endpoint. It is intended for a regional pilot and keeps the Valhalla listener bound to loopback. Put an HTTPS reverse proxy in front of it and configure the backend with that externally reachable HTTPS URL.
+
+## Why Valhalla is not operational today
+
+The backend has a Valhalla adapter and request-construction tests, but the repository has no deployed Valhalla host, no regional graph tiles, and no health-checked endpoint. The backend defaults to OSRM. Setting `CONTEXTROUTE_ROUTING_PROVIDER=valhalla` without a reachable Valhalla service is not a deployment.
+
+## Prerequisites and sizing
+
+- Linux host or VM with Docker Engine and Docker Compose v2.
+- Persistent disk for the PBF extract, generated graph tiles, and tile archive. Size the volume from the selected extract and measure the actual generated footprint before production.
+- Regional OSM extracts are preferable to the entire India extract for a first launch. Geofabrik currently lists the India PBF at approximately 1.6 GB; the generated graph and supporting files require additional storage.
+- Start regional evaluation with at least 4 vCPU and 12 GiB RAM allocated to the container as a **capacity-planning starting point**, not a guarantee. Tile-build peak memory depends on the selected geography, data density, Valhalla version and build settings. Increase resources or reduce the extract if the build is killed.
+- Use a pinned, tested Valhalla image tag or digest in production; do not rely on `latest` for a controlled release.
+
+## First deployment
+
+1. Copy `.env.example` to `.env`.
+2. Set `VALHALLA_OSM_PBF_URL` to an HTTPS Geofabrik regional `.osm.pbf` extract that covers the intended service area. The sample is the Southern Zone; confirm its geographic coverage before launch.
+3. Set `VALHALLA_IMAGE` to a tested image tag/digest and tune CPU/RAM limits to the host.
+4. Run `chmod +x deploy.sh && ./deploy.sh`. The official scripted image downloads the PBF, generates graph tiles, then starts the service. First boot may take substantial time.
+5. The script polls `GET /status` for up to 30 minutes and fails if the endpoint is unreachable or reports `has_tiles=false`.
+6. Configure a TLS reverse proxy (Caddy, nginx or equivalent) with authentication/rate limits as appropriate. Do not expose port 8002 directly to the public internet.
+7. Set the backend environment:
+   - `CONTEXTROUTE_ROUTING_PROVIDER=valhalla`
+   - `CONTEXTROUTE_VALHALLA_BASE_URL=https://<your-real-host>`
+8. Restart the backend and test a known route for each enabled costing profile. Also verify the response's `provider`, `profile_used`, `provider_applied_preferences` and `provider_notes`.
+
+The Android app must continue to call the ContextRoute backend only. Never place the Valhalla host in Android configuration.
+
+## Updating map data
+
+Geofabrik extracts are refreshed regularly. Schedule a controlled update process: download a new PBF, validate its checksum, build new tiles in a separate volume/release, run smoke routes, then switch traffic. Do not overwrite the only working graph during a build. Record the extract URL, retrieval timestamp, checksum, image digest and tile build version for every release. OSM data is licensed under ODbL; retain required attribution.
+
+## Health and operations
+
+- Valhalla `GET /status` returns version and `tileset_last_modified`; verbose status can additionally report `has_tiles`, but verbose checks may be expensive. The deployment script checks the normal status response and any reported `has_tiles=false`.
+- Monitor HTTP availability, request latency, 4xx/5xx rates, CPU, memory, disk, restart count and tile age.
+- Keep the service behind TLS and the backend network boundary. Apply request limits at the reverse proxy.
+- A healthy process does not prove regional coverage or route quality. Run smoke routes near the geographic edges and across all supported profiles after every graph update.
+
+## Capability and fallback truth
+
+Valhalla costing controls are provider-specific and generally soft preferences. Highway/toll settings reduce preference; they do not guarantee exclusion. Pedestrian wheelchair costing does not certify curb ramps, lifts or step-free access. Lighting/hill/step behavior depends on mapped attributes. No live traffic feed is created by this deployment.
+
+The current API selects Valhalla only when configured. If Valhalla is unavailable, the API currently returns an unavailable response rather than silently substituting OSRM. This is intentional: OSRM does not apply the same context costing, and an unannounced fallback would misrepresent the effect of user preferences. The client must show the provider limitation.
+
+## Teardown
+
+`docker compose --env-file .env -f docker-compose.yml down` stops the service but preserves the graph volume. Add `-v` only when intentionally deleting the downloaded extract and generated tiles.
