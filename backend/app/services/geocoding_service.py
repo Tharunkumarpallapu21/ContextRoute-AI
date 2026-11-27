@@ -11,7 +11,7 @@ from app.schemas.geocoding import (
     GeocodingSuggestionsResponse,
     ReverseGeocodeResponse,
 )
-from app.schemas.routing import GeoPointSchema
+from app.schemas.geo import Coordinates
 from app.services.nominatim_client import nominatim_client
 
 logger = logging.getLogger(__name__)
@@ -65,7 +65,7 @@ class GeocodingService:
                     id=f"osm_{place_id}",
                     title=title,
                     subtitle=subtitle,
-                    coordinates=GeoPointSchema(latitude=lat, longitude=lon),
+                    coordinates=Coordinates(latitude=lat, longitude=lon),
                     provenance="ACTUAL_PROVIDER",
                     linked_destination_id=linked_dest_id,
                 )
