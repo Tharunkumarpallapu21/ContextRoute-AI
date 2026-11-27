@@ -12,7 +12,6 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.example.data.model.HazardCategory
 import com.example.data.model.HazardLocalStatus
 import com.example.data.model.HazardReport
-import com.example.data.remote.BackendApiClient
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
@@ -134,12 +133,11 @@ object PhotoStorageHelper {
     }
 }
 
-class HazardReportStore(private val context: Context) {
+class HazardReportStore(private val context: Context) : com.example.data.remote.HazardReportSyncStore {
 
     private val reportsKey = stringPreferencesKey("hazard_reports_json")
-    private val backendApiClient = BackendApiClient(context)
 
-    val reportsFlow: Flow<List<HazardReport>> = context.hazardReportsDataStore.data.map { prefs ->
+    override val reportsFlow: Flow<List<HazardReport>> = context.hazardReportsDataStore.data.map { prefs ->
         HazardReportJsonCodec.decode(prefs[reportsKey])
             .sortedByDescending { it.createdAtMillis }
     }
@@ -151,60 +149,29 @@ class HazardReportStore(private val context: Context) {
         longitude: Double?,
         locationName: String,
         photoPath: String?
-    ): Result<HazardReport> {
-        return runCatching {
-            val report = HazardReport(
-                reportId = "LOC-RPT-${UUID.randomUUID()}",
-                hazardType = category,
-                description = description.trim(),
-                latitude = latitude,
-                longitude = longitude,
-                locationName = locationName.trim().ifEmpty { "Location not specified" },
-                photoPath = photoPath,
-                createdAtMillis = System.currentTimeMillis(),
-                localStatus = HazardLocalStatus.PENDING_SYNC,
-                syncStatusLabel = "Saved locally; submitting to backend"
-            )
-
-            context.hazardReportsDataStore.edit { prefs ->
-                val current = HazardReportJsonCodec.decode(prefs[reportsKey])
-                val updated = listOf(report) + current
-                prefs[reportsKey] = HazardReportJsonCodec.encode(updated)
-            }
-            val submitted = runCatching {
-                backendApiClient.submitHazard(
-                    category = category,
-                    description = description,
-                    latitude = latitude,
-                    longitude = longitude,
-                    idempotencyKey = report.idempotencyKey
-                )
-            }
-            val finalReport = if (submitted.isSuccess) {
-                report.copy(
-                    backendReportId = submitted.getOrThrow(),
-                    localStatus = HazardLocalStatus.SUBMITTED,
-                    syncStatusLabel = if (report.photoPath == null) {
-                        "Submitted to backend; awaiting review. Not verified."
-                    } else {
-                        "Submitted without its photo; the photo remains on this device. Awaiting review; not verified."
-                    }
-                )
+    ): Result<HazardReport> = runCatching {
+        val hasCoordinates = latitude != null && longitude != null
+        val report = HazardReport(
+            reportId = "LOC-RPT-${UUID.randomUUID()}",
+            hazardType = category,
+            description = description.trim(),
+            latitude = latitude,
+            longitude = longitude,
+            locationName = locationName.trim().ifEmpty { "Location not specified" },
+            photoPath = photoPath,
+            createdAtMillis = System.currentTimeMillis(),
+            localStatus = if (hasCoordinates) HazardLocalStatus.PENDING_SYNC else HazardLocalStatus.SAVED_LOCALLY,
+            syncStatusLabel = if (hasCoordinates) {
+                "Saved locally; waiting for backend sync. Not verified."
             } else {
-                report.copy(
-                    localStatus = HazardLocalStatus.FAILED,
-                    syncStatusLabel = "Saved locally; backend submission failed. Retry available."
-                )
+                "Saved on this device only; add a map/GPS location before sharing."
             }
-            context.hazardReportsDataStore.edit { prefs ->
-                val current = HazardReportJsonCodec.decode(prefs[reportsKey])
-                val updated = current.map {
-                    if (it.reportId == report.reportId) finalReport else it
-                }
-                prefs[reportsKey] = HazardReportJsonCodec.encode(updated)
-            }
-            finalReport
+        )
+        context.hazardReportsDataStore.edit { prefs ->
+            val current = HazardReportJsonCodec.decode(prefs[reportsKey])
+            prefs[reportsKey] = HazardReportJsonCodec.encode(listOf(report) + current)
         }
+        report
     }
 
     suspend fun retryFailedReport(reportId: String): Result<HazardReport> {
@@ -215,48 +182,25 @@ class HazardReportStore(private val context: Context) {
         if (report.localStatus != HazardLocalStatus.FAILED) {
             return Result.failure(IllegalStateException("Only failed hazard reports can be retried."))
         }
-        return syncReport(reportId)
+        return queueReportForSync(reportId)
     }
 
-    suspend fun syncReport(reportId: String): Result<HazardReport> = runCatching {
+    suspend fun queueReportForSync(reportId: String): Result<HazardReport> = runCatching {
         val report = reportsFlow.first().firstOrNull { it.reportId == reportId }
             ?: throw IllegalArgumentException("Hazard report not found.")
         if (report.localStatus !in setOf(HazardLocalStatus.PENDING_SYNC, HazardLocalStatus.FAILED)) {
-            throw IllegalStateException("Only pending or failed hazard reports can be synchronized.")
+            throw IllegalStateException("Only pending or failed hazard reports can be queued.")
         }
-        val pending = report.copy(
+        if (report.latitude == null || report.longitude == null) {
+            throw IllegalStateException("A map/GPS location is required before sharing this report.")
+        }
+        report.copy(
             localStatus = HazardLocalStatus.PENDING_SYNC,
-            syncStatusLabel = "Submitting to backend..."
-        )
-        persistReport(pending)
-        val backendId = backendApiClient.submitHazard(
-            category = report.hazardType,
-            description = report.description,
-            latitude = report.latitude,
-            longitude = report.longitude,
-            idempotencyKey = report.idempotencyKey
-        )
-        pending.copy(
-            backendReportId = backendId,
-            localStatus = HazardLocalStatus.SUBMITTED,
-            syncStatusLabel = if (report.photoPath == null) {
-                "Submitted to backend; awaiting review. Not verified."
-            } else {
-                "Report submitted without its photo; the photo remains on this device. Awaiting review; not verified."
-            }
+            syncStatusLabel = "Queued for backend sync."
         ).also { persistReport(it) }
-    }.recoverCatching { error ->
-        val current = reportsFlow.first().firstOrNull { it.reportId == reportId }
-        if (current != null) {
-            persistReport(current.copy(
-                localStatus = HazardLocalStatus.FAILED,
-                syncStatusLabel = "Sync failed: ${error.message ?: "backend unavailable"}"
-            ))
-        }
-        throw error
     }
 
-    suspend fun markReportSubmitted(reportId: String, backendReportId: String) {
+    override suspend fun markReportSubmitted(reportId: String, backendReportId: String) {
         val current = reportsFlow.first().firstOrNull { it.reportId == reportId } ?: return
         persistReport(
             current.copy(
@@ -271,7 +215,7 @@ class HazardReportStore(private val context: Context) {
         )
     }
 
-    suspend fun markReportFailed(reportId: String, reason: String) {
+    override suspend fun markReportFailed(reportId: String, reason: String) {
         val current = reportsFlow.first().firstOrNull { it.reportId == reportId } ?: return
         persistReport(
             current.copy(
