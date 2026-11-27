@@ -3,7 +3,7 @@
 **Audit date:** 2026-11-27  
 **Repository:** `Tharunkumarpallapu21/New-context-Ai-App`  
 **Working branch:** `codex/contextroute-ai-engineering`  
-**Audited implementation head before this documentation update:** `1c8af7992769d00014d4f47bd6189a3852c02cf8`  
+**Audited implementation head before this documentation update:** `f28daeb7da09eb181ef39ab5e24e55be87c6ec33`  
 **PR:** #2 — open, draft, base `main`  
 **Main baseline:** `2f54bf659d07a20aaa1b380faca4c20ce80acf7b` (unchanged)
 
@@ -303,3 +303,11 @@ On 2026-11-27, the official Geofabrik Southern Zone page listed `southern-zone-l
 | Physical-device navigation, offline interruption/retry and accessibility validation | NOT IMPLEMENTED / DEVICE VALIDATION REQUIRED |
 
 **Do not mark Phase 3 complete.** The new code still needs successful current-head CI, a reachable Valhalla deployment, actual live routes, fresh APK generation from a verified Phase 3 commit, and physical-device acceptance.
+
+
+### Follow-up deployment reproducibility correction
+
+After the implementation snapshot above, the deployment review found and corrected an invalid sample Geofabrik PBF URL in `.env.example`. The configured path now matches the official Southern Zone file path:
+`https://download.geofabrik.de/asia/india/southern-zone/southern-zone-latest.osm.pbf`.
+
+The example image is now pinned to the published upstream multi-architecture `valhalla-scripted:3.9.3` manifest digest (`sha256:d438516425e785442562852d2f38d048478b6895bb15850491b81332f85bc4be`) instead of `latest`. This pin is source-verified, not yet tested by a live graph build. `VALHALLA_STARTUP_TIMEOUT_SECONDS` is also documented and configurable.
