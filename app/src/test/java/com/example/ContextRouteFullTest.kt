@@ -26,7 +26,7 @@ import com.example.data.model.VehicleType
 import com.example.data.provider.GeocodingProvider
 import com.example.data.provider.LocalIndiaDirectorySearch
 import com.example.data.provider.NominatimOsmGeocodingProvider
-import com.example.data.provider.OsrmRoutingProvider
+import com.example.data.provider.BackendRoutingProvider
 import com.example.data.model.WizardRoadPreference
 import com.example.data.model.WizardRoutePriority
 import com.example.data.model.WizardTravelContext
@@ -102,7 +102,7 @@ class ContextRouteFullTest {
     }
 
     @Test
-    fun `osrm routing parser caps at 3 routes, extracts highways, matches nearby hazards, and never invents on error`() {
+    fun `Valhalla routing parser caps at 3 routes, extracts highways, matches nearby hazards, and never invents on error`() {
         val sampleOsrmJson = """
             {
               "code": "Ok",
@@ -178,7 +178,7 @@ class ContextRouteFullTest {
             routePreferences = setOf(RoutePreferenceOption.AVOID_TOLLS, RoutePreferenceOption.BETTER_ROAD_QUALITY)
         )
 
-        val result = OsrmRoutingProvider.parseOsrmRouteJson(
+        val result = BackendRoutingProvider.parseOsrmRouteJson(
             rawJson = sampleOsrmJson,
             preferences = prefs,
             localHazards = listOf(nearbyHazard),
@@ -195,7 +195,7 @@ class ContextRouteFullTest {
         assertEquals(1, firstRoute.nearbyHazards.size)
         assertTrue(firstRoute.preferenceCaveats.any { it.contains("toll-free", ignoreCase = true) })
 
-        val unavailable = OsrmRoutingProvider.parseOsrmRouteJson(
+        val unavailable = BackendRoutingProvider.parseOsrmRouteJson(
             rawJson = """{"code":"NoRoute","message":"Impossible route"}""",
             preferences = prefs,
             localHazards = emptyList(),
