@@ -158,7 +158,7 @@ class HazardReportStore(private val context: Context) {
                 .take(6)
                 .uppercase(Locale.ENGLISH)
             val report = HazardReport(
-                reportId = "LOC-RPT-$suffix",
+                reportId = "LOC-RPT-${UUID.randomUUID()}",
                 hazardType = category,
                 description = description.trim(),
                 latitude = latitude,
@@ -187,7 +187,7 @@ class HazardReportStore(private val context: Context) {
             val finalReport = if (submitted.isSuccess) {
                 report.copy(
                     backendReportId = submitted.getOrThrow(),
-                    localStatus = HazardLocalStatus.SAVED_LOCALLY,
+                    localStatus = HazardLocalStatus.SUBMITTED,
                     syncStatusLabel = "Submitted to backend; awaiting review. Not verified."
                 )
             } else {
