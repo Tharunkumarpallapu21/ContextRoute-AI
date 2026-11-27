@@ -2,6 +2,7 @@ package com.example.data.remote
 
 import com.example.data.local.HazardReportStore
 import com.example.data.model.HazardLocalStatus
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -25,18 +26,19 @@ class OfflineSyncManager(
 
         var syncedCount = 0
         for (report in pendingReports) {
-            runCatching {
-                backendApiClient.submitHazard(
+            try {
+                val backendId = backendApiClient.submitHazard(
                     category = report.hazardType,
                     description = report.description,
                     latitude = report.latitude,
                     longitude = report.longitude,
                     idempotencyKey = report.idempotencyKey
                 )
-            }.onSuccess { backendId ->
                 hazardReportStore.markReportSubmitted(report.reportId, backendId)
                 syncedCount++
-            }.onFailure { error ->
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
                 hazardReportStore.markReportFailed(
                     report.reportId,
                     error.message ?: "backend unavailable"
