@@ -1,114 +1,34 @@
 package com.example.data.provider
 
-import com.example.data.local.IndiaFormatters
-import com.example.data.model.DataSourceProvenance
 import com.example.data.model.GeoPoint
 import com.example.data.model.HazardReport
-import com.example.data.model.RouteAlternative
-import com.example.data.model.RoutePreferenceOption
-import com.example.data.model.RouteStep
 import com.example.data.model.RoutingResult
 import com.example.data.model.TravelPreferencesState
-import com.example.data.model.ValhallaAutoCostingDto
-import com.example.data.model.ValhallaCostingOptionsDto
-import com.example.data.model.ValhallaLocationDto
-import com.example.data.model.ValhallaResponseDto
-import com.example.data.model.ValhallaRouteRequestDto
-import com.example.data.model.ValhallaTripDto
-import com.squareup.moshi.Moshi
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
-import java.util.Locale
-import kotlin.math.roundToInt
 
+/**
+ * Compatibility facade for the Valhalla route provider.
+ *
+ * Android never connects directly to a Valhalla host. All route requests go
+ * through the authenticated ContextRoute backend, which owns provider access,
+ * graph versioning, persistent caching and request validation.
+ */
 class ValhallaRoutingProvider(
-    private val client: OkHttpClient = BackendRoutingProvider.defaultOkHttpClient(),
-    private val valhallaUrlOverride: String? = null
+    private val backendProvider: RoutingProvider = BackendRoutingProvider()
 ) : RoutingProvider {
 
     override suspend fun findRoutes(
         start: GeoPoint,
         destination: GeoPoint,
         preferences: TravelPreferencesState,
-        localHazards: List<HazardReport>
-    ): RoutingResult = withContext(Dispatchers.IO) {
-        val configuredUrl = valhallaUrlOverride?.trim()?.takeIf { it.isNotBlank() }
-            ?: return@withContext RoutingResult.Unavailable(
-                title = "Valhalla provider not configured",
-                reason = "Valhalla is an optional provider and requires an explicitly approved endpoint. The public FOSSGIS demo follows fair-use limits and asks app publishers to contact maintainers and identify the client."
-            )
-        val baseUrl = configuredUrl.trimEnd('/')
-        val endpointUrl = if (baseUrl.endsWith("/route")) baseUrl else "$baseUrl/route"
-
-        val vehicle = preferences.selectedVehicle ?: com.example.data.model.VehicleType.CAR
-        val costing = resolveCostingProfile(vehicle)
-        val useHighways = if (preferences.routePreferences.contains(RoutePreferenceOption.AVOID_HIGHWAYS)) 0.0 else 0.5
-        val useTolls = if (preferences.routePreferences.contains(RoutePreferenceOption.AVOID_TOLLS)) 0.0 else 0.5
-        val vehicleCosting = ValhallaAutoCostingDto(useHighways = useHighways, useTolls = useTolls)
-        val costingOptions = when (costing) {
-            "auto" -> ValhallaCostingOptionsDto(auto = vehicleCosting)
-            "bus" -> ValhallaCostingOptionsDto(bus = vehicleCosting)
-            "taxi" -> ValhallaCostingOptionsDto(taxi = vehicleCosting)
-            "truck" -> ValhallaCostingOptionsDto(truck = vehicleCosting)
-            "motor_scooter" -> ValhallaCostingOptionsDto(motorScooter = vehicleCosting)
-            else -> null
-        }
-
-        val requestDto = ValhallaRouteRequestDto(
-            locations = listOf(
-                ValhallaLocationDto(lat = start.latitude, lon = start.longitude),
-                ValhallaLocationDto(lat = destination.latitude, lon = destination.longitude)
-            ),
-            costing = costing,
-            costingOptions = costingOptions,
-            directionsType = "instructions",
-            units = "km",
-            alternates = 2
-        )
-
-        val jsonAdapter = moshi.adapter(ValhallaRouteRequestDto::class.java)
-        val jsonPayload = jsonAdapter.toJson(requestDto)
-
-        val request = Request.Builder()
-            .url(endpointUrl)
-            .header("User-Agent", NominatimOsmGeocodingProvider.USER_AGENT)
-            .header("X-Client-Id", "ContextRouteAI-Android")
-            .header("Content-Type", "application/json")
-            .post(jsonPayload.toRequestBody("application/json".toMediaType()))
-            .build()
-
-        runCatching {
-            client.newCall(request).execute().use { response ->
-                val body = response.body?.string().orEmpty()
-                if (!response.isSuccessful) {
-                    val detail = parseValhallaErrorMessage(body)
-                    return@withContext RoutingResult.Unavailable(
-                        title = "Valhalla routing unavailable",
-                        reason = detail.ifBlank { "Valhalla routing engine returned HTTP ${response.code}." }
-                    )
-                }
-
-                val responseAdapter = moshi.adapter(ValhallaResponseDto::class.java)
-                val responseDto = responseAdapter.fromJson(body)
-                    ?: return@withContext RoutingResult.Unavailable(
-                        title = "Invalid Valhalla response",
-                        reason = "Could not parse Valhalla JSON payload."
-                    )
-
-                parseValhallaTripResponse(responseDto, preferences, localHazards, profileUsed = costing)
-            }
-        }.getOrElse { err ->
-            RoutingResult.Unavailable(
-                title = "Valhalla unreachable",
-                reason = "Could not connect to Valhalla routing engine (${err.javaClass.simpleName}: ${err.message ?: "network error"})."
-            )
-        }
-    }
+        localHazards: List<HazardReport>,
+        forceRefresh: Boolean
+    ): RoutingResult = backendProvider.findRoutes(
+        start = start,
+        destination = destination,
+        preferences = preferences,
+        localHazards = localHazards,
+        forceRefresh = forceRefresh
+    )
 
     companion object {
         internal fun resolveCostingProfile(vehicle: com.example.data.model.VehicleType?): String =
