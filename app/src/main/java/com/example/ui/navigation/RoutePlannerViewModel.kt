@@ -29,6 +29,7 @@ import com.example.data.model.WizardRoutePriority
 import com.example.data.model.WizardTravelContext
 import com.example.data.model.WizardVehicleType
 import com.example.data.provider.BackendGeocodingProvider
+import com.example.data.provider.ContextRouteBackendRoutingProvider
 import com.example.data.provider.GeocodingProvider
 import com.example.data.provider.LocalDirectoryGeocodingProvider
 import com.example.data.provider.LocalIndiaDirectorySearch
