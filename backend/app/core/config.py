@@ -16,7 +16,8 @@ class Settings(BaseSettings):
     routing_provider: Literal["valhalla"] = "valhalla"
     valhalla_base_url: str | None = None
     valhalla_api_token: SecretStr | None = None
-    valhalla_graph_version: str = "unprovisioned"
+    valhalla_graph_version: str = Field(default="unprovisioned", min_length=1, max_length=128)
+    valhalla_engine_version: str = Field(default="3.9.3", min_length=1, max_length=32)
     nominatim_base_url: str = "https://nominatim.openstreetmap.org"
     external_provider_timeout_seconds: float = Field(default=8.0, gt=0, le=60)
     external_provider_user_agent: str = "ContextRouteAI-Backend/1.0 (+https://github.com/Tharunkumarpallapu21/New-context-Ai-App)"
