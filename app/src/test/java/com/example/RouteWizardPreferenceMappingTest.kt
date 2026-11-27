@@ -48,6 +48,11 @@ class RouteWizardPreferenceMappingTest {
         assertEquals(VehicleType.SUV, suv.selectedVehicle)
         assertEquals(VehicleType.HEAVY_VEHICLE, heavy.selectedVehicle)
         assertEquals(VehicleType.CAR, car.selectedVehicle)
+        val auto = RouteWizardState(selectedVehicle = WizardVehicleType.AUTO).toTravelPreferencesState()
+        val taxi = RouteWizardState(selectedVehicle = WizardVehicleType.TAXI).toTravelPreferencesState()
+        assertEquals(VehicleType.AUTO, auto.selectedVehicle)
+        assertEquals(VehicleType.TAXI, taxi.selectedVehicle)
+        assertFalse(auto.selectedVehicle == taxi.selectedVehicle)
         assertFalse(suv.selectedVehicle == car.selectedVehicle)
         assertFalse(heavy.selectedVehicle == car.selectedVehicle)
     }
