@@ -119,7 +119,7 @@ class RouteRankingEngineTest {
         )
         val noReport = route("no-report", 35, 35.0)
 
-        val ordered = RouteRankingEngine.prioritizeVerifiedObstructions(
+        val ordered = RouteRankingEngine.annotateVerifiedObstructions(
             listOf(verifiedBlockage, pendingBlockage, noReport)
         )
 
@@ -150,7 +150,7 @@ class RouteRankingEngineTest {
             )
         )
         val fresh = route("freshest", 25, 31.0)
-        val ranked = RouteRankingEngine.prioritizeVerifiedObstructions(listOf(stale, fresh))
+        val ranked = RouteRankingEngine.annotateVerifiedObstructions(listOf(stale, fresh))
         assertEquals(listOf("stale-report", "freshest"), ranked.map { it.routeId })
         assertTrue(ranked.first().suitabilityReasons.any { it.contains("stale or freshness-unknown") })
     }
@@ -175,7 +175,7 @@ class RouteRankingEngineTest {
         )
         val withPothole = route("with-pothole", 20, 30.0).copy(nearbyHazards = listOf(report()))
         val faster = route("faster", 15, 28.0)
-        val ordered = RouteRankingEngine.prioritizeVerifiedObstructions(listOf(withPothole, faster))
+        val ordered = RouteRankingEngine.annotateVerifiedObstructions(listOf(withPothole, faster))
         assertEquals(listOf("with-pothole", "faster"), ordered.map { it.routeId })
     }
 
