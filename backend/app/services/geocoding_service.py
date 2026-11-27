@@ -30,14 +30,13 @@ class GeocodingService:
             raw_dtos = cached
         else:
             raw_dtos = await nominatim_client.search(query=trimmed, limit=8)
-            if raw_dtos:
-                ProviderCacheRepository.set_cached_payload(
+            ProviderCacheRepository.set_cached_payload(
                     db=db,
                     cache_key=cache_key,
                     provider_name="Nominatim",
                     endpoint_type="search",
                     payload=raw_dtos,
-                    ttl_seconds=settings.PROVIDER_CACHE_TTL_SECONDS,
+                    ttl_seconds=settings.provider_cache_ttl_seconds,
                 )
 
         parsed_places: List[GeocodedPlaceSchema] = []
@@ -82,9 +81,16 @@ class GeocodingService:
     async def get_suggestions(
         db: Session, query: str, limit: int = 5, lat: Optional[float] = None, lon: Optional[float] = None
     ) -> GeocodingSuggestionsResponse:
-        search_res = await GeocodingService.search_places(db=db, query=query)
-        suggestions = search_res.places[:min(limit, 10)]
-        return GeocodingSuggestionsResponse(suggestions=suggestions)
+        trimmed = query.strip()
+        if len(trimmed) < 2:
+            return GeocodingSuggestionsResponse(suggestions=[])
+        # Public Nominatim does not permit client-side autocomplete. Suggestions may use
+        # only results already cached by an explicit user-submitted search.
+        cached = ProviderCacheRepository.get_cached_payload(db, f"nom_search_{trimmed.lower()}")
+        if cached is None:
+            return GeocodingSuggestionsResponse(suggestions=[])
+        search_res = await GeocodingService.search_places(db=db, query=trimmed)
+        return GeocodingSuggestionsResponse(suggestions=search_res.places[:min(limit, 10)])
 
     @staticmethod
     async def reverse_geocode(db: Session, lat: float, lon: float) -> ReverseGeocodeResponse:
