@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Accessible
 import androidx.compose.material.icons.outlined.AccountBalance
+import androidx.compose.material.icons.outlined.AccessTime
 import androidx.compose.material.icons.outlined.AddRoad
 import androidx.compose.material.icons.outlined.AltRoute
 import androidx.compose.material.icons.outlined.Apartment
@@ -602,6 +603,7 @@ fun purposeIconFor(purpose: TravelPurpose?): ImageVector {
         TravelPurpose.FAMILY_TRIP -> Icons.Outlined.Groups
         TravelPurpose.WORK -> Icons.Outlined.Apartment
         TravelPurpose.URGENT_TRAVEL -> Icons.Outlined.ErrorOutline
+        TravelPurpose.NIGHT_TRAVEL -> Icons.Outlined.AccessTime
         null -> Icons.Outlined.Explore
     }
 }
