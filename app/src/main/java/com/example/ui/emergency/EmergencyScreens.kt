@@ -501,7 +501,7 @@ fun EmergencyAssistanceScreen(
                                 subtitle = "Ambulance helpline; local availability may vary",
                                 icon = Icons.Outlined.MedicalServices,
                                 isRed = true,
-                                onClick = { openDialer("108") },
+                                onClick = { openDialer("102") },
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -520,8 +520,8 @@ fun EmergencyAssistanceScreen(
                             )
                             HelplineCard(
                                 number = "1073",
-                                title = "Highway Helpline",
-                                subtitle = "NHAI Roadside assistance",
+                                title = "Road Accident Helpline",
+                                subtitle = "Road accident assistance",
                                 icon = Icons.Outlined.Shield,
                                 isRed = false,
                                 onClick = { openDialer("1073") },
