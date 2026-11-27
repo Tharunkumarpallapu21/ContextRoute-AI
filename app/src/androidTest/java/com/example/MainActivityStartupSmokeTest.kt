@@ -5,12 +5,14 @@ import android.content.pm.PackageManager
 import android.provider.Settings
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -23,11 +25,19 @@ import org.junit.runner.RunWith
 class MainActivityStartupSmokeTest {
 
     @get:Rule
-    val composeRule = createAndroidComposeRule<MainActivity>()
+    val composeRule = createEmptyComposeRule()
+
+    private var scenario: ActivityScenario<MainActivity>? = null
+
+    @After
+    fun closeActivity() {
+        scenario?.close()
+        scenario = null
+    }
 
     @Test
     fun launcherActivityReachesHomeAndCreatesNativeMapHost() {
-        composeRule.waitForIdle()
+        launchActivity()
 
         composeRule.onNodeWithTag("home_floating_search_bar").assertIsDisplayed()
         composeRule.onNodeWithTag("bottom_nav_home").assertIsDisplayed()
@@ -43,6 +53,8 @@ class MainActivityStartupSmokeTest {
 
     @Test
     fun homeExploreAndReportNavigationRemainsUsable() {
+        launchActivity()
+
         composeRule.onNodeWithTag("bottom_nav_explore").performClick()
         composeRule.onNodeWithTag("bottom_nav_explore").assertIsSelected()
 
@@ -56,6 +68,7 @@ class MainActivityStartupSmokeTest {
 
     @Test
     fun mapViewIsNotRecreatedByOrdinaryHomeRecomposition() {
+        launchActivity()
         composeRule.waitUntil(timeoutMillis = 20_000) {
             composeRule.onAllNodesWithTag("home_map_view")
                 .fetchSemanticsNodes().isNotEmpty()
@@ -73,7 +86,7 @@ class MainActivityStartupSmokeTest {
     }
 
     @Test
-    fun startupRemainsUsableOfflineWithoutLocationPermissionAndWithGpsDisabled() {
+    fun coldActivityStartupRemainsUsableOfflineWithoutLocationPermissionOrGps() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val appId = BuildConfig.APPLICATION_ID
         val hadFinePermission =
@@ -94,12 +107,12 @@ class MainActivityStartupSmokeTest {
             runShell("settings put global airplane_mode_on 1")
             runShell("am broadcast -a android.intent.action.AIRPLANE_MODE --ez state true")
 
-            composeRule.activityRule.scenario.recreate()
-            composeRule.waitForIdle()
+            launchActivity()
 
             composeRule.onNodeWithTag("home_floating_search_bar").assertIsDisplayed()
             composeRule.onNodeWithTag("bottom_nav_home").assertIsDisplayed()
         } finally {
+            closeActivity()
             runShell("settings put secure location_mode $previousLocationMode")
             runShell("settings put global airplane_mode_on $previousAirplaneMode")
             runShell(
@@ -117,11 +130,17 @@ class MainActivityStartupSmokeTest {
 
     @Test
     fun homeRemainsAvailableAfterActivityRecreation() {
-        composeRule.activityRule.scenario.recreate()
+        launchActivity()
+        scenario?.recreate()
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag("home_floating_search_bar").assertIsDisplayed()
         composeRule.onNodeWithTag("bottom_nav_home").assertIsDisplayed()
+    }
+
+    private fun launchActivity() {
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+        composeRule.waitForIdle()
     }
 
     private fun runShell(command: String) {
