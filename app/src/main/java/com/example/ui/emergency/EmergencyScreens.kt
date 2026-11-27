@@ -496,9 +496,9 @@ fun EmergencyAssistanceScreen(
                                 modifier = Modifier.weight(1f)
                             )
                             HelplineCard(
-                                number = "108",
-                                title = "Ambulance",
-                                subtitle = "24x7 Medical dispatch",
+                                number = "102",
+                                title = "National Ambulance Service",
+                                subtitle = "Ambulance helpline; local availability may vary",
                                 icon = Icons.Outlined.MedicalServices,
                                 isRed = true,
                                 onClick = { openDialer("108") },
@@ -616,7 +616,7 @@ fun EmergencyAssistanceScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Nearest 24x7 Hospitals & Trauma Centers",
+                            text = "Nearby hospitals and emergency facilities",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onBackground
