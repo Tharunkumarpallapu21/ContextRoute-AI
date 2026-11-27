@@ -206,3 +206,49 @@ def test_routing_provider_health_reports_valhalla_readiness(mock_health, client,
     assert body["healthy"] is True
     assert body["fallback_enabled"] is True
     mock_health.assert_awaited_once()
+
+
+@patch("app.api.v1.endpoints.routing.calculate_routes", new_callable=AsyncMock)
+def test_osrm_discloses_that_context_preferences_are_not_applied(mock_osrm, client, monkeypatch):
+    from app.api.v1.endpoints.routing import settings
+
+    monkeypatch.setattr(settings, "routing_provider", "osrm")
+    mock_osrm.return_value = _route_response()
+
+    response = client.post("/api/v1/routing/routes", json={
+        "origin": {"latitude": 28.6139, "longitude": 77.2090},
+        "destination": {"latitude": 27.1751, "longitude": 78.0421},
+        "preferences": {
+            "selected_vehicle": "car",
+            "selected_purpose": "family_trip",
+            "route_preferences": ["avoid_tolls", "avoid_highways"],
+            "travelling_with": ["family", "children"],
+            "assistance_requirements": ["senior_support"],
+        },
+    })
+
+    assert response.status_code == 200
+    body = response.json()["data"]
+    assert body["provider"] == "OSRM"
+    assert body["provider_applied_preferences"] == []
+    assert any("avoid_tolls" in note and "not applied" in note for note in body["provider_notes"])
+    assert any("Journey purpose" in note for note in body["provider_notes"])
+    assert any("Traveler composition" in note for note in body["provider_notes"])
+    assert any("Assistance requirements" in note for note in body["provider_notes"])
+    mock_osrm.assert_awaited_once()
+
+
+@patch("app.api.v1.endpoints.routing.calculate_routes", new_callable=AsyncMock)
+def test_osrm_rejects_non_car_vehicle_profiles(mock_osrm, client, monkeypatch):
+    from app.api.v1.endpoints.routing import settings
+
+    monkeypatch.setattr(settings, "routing_provider", "osrm")
+
+    response = client.post("/api/v1/routing/routes", json={
+        "origin": {"latitude": 28.6139, "longitude": 77.2090},
+        "destination": {"latitude": 27.1751, "longitude": 78.0421},
+        "preferences": {"selected_vehicle": "bus"},
+    })
+
+    assert response.status_code == 503
+    mock_osrm.assert_not_awaited()
