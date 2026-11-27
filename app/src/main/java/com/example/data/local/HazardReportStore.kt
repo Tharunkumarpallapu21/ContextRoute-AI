@@ -23,7 +23,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
-import java.util.Locale
 import java.util.UUID
 import kotlin.math.max
 
@@ -153,10 +152,6 @@ class HazardReportStore(private val context: Context) {
         photoPath: String?
     ): Result<HazardReport> {
         return runCatching {
-            val suffix = UUID.randomUUID().toString()
-                .replace("-", "")
-                .take(6)
-                .uppercase(Locale.ENGLISH)
             val report = HazardReport(
                 reportId = "LOC-RPT-${UUID.randomUUID()}",
                 hazardType = category,
