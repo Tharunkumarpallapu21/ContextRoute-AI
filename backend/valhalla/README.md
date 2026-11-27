@@ -20,7 +20,7 @@ The backend has a Valhalla adapter and request-construction tests, but the repos
 2. Set `VALHALLA_OSM_PBF_URL` to an HTTPS Geofabrik regional `.osm.pbf` extract that covers the intended service area. The sample is the Southern Zone; confirm its geographic coverage before launch.
 3. Set `VALHALLA_IMAGE` to a tested image tag/digest and tune CPU/RAM limits to the host.
 4. Run `bash deploy.sh`. The official scripted image downloads the PBF, generates graph tiles, then starts the service. First boot may take substantial time.
-5. The script polls `GET /status` for up to 30 minutes and fails if the endpoint is unreachable or reports `has_tiles=false`.
+5. The script polls `GET /status` for up to 30 minutes, then executes a real Bangalore-to-Chennai auto route request. Startup fails if the status endpoint is unreachable, the graph reports `has_tiles=false`, or the route smoke test cannot produce a trip.
 6. Configure a TLS reverse proxy (Caddy, nginx or equivalent) with authentication/rate limits as appropriate. Do not expose port 8002 directly to the public internet.
 7. Set the backend environment:
    - `CONTEXTROUTE_ROUTING_PROVIDER=valhalla`
