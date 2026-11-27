@@ -286,7 +286,9 @@ class BackendApiClient(
             .header("User-Agent", USER_AGENT)
             .build()
 
-        client.newCall(request).execute().use { response ->
+        val call = client.newCall(request)
+        call.timeout().timeout(5, TimeUnit.SECONDS)
+        call.execute().use { response ->
             if (!response.isSuccessful) {
                 throw BackendApiException("Community hazard lookup failed (HTTP ${response.code}).")
             }
