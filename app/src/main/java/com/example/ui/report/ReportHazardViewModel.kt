@@ -274,7 +274,6 @@ class ReportHazardViewModel(application: Application) : AndroidViewModel(applica
                 photoPath = state.attachedPhotoPath
             )
             result.onSuccess { saved ->
-                (getApplication<Application>() as? ContextRouteApplication)?.requestHazardSync()
                 _uiState.update {
                     it.copy(
                         isSaving = false,
@@ -282,6 +281,7 @@ class ReportHazardViewModel(application: Application) : AndroidViewModel(applica
                         step = ReportFlowStep.CONFIRMATION
                     )
                 }
+                (getApplication<Application>() as? ContextRouteApplication)?.requestHazardSync()
             }.onFailure { err ->
                 _uiState.update {
                     it.copy(
