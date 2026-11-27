@@ -42,11 +42,11 @@ interface RoutingProvider {
     ): RoutingResult
 }
 
-internal data class OsrmGeometryDto(
+internal data class BackendGeometryDto(
     val coordinates: List<List<Double>>? = null
 )
 
-internal data class OsrmManeuverDto(
+internal data class BackendManeuverDto(
     val type: String? = null,
     val modifier: String? = null,
     val location: List<Double>? = null,
@@ -57,30 +57,30 @@ internal data class OsrmManeuverDto(
     val ferry: Boolean? = null
 )
 
-internal data class OsrmStepDto(
+internal data class BackendStepDto(
     val instruction: String? = null,
     val name: String? = null,
     val ref: String? = null,
     val distance: Double? = null,
     val duration: Double? = null,
-    val maneuver: OsrmManeuverDto? = null
+    val maneuver: BackendManeuverDto? = null
 )
 
-internal data class OsrmLegDto(
-    val steps: List<OsrmStepDto>? = null
+internal data class BackendLegDto(
+    val steps: List<BackendStepDto>? = null
 )
 
-internal data class OsrmRouteDto(
+internal data class BackendRouteDto(
     val distance: Double? = null,
     val duration: Double? = null,
-    val geometry: OsrmGeometryDto? = null,
-    val legs: List<OsrmLegDto>? = null
+    val geometry: BackendGeometryDto? = null,
+    val legs: List<BackendLegDto>? = null
 )
 
-internal data class OsrmResponseDto(
+internal data class BackendResponseDto(
     val code: String? = null,
     val message: String? = null,
-    val routes: List<OsrmRouteDto>? = null
+    val routes: List<BackendRouteDto>? = null
 )
 
 internal data class BackendRoutingEnvelopeDto(
@@ -133,19 +133,19 @@ internal data class BackendStepDto(
     val maneuver: Map<String, Any>? = null
 )
 
-internal fun BackendRouteDto.toOsrmRouteDto(): OsrmRouteDto {
+internal fun BackendRouteDto.toBackendRouteDto(): BackendRouteDto {
     val mappedSteps = steps.orEmpty().map { step ->
         val maneuver = step.maneuver
         val location = (maneuver?.get("location") as? List<*>)
             ?.mapNotNull { (it as? Number)?.toDouble() }
-        OsrmStepDto(
+        BackendStepDto(
             instruction = step.instruction,
             name = step.name,
             ref = step.ref,
             distance = step.distance_meters,
             duration = step.duration_seconds,
             maneuver = maneuver?.let {
-                OsrmManeuverDto(
+                BackendManeuverDto(
                     type = it["type"] as? String,
                     modifier = it["modifier"] as? String,
                     location = location,
@@ -158,15 +158,15 @@ internal fun BackendRouteDto.toOsrmRouteDto(): OsrmRouteDto {
             }
         )
     }
-    return OsrmRouteDto(
+    return BackendRouteDto(
         distance = distance_meters,
         duration = duration_seconds,
-        geometry = OsrmGeometryDto(geometry?.coordinates),
-        legs = listOf(OsrmLegDto(mappedSteps))
+        geometry = BackendGeometryDto(geometry?.coordinates),
+        legs = listOf(BackendLegDto(mappedSteps))
     )
 }
 
-class OsrmRoutingProvider(
+class BackendRoutingProvider(
     private val client: OkHttpClient = defaultOkHttpClient()
 ) : RoutingProvider {
 
@@ -260,15 +260,15 @@ class OsrmRoutingProvider(
                     reason = "The routing provider returned zero routes for this start and destination."
                 )
             }
-            val osrmRoutes = backendRoutes.map(BackendRouteDto::toOsrmRouteDto)
-            val convertedJson = moshi.adapter(OsrmResponseDto::class.java)
-                .toJson(OsrmResponseDto(code = "Ok", routes = osrmRoutes))
-            parseOsrmRouteJson(
+            val osrmRoutes = backendRoutes.map(BackendRouteDto::toBackendRouteDto)
+            val convertedJson = moshi.adapter(BackendResponseDto::class.java)
+                .toJson(BackendResponseDto(code = "Ok", routes = osrmRoutes))
+            parseBackendRouteJson(
                 rawJson = convertedJson,
                 preferences = preferences,
                 localHazards = localHazards,
                 profileUsed = backendData?.profileUsed ?: osrmProfile,
-                providerName = backendData?.provider ?: "OSRM",
+                providerName = backendData?.provider ?: "Valhalla",
                 providerAppliedPreferences = backendData?.providerAppliedPreferences.orEmpty()
                     .mapNotNull { id -> RoutePreferenceOption.values().firstOrNull { it.id == id } }
                     .toSet(),
@@ -310,7 +310,7 @@ class OsrmRoutingProvider(
         private val moshi: Moshi = Moshi.Builder()
             .addLast(KotlinJsonAdapterFactory())
             .build()
-        private val responseAdapter = moshi.adapter(OsrmResponseDto::class.java)
+        private val responseAdapter = moshi.adapter(BackendResponseDto::class.java)
 
         fun parseBackendErrorMessage(json: String): String {
             if (json.isBlank()) return ""
@@ -347,12 +347,12 @@ class OsrmRoutingProvider(
             .callTimeout(20, TimeUnit.SECONDS)
             .build()
 
-        fun parseOsrmRouteJson(
+        fun parseBackendRouteJson(
             rawJson: String,
             preferences: TravelPreferencesState,
             localHazards: List<HazardReport>,
             profileUsed: String,
-            providerName: String = "OpenStreetMap / OSRM",
+            providerName: String = "OpenStreetMap / Valhalla",
             providerAppliedPreferences: Set<RoutePreferenceOption> = emptySet(),
             providerNotes: List<String> = emptyList()
         ): RoutingResult {
@@ -593,7 +593,7 @@ class OsrmRoutingProvider(
             roadNames: List<String>,
             nearbyHazards: List<HazardReport>,
             preferences: TravelPreferencesState,
-            providerName: String = "OpenStreetMap / OSRM",
+            providerName: String = "OpenStreetMap / Valhalla",
             providerTollManeuvers: Int = 0,
             providerHighwayManeuvers: Int = 0,
             providerRoughManeuvers: Int = 0
@@ -631,7 +631,7 @@ class OsrmRoutingProvider(
                         providerName.contains("Valhalla", ignoreCase = true) ->
                             "Requested vehicle: ${vehicle.label}. Valhalla's configured costing profile is applied; see provider caveats for mapped-access and dimension limits."
                         vehicle == VehicleType.WALKING -> "Requested walking profile."
-                        else -> "Requested vehicle: ${vehicle.label}. Active OSRM uses a generic driving profile and does not enforce vehicle-specific restrictions."
+                        else -> "Requested vehicle: ${vehicle.label}. Active Valhalla uses a generic driving profile and does not enforce vehicle-specific restrictions."
                     }
                 )
             }
@@ -660,12 +660,12 @@ class OsrmRoutingProvider(
         private fun buildPreferenceCaveats(
             highwayRefs: List<String>,
             preferences: TravelPreferencesState,
-            providerName: String = "OpenStreetMap / OSRM"
+            providerName: String = "OpenStreetMap / Valhalla"
         ): List<String> {
             val caveats = mutableListOf<String>()
             val usesValhalla = providerName.contains("Valhalla", ignoreCase = true)
             if (preferences.routePreferences.contains(RoutePreferenceOption.AVOID_TOLLS)) {
-                caveats.add(if (usesValhalla) "Valhalla toll avoidance is a soft costing preference, not a guaranteed toll-free route." else "OSRM routing does not apply toll avoidance and does not guarantee toll-free road exclusion.")
+                caveats.add(if (usesValhalla) "Valhalla toll avoidance is a soft costing preference, not a guaranteed toll-free route." else "Valhalla routing does not apply toll avoidance and does not guarantee toll-free road exclusion.")
             }
             if (preferences.routePreferences.contains(RoutePreferenceOption.AVOID_HEAVY_TRAFFIC)) {
                 caveats.add("Live traffic data is unavailable; this route is not traffic-aware.")
@@ -693,7 +693,7 @@ class OsrmRoutingProvider(
                 preferences.selectedVehicle != VehicleType.CAR &&
                 preferences.selectedVehicle != VehicleType.WALKING
             ) {
-                if (!usesValhalla) caveats.add("Public OSRM uses a generic driving profile; ${preferences.selectedVehicle.label} restrictions are not validated.")
+                if (!usesValhalla) caveats.add("Public Valhalla uses a generic driving profile; ${preferences.selectedVehicle.label} restrictions are not validated.")
             }
             return caveats
         }
