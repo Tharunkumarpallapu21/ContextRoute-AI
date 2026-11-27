@@ -44,6 +44,11 @@ enum class AssistanceRequirement(
         label = "Child Assistance",
         clarification = "Considers family-friendly rest areas along the journey."
     ),
+    PREGNANCY_SUPPORT(
+        id = "pregnancy_support",
+        label = "Pregnancy Support",
+        clarification = "Optional travel-context flag. The current routing provider does not supply pregnancy-specific facilities or medical guidance."
+    ),
     OTHER_SUPPORT(
         id = "other_support",
         label = "Other Support",
