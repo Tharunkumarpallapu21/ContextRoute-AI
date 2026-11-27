@@ -229,7 +229,7 @@ class HazardReportStore(private val context: Context) {
             syncStatusLabel = "Submitting to backend..."
         )
         persistReport(pending)
-        val backendId = BackendApiClient(context).submitHazard(
+        val backendId = backendApiClient.submitHazard(
             category = report.hazardType,
             description = report.description,
             latitude = report.latitude,
@@ -254,6 +254,31 @@ class HazardReportStore(private val context: Context) {
             ))
         }
         throw error
+    }
+
+    suspend fun markReportSubmitted(reportId: String, backendReportId: String) {
+        val current = reportsFlow.first().firstOrNull { it.reportId == reportId } ?: return
+        persistReport(
+            current.copy(
+                backendReportId = backendReportId,
+                localStatus = HazardLocalStatus.SUBMITTED,
+                syncStatusLabel = if (current.photoPath == null) {
+                    "Submitted to backend; awaiting review. Not verified."
+                } else {
+                    "Submitted without its photo; the photo remains on this device. Awaiting review; not verified."
+                }
+            )
+        )
+    }
+
+    suspend fun markReportFailed(reportId: String, reason: String) {
+        val current = reportsFlow.first().firstOrNull { it.reportId == reportId } ?: return
+        persistReport(
+            current.copy(
+                localStatus = HazardLocalStatus.FAILED,
+                syncStatusLabel = "Sync failed: $reason"
+            )
+        )
     }
 
     private suspend fun persistReport(report: HazardReport) {
