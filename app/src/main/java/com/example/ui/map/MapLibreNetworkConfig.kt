@@ -1,6 +1,7 @@
 package com.example.ui.map
 
 import android.content.Context
+import org.maplibre.android.MapLibre
 import org.maplibre.android.module.http.HttpRequestUtil
 import okhttp3.Cache
 import okhttp3.OkHttpClient
@@ -16,6 +17,22 @@ object MapProviderConfig {
 object MapLibreNetworkConfig {
     @Volatile
     private var initialized = false
+
+    @Volatile
+    private var mapLibreInitialized = false
+
+    /**
+     * Performs the process-wide MapLibre setup once. Call from the main thread
+     * after the first Compose frame so the rest of Home can render independently.
+     */
+    @Synchronized
+    fun initializeMapLibre(context: Context) {
+        if (mapLibreInitialized) return
+        val appContext = context.applicationContext
+        initialize(appContext)
+        MapLibre.getInstance(appContext)
+        mapLibreInitialized = true
+    }
 
     @Synchronized
     fun initialize(context: Context) {
