@@ -37,6 +37,8 @@ import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
+import org.maplibre.android.module.http.HttpRequestUtil
+import okhttp3.OkHttpClient
 import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.Property
@@ -132,6 +134,16 @@ internal fun NavigationMapLibre(
     val markerHalfSizePx = with(LocalDensity.current) { 18.dp.roundToPx() }
     val lifecycleOwner = LocalLifecycleOwner.current
     val mapView = remember(context) {
+        val tileClient = OkHttpClient.Builder().addInterceptor { chain ->
+            val request = chain.request()
+            val identifiedRequest = if (request.url.host == "tile.openstreetmap.org") {
+                request.newBuilder()
+                    .header("User-Agent", "ContextRouteAI/1.0 (+https://github.com/Tharunkumarpallapu21/New-context-Ai-App)")
+                    .build()
+            } else request
+            chain.proceed(identifiedRequest)
+        }.build()
+        HttpRequestUtil.setOkHttpClient(tileClient)
         MapLibre.getInstance(context)
         MapView(context).also { it.onCreate(null) }
     }
@@ -178,6 +190,7 @@ internal fun NavigationMapLibre(
         mapView.getMapAsync { map ->
             mapLibreMap = map
             map.uiSettings.isCompassEnabled = false
+            map.uiSettings.isAttributionEnabled = true
             map.addOnCameraMoveStartedListener { reason ->
                 if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) {
                     onGestureDetected()
