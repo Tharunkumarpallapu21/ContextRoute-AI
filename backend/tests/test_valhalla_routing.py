@@ -1,6 +1,9 @@
 import asyncio
 import json
 import httpx
+from pydantic import SecretStr
+from app.core.config import settings
+from app.repositories.provider_cache_repository import ProviderCacheRepository
 
 from app.services.valhalla import build_valhalla_request, calculate_valhalla_routes, decode_polyline6, parse_valhalla_response
 
@@ -151,3 +154,69 @@ def test_valhalla_cache_key_includes_canonical_full_preferences_and_endpoint():
     assert first == reordered
     assert first != different_context
     assert first != different_endpoint
+
+
+def test_valhalla_cache_identity_changes_with_graph_and_engine_version(monkeypatch):
+    from app.services.valhalla import _valhalla_cache_key
+    payload, _, _, _ = build_valhalla_request(12.9716,77.5946,12.98,77.6,True,2,{})
+    monkeypatch.setattr(settings, "valhalla_engine_version", "3.9.3")
+    first = _valhalla_cache_key("https://valhalla.example.test", payload, {}, "southern-20261126")
+    other_graph = _valhalla_cache_key("https://valhalla.example.test", payload, {}, "southern-20261127")
+    monkeypatch.setattr(settings, "valhalla_engine_version", "3.9.4")
+    other_engine = _valhalla_cache_key("https://valhalla.example.test", payload, {}, "southern-20261126")
+    assert first != other_graph
+    assert first != other_engine
+
+
+def test_persistent_route_cache_hit_returns_cached_valhalla_result(monkeypatch):
+    from app.services.valhalla import calculate_valhalla_routes
+    monkeypatch.setattr(settings, "valhalla_base_url", "https://valhalla.example.test")
+    cached = parse_valhalla_response(_payload(), "auto", [], []).model_dump(mode="json")
+    calls = {"count": 0}
+
+    def get_cached_payload(db, cache_key):
+        calls["count"] += 1
+        return cached
+
+    monkeypatch.setattr(ProviderCacheRepository, "get_cached_payload", staticmethod(get_cached_payload))
+
+    async def run():
+        return await calculate_valhalla_routes(
+            12.9716, 77.5946, 12.98, 77.6, True, 2, {}, db=object()
+        )
+
+    result = asyncio.run(run())
+    assert calls["count"] == 1
+    assert result.provider == "Valhalla"
+    assert result.is_cached is True
+
+
+def test_force_refresh_bypasses_persistent_cache_and_uses_authenticated_backend_request(monkeypatch):
+    from app.services.valhalla import calculate_valhalla_routes
+    monkeypatch.setattr(settings, "valhalla_base_url", "https://valhalla.example.test")
+    monkeypatch.setattr(settings, "valhalla_api_token", SecretStr("t" * 40))
+    cache_reads = {"count": 0}
+    seen = {}
+
+    def fail_if_cache_read(db, cache_key):
+        cache_reads["count"] += 1
+        raise AssertionError("force_refresh must bypass persistent cache reads")
+
+    monkeypatch.setattr(ProviderCacheRepository, "get_cached_payload", staticmethod(fail_if_cache_read))
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        seen["authorization"] = request.headers.get("authorization")
+        seen["path"] = request.url.path
+        return httpx.Response(200, json=_payload())
+
+    async def run():
+        return await calculate_valhalla_routes(
+            12.9716, 77.5946, 12.98, 77.6, True, 2, {},
+            transport=httpx.MockTransport(handler), db=object(), force_refresh=True,
+        )
+
+    result = asyncio.run(run())
+    assert result.provider == "Valhalla"
+    assert cache_reads["count"] == 0
+    assert seen["authorization"] == "Bearer " + "t" * 40
+    assert seen["path"] == "/route"
