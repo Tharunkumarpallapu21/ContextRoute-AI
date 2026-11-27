@@ -162,7 +162,7 @@ class RoutePlannerViewModelCacheTest {
             CachedRouteEntity(
                 originLatKey = normO.first, originLonKey = normO.second,
                 destLatKey = normD.first, destLonKey = normD.second,
-                costingMode = "backend-osrm", profileId = "default_profile",
+                costingMode = "valhalla", profileId = "default_profile",
                 routeJson = json, schemaVersion = 2,
                 cachedAtMillis = now - 1000L, expiresAtMillis = now + 100000L
             )
@@ -210,7 +210,7 @@ class RoutePlannerViewModelCacheTest {
             CachedRouteEntity(
                 originLatKey = normO.first, originLonKey = normO.second,
                 destLatKey = normD.first, destLonKey = normD.second,
-                costingMode = "backend-osrm", profileId = "default_profile",
+                costingMode = "valhalla", profileId = "default_profile",
                 routeJson = json, schemaVersion = 2,
                 cachedAtMillis = now - 2 * 24 * 60 * 60 * 1000L,
                 expiresAtMillis = now - 1000L // Expired but stale fallback
@@ -282,7 +282,7 @@ class RoutePlannerViewModelCacheTest {
 
         val localMoshi = Moshi.Builder().addLast(KotlinJsonAdapterFactory()).build()
         val mockDao = MockDao()
-        val mockProvider = MockRoutingProvider(RoutingResult.Success(listOf(mockRoute1), "OSRM", "driving"))
+        val mockProvider = MockRoutingProvider(RoutingResult.Success(listOf(mockRoute1), "Valhalla", "driving"))
 
         var simulatedTime = 1_000_000_000L
         val repo = CachedRouteRepository(
@@ -328,17 +328,17 @@ class RoutePlannerViewModelCacheTest {
 
         // 4. forceRefresh = true when online -> updates cached entry in place and transitions state back to LiveNetwork
         val mockRoute2 = mockRoute1.copy(routeLabel = "Via Expressway V2 Updated")
-        mockProvider.result = RoutingResult.Success(listOf(mockRoute2), "OSRM", "driving")
+        mockProvider.result = RoutingResult.Success(listOf(mockRoute2), "Valhalla", "driving")
 
         val prefsWithProfile = TravelPreferencesState(selectedProfileId = "commute_profile")
-        val cacheVariant = com.example.data.cache.CacheKeyNormalizer.buildPreferenceFingerprint("backend-osrm", "commute_profile", prefsWithProfile)
+        val cacheVariant = com.example.data.cache.CacheKeyNormalizer.buildPreferenceFingerprint("valhalla", "commute_profile", prefsWithProfile)
         val getRouteRes = repo.getRoute(
             p1,
             p2,
             prefsWithProfile,
             "commute_profile",
             forceRefresh = true,
-            costingMode = "backend-osrm"
+            costingMode = "valhalla"
         )
 
         assertTrue(getRouteRes is com.example.data.cache.RouteResult.LiveNetwork)
@@ -387,7 +387,7 @@ class RoutePlannerViewModelCacheTest {
             CachedRouteEntity(
                 originLatKey = normO.first, originLonKey = normO.second,
                 destLatKey = normD.first, destLonKey = normD.second,
-                costingMode = com.example.data.cache.CacheKeyNormalizer.buildPreferenceFingerprint("backend-osrm", "senior_profile", TravelPreferencesState(selectedProfileId = "senior_profile")), profileId = "senior_profile",
+                costingMode = com.example.data.cache.CacheKeyNormalizer.buildPreferenceFingerprint("valhalla", "senior_profile", TravelPreferencesState(selectedProfileId = "senior_profile")), profileId = "senior_profile",
                 routeJson = json, schemaVersion = 2,
                 cachedAtMillis = now - 2 * 24 * 60 * 60 * 1000L,
                 expiresAtMillis = now - 1000L // Stale cache
@@ -410,7 +410,7 @@ class RoutePlannerViewModelCacheTest {
         assertNotNull(viewModel.uiState.value.cachedRouteAgeMillis)
 
         // Now mock provider succeeds and trigger forceRefresh = true
-        mockProvider.result = RoutingResult.Success(listOf(mockRoute), "OSRM", "driving")
+        mockProvider.result = RoutingResult.Success(listOf(mockRoute), "Valhalla", "driving")
         viewModel.findRoutes(prefs, forceRefresh = true)
 
         // Assert state reset
