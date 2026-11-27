@@ -332,7 +332,14 @@ class RoutePlannerViewModelCacheTest {
 
         val prefsWithProfile = TravelPreferencesState(selectedProfileId = "commute_profile")
         val cacheVariant = com.example.data.cache.CacheKeyNormalizer.buildPreferenceFingerprint("backend-osrm", "commute_profile", prefsWithProfile)
-        val getRouteRes = repo.getRoute(p1, p2, prefsWithProfile, "commute_profile", forceRefresh = true)
+        val getRouteRes = repo.getRoute(
+            p1,
+            p2,
+            prefsWithProfile,
+            "commute_profile",
+            forceRefresh = true,
+            costingMode = "backend-osrm"
+        )
 
         assertTrue(getRouteRes is com.example.data.cache.RouteResult.LiveNetwork)
         assertEquals(1, mockDao.count()) // Overwritten in-place, count stays 1
