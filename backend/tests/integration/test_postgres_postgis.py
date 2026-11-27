@@ -53,7 +53,7 @@ def test_postgis_spatial_radius_query():
             description="Integration test hazard at CP",
             latitude=28.6139,
             longitude=77.2090,
-            geom=func.ST_MakePoint(77.2090, 28.6139),
+            geom=func.ST_GeogFromText("SRID=4326;POINT(77.2090 28.6139)"),
             location_name="Connaught Place, New Delhi",
             status="ACTIVE",
             created_at_millis=now_ms,
@@ -64,7 +64,7 @@ def test_postgis_spatial_radius_query():
         db.commit()
 
         # Execute PostGIS ST_DWithin query within 5000 meters (5 km)
-        cp_point = func.ST_MakePoint(77.2090, 28.6139)
+        cp_point = func.ST_GeogFromText("SRID=4326;POINT(77.2090 28.6139)")
         stmt = (
             select(HazardReport)
             .where(
