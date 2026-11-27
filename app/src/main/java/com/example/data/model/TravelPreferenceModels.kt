@@ -27,22 +27,22 @@ enum class AssistanceRequirement(
     ACCESSIBILITY(
         id = "accessibility",
         label = "Accessibility",
-        clarification = "Prioritises step-free paths and accessible facilities where available."
+        clarification = "Optional context; the current route provider does not supply verified step-free or accessible-facility data."
     ),
     MOBILITY_SUPPORT(
         id = "mobility_support",
         label = "Mobility Support",
-        clarification = "Prefers shorter walking transfers and gentle gradients."
+        clarification = "Verified walking transfers, gradients and mobility-access data are unavailable from the current provider."
     ),
     SENIOR_SUPPORT(
         id = "senior_support",
         label = "Senior Support",
-        clarification = "Highlights calmer stops and seating-friendly halts."
+        clarification = "A verified senior-accessibility, seating and rest-stop dataset is not configured."
     ),
     CHILD_ASSISTANCE(
         id = "child_assistance",
         label = "Child Assistance",
-        clarification = "Considers family-friendly rest areas along the journey."
+        clarification = "A verified family-friendly rest-area dataset is not configured."
     ),
     PREGNANCY_SUPPORT(
         id = "pregnancy_support",
