@@ -12,18 +12,6 @@ import com.example.data.remote.BackendClientProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-@Deprecated("Use OsrmRoutingProvider directly; it implements the current /api/v1/routing/routes contract.")
-class BackendRoutingProvider(
-    private val currentContractProvider: RoutingProvider = OsrmRoutingProvider()
-) : RoutingProvider {
-    override suspend fun findRoutes(
-        start: GeoPoint,
-        destination: GeoPoint,
-        preferences: TravelPreferencesState,
-        localHazards: List<HazardReport>
-    ): RoutingResult = currentContractProvider.findRoutes(start, destination, preferences, localHazards)
-}
-
 class BackendGeocodingProvider(
     private val clientProvider: BackendClientProvider,
     private val fallbackProvider: GeocodingProvider = LocalDirectoryGeocodingProvider()
