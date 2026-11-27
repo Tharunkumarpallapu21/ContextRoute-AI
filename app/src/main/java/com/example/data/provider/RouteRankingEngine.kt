@@ -61,6 +61,18 @@ object RouteRankingEngine {
             if (RoutePreferenceOption.CONSIDER_COMMUNITY_REPORTS in preferences.routePreferences) {
                 add("Community reports are unverified context only and are not used as a safety score.")
             }
+            preferences.selectedPurpose?.let {
+                add("Trip purpose (${it.label}) is recorded, but verified purpose-specific route facilities are unavailable and did not affect ranking.")
+            }
+            if (preferences.travellingWith.isNotEmpty()) {
+                add("Traveler composition is recorded, but verified family/senior/group facility data is unavailable and did not affect ranking.")
+            }
+            if (preferences.assistanceRequirements.isNotEmpty()) {
+                add("Assistance requirements are recorded, but route-level accessibility audit data is unavailable and did not affect ranking.")
+            }
+            if (preferences.selectedVehicle != null && preferences.selectedVehicle != com.example.data.model.VehicleType.CAR) {
+                add("The current backend route profile is generic driving; vehicle-specific restrictions for ${preferences.selectedVehicle.label} are not applied.")
+            }
             addAll(preferences.unsupportedSelections)
         }
 
