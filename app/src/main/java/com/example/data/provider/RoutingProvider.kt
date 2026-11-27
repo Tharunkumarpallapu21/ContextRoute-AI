@@ -47,7 +47,7 @@ internal data class BackendGeometryDto(
     val coordinates: List<List<Double>>? = null
 )
 
-internal data class BackendManeuverDto(
+internal data class NormalizedManeuverDto(
     val type: String? = null,
     val modifier: String? = null,
     val location: List<Double>? = null,
@@ -58,30 +58,30 @@ internal data class BackendManeuverDto(
     val ferry: Boolean? = null
 )
 
-internal data class BackendStepDto(
+internal data class NormalizedStepDto(
     val instruction: String? = null,
     val name: String? = null,
     val ref: String? = null,
     val distance: Double? = null,
     val duration: Double? = null,
-    val maneuver: BackendManeuverDto? = null
+    val maneuver: NormalizedManeuverDto? = null
 )
 
-internal data class BackendLegDto(
-    val steps: List<BackendStepDto>? = null
+internal data class NormalizedLegDto(
+    val steps: List<NormalizedStepDto>? = null
 )
 
-internal data class BackendRouteDto(
+internal data class NormalizedRouteDto(
     val distance: Double? = null,
     val duration: Double? = null,
     val geometry: BackendGeometryDto? = null,
-    val legs: List<BackendLegDto>? = null
+    val legs: List<NormalizedLegDto>? = null
 )
 
-internal data class BackendResponseDto(
+internal data class NormalizedResponseDto(
     val code: String? = null,
     val message: String? = null,
-    val routes: List<BackendRouteDto>? = null
+    val routes: List<NormalizedRouteDto>? = null
 )
 
 internal data class BackendRoutingEnvelopeDto(
@@ -122,10 +122,6 @@ internal data class BackendRouteDto(
     val steps: List<BackendStepDto>? = null
 )
 
-internal data class BackendGeometryDto(
-    val coordinates: List<List<Double>>? = null
-)
-
 internal data class BackendStepDto(
     val instruction: String? = null,
     val name: String? = null,
@@ -135,19 +131,19 @@ internal data class BackendStepDto(
     val maneuver: Map<String, Any>? = null
 )
 
-internal fun BackendRouteDto.toBackendRouteDto(): BackendRouteDto {
+internal fun BackendRouteDto.toBackendRouteDto(): NormalizedRouteDto {
     val mappedSteps = steps.orEmpty().map { step ->
         val maneuver = step.maneuver
         val location = (maneuver?.get("location") as? List<*>)
             ?.mapNotNull { (it as? Number)?.toDouble() }
-        BackendStepDto(
+        NormalizedStepDto(
             instruction = step.instruction,
             name = step.name,
             ref = step.ref,
             distance = step.distance_meters,
             duration = step.duration_seconds,
             maneuver = maneuver?.let {
-                BackendManeuverDto(
+                NormalizedManeuverDto(
                     type = it["type"] as? String,
                     modifier = it["modifier"] as? String,
                     location = location,
@@ -160,11 +156,11 @@ internal fun BackendRouteDto.toBackendRouteDto(): BackendRouteDto {
             }
         )
     }
-    return BackendRouteDto(
+    return NormalizedRouteDto(
         distance = distance_meters,
         duration = duration_seconds,
         geometry = BackendGeometryDto(geometry?.coordinates),
-        legs = listOf(BackendLegDto(mappedSteps))
+        legs = listOf(NormalizedLegDto(mappedSteps))
     )
 }
 
@@ -265,7 +261,7 @@ class BackendRoutingProvider(
                 )
             }
             val mappedRoutes = backendRoutes.map(BackendRouteDto::toBackendRouteDto)
-            val convertedJson = moshi.adapter(BackendResponseDto::class.java)
+            val convertedJson = moshi.adapter(NormalizedResponseDto::class.java)
                 .toJson(BackendResponseDto(code = "Ok", routes = mappedRoutes))
             parseBackendRouteJson(
                 rawJson = convertedJson,
