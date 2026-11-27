@@ -253,3 +253,35 @@ def test_route_parser_rejects_all_malformed_provider_alternatives():
     import pytest
     with pytest.raises(RoutingProviderUnavailable):
         parse_valhalla_response({"trip": {"summary": {}, "legs": []}, "alternates": []}, "auto", [], [])
+
+
+def test_concurrent_identical_route_requests_share_one_provider_call(monkeypatch):
+    from app.services import valhalla
+
+    monkeypatch.setattr(settings, "valhalla_base_url", "https://singleflight.example.test")
+    calls = {"count": 0}
+    original_client = httpx.AsyncClient
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        calls["count"] += 1
+        await asyncio.sleep(0.05)
+        return httpx.Response(200, json=_payload())
+
+    def client_factory(*args, **kwargs):
+        kwargs["transport"] = httpx.MockTransport(handler)
+        return original_client(*args, **kwargs)
+
+    monkeypatch.setattr(valhalla.httpx, "AsyncClient", client_factory)
+
+    async def run():
+        async with valhalla._cache_lock:
+            valhalla._cache.clear()
+        first, second = await asyncio.gather(
+            calculate_valhalla_routes(12.1111, 77.2222, 12.3333, 77.4444, True, 2, {}),
+            calculate_valhalla_routes(12.1111, 77.2222, 12.3333, 77.4444, True, 2, {}),
+        )
+        return first, second
+
+    first, second = asyncio.run(run())
+    assert calls["count"] == 1
+    assert {first.is_cached, second.is_cached} == {False, True}
