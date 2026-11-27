@@ -268,20 +268,8 @@ class ContextRouteFullTest {
     }
 
     @Test
-    fun `emergency repository covers all facility types with honest phone metadata`() {
-        val facilities = LocalEmergencyRepository().getAllEmergencyFacilities()
-        val types = facilities.map { it.type }.toSet()
-        assertTrue(types.contains(EmergencyFacilityType.HOSPITALS))
-        assertTrue(types.contains(EmergencyFacilityType.EMERGENCY_MEDICAL))
-        assertTrue(types.contains(EmergencyFacilityType.POLICE_STATIONS))
-        assertTrue(types.contains(EmergencyFacilityType.OTHER))
-        assertTrue(facilities.all { it.isDemoData })
-        // Hospitals with unverified direct numbers must stay null rather than invented
-        val hospitals = facilities.filter { it.type == EmergencyFacilityType.HOSPITALS }
-        assertTrue(hospitals.all { it.phoneNumber == null })
-        // Police stations reference official 112
-        val police = facilities.filter { it.type == EmergencyFacilityType.POLICE_STATIONS }
-        assertTrue(police.all { it.phoneNumber == "112" })
+    fun `emergency repository does not expose synthetic facilities`() {
+        assertTrue(LocalEmergencyRepository().getAllEmergencyFacilities().isEmpty())
     }
 
     @Test
