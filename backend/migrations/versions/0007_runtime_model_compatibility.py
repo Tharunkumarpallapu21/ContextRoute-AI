@@ -125,6 +125,7 @@ def upgrade() -> None:
     op.create_index("ix_hazard_reports_report_id", "hazard_reports", ["report_id"], unique=True)
     op.create_index("ix_hazard_reports_client_report_id", "hazard_reports", ["client_report_id"], unique=True)
     op.create_index("ix_hazard_reports_session_id", "hazard_reports", ["session_id"])
+    op.create_index("ix_hazard_reports_geom", "hazard_reports", ["geom"], postgresql_using="gist")
 
     op.add_column("hazard_status_history", sa.Column("changed_by_session_id", postgresql.UUID(as_uuid=True), nullable=True))
     op.add_column("hazard_status_history", sa.Column("previous_status", sa.String(20), nullable=True))
@@ -199,6 +200,7 @@ def upgrade() -> None:
     op.create_index("ix_destinations_destination_id", "destinations", ["destination_id"], unique=True)
     op.create_index("ix_destinations_category_id", "destinations", ["category_id"])
     op.create_index("ix_destinations_is_featured", "destinations", ["is_featured"])
+    op.create_index("ix_destinations_geom", "destinations", ["geom"], postgresql_using="gist")
 
     op.create_table(
         "nearby_places",
@@ -218,6 +220,7 @@ def upgrade() -> None:
     )
     op.create_index("ix_nearby_places_place_id", "nearby_places", ["place_id"], unique=True)
     op.create_index("ix_nearby_places_category", "nearby_places", ["category"])
+    op.create_index("ix_nearby_places_geom", "nearby_places", ["geom"], postgresql_using="gist")
 
     # Keep the verified/source-aware facility columns and add the current app's
     # catalogue contract. No facility rows are fabricated by this migration.
@@ -234,6 +237,7 @@ def upgrade() -> None:
     op.create_index("ix_emergency_facilities_facility_id", "emergency_facilities", ["facility_id"], unique=True)
     op.create_index("ix_emergency_facilities_type", "emergency_facilities", ["type"])
     op.create_index("ix_emergency_facilities_city", "emergency_facilities", ["city"])
+    op.create_index("ix_emergency_facilities_geom", "emergency_facilities", ["geom"], postgresql_using="gist")
 
     # Prevent direct public Data API access to new runtime tables.
     for table in (
