@@ -45,6 +45,7 @@ data class ReportHazardUiState(
     val lastSavedReport: HazardReport? = null,
     val reportHistory: List<HazardReport> = emptyList(),
     val viewingReport: HazardReport? = null,
+    val retryingReportId: String? = null,
     val showHistoryTab: Boolean = false,
     val showMapPickerDialog: Boolean = false,
     val pickerCenter: GeoPoint = GeoPoint(22.5937, 78.9629),
@@ -320,6 +321,15 @@ class ReportHazardViewModel(application: Application) : AndroidViewModel(applica
 
     fun closeReportDetails() {
         _uiState.update { it.copy(viewingReport = null) }
+    }
+
+    fun retryFailedReport(reportId: String) {
+        if (_uiState.value.retryingReportId != null) return
+        _uiState.update { it.copy(retryingReportId = reportId) }
+        viewModelScope.launch {
+            store.retryFailedReport(reportId)
+            _uiState.update { it.copy(retryingReportId = null) }
+        }
     }
 
     fun deleteReport(reportId: String) {
