@@ -98,9 +98,10 @@ object RouteRankingEngine {
         }
         val indexed = distinctCandidates.withIndex()
         val preserveProviderOrder = providerAppliedPreferences.isNotEmpty()
+        val canCompareHighways = indexed.all { it.value.highwayNames.isNotEmpty() }
         val ranked = if (preserveProviderOrder) {
             indexed.sortedBy { it.index }
-        } else if (RoutePreferenceOption.AVOID_HIGHWAYS in preferences.routePreferences) {
+        } else if (RoutePreferenceOption.AVOID_HIGHWAYS in preferences.routePreferences && canCompareHighways) {
             indexed.sortedWith(
                 compareBy<IndexedValue<RouteAlternative>> { it.value.highwayNames.distinct().size }
                     .thenBy { it.value.durationMinutes }
@@ -119,8 +120,10 @@ object RouteRankingEngine {
             if (RoutePreferenceOption.AVOID_HIGHWAYS in preferences.routePreferences) {
                 if (RoutePreferenceOption.AVOID_HIGHWAYS in providerAppliedPreferences) {
                     add("Provider costing was configured to reduce highway use; it cannot guarantee a highway-free route.")
+                } else if (canCompareHighways) {
+                    add("Highway comparison uses only identified road references; additional untagged highway segments may be missing.")
                 } else {
-                    add("Highway comparison uses only road references identified in provider steps; missing references do not prove a road is not a highway.")
+                    add("At least one candidate lacks mapped highway references; highway avoidance did not change route order because missing references do not prove a road is not a highway.")
                 }
             }
             if (RoutePreferenceOption.AVOID_LOW_CLEARANCE_ROADS in preferences.routePreferences) {
@@ -159,8 +162,10 @@ object RouteRankingEngine {
 
         val rankingExplanation = if (preserveProviderOrder) {
             "Ranking order: provider order preserved because selected route preferences were applied during provider costing."
-        } else if (RoutePreferenceOption.AVOID_HIGHWAYS in preferences.routePreferences) {
+        } else if (RoutePreferenceOption.AVOID_HIGHWAYS in preferences.routePreferences && canCompareHighways) {
             "Ranking order: fewer identified highway references first, then provider-estimated ETA."
+        } else if (RoutePreferenceOption.AVOID_HIGHWAYS in preferences.routePreferences) {
+            "Ranking order: provider-estimated ETA first; highway data was incomplete, so no highway-based reranking was applied."
         } else {
             "Ranking order: provider-estimated ETA first, then distance."
         }
