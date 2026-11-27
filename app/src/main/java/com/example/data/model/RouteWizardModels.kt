@@ -163,8 +163,10 @@ data class RouteWizardState(
 
         val vehicle = when (selectedVehicle) {
             WizardVehicleType.TWO_WHEELER -> VehicleType.TWO_WHEELER
-            WizardVehicleType.CAR, WizardVehicleType.SUV, WizardVehicleType.HEAVY_VEHICLE -> VehicleType.CAR
-            WizardVehicleType.AUTO_CAB -> VehicleType.AUTO
+            WizardVehicleType.CAR -> VehicleType.CAR
+            WizardVehicleType.SUV -> VehicleType.SUV
+            WizardVehicleType.HEAVY_VEHICLE -> VehicleType.HEAVY_VEHICLE
+            WizardVehicleType.AUTO_CAB -> VehicleType.AUTO_CAB
             WizardVehicleType.BUS -> VehicleType.BUS
         }
 
@@ -179,7 +181,7 @@ data class RouteWizardState(
             routePrefs.add(RoutePreferenceOption.BETTER_ROAD_QUALITY)
         }
         if (routePriorities.contains(WizardRoutePriority.AVOID_HEAVY_TRAFFIC)) {
-            routePrefs.add(RoutePreferenceOption.AVOID_HIGHWAYS)
+            routePrefs.add(RoutePreferenceOption.AVOID_HEAVY_TRAFFIC)
         }
 
         return TravelPreferencesState(
