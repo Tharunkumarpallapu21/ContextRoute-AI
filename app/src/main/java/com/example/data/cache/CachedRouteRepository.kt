@@ -67,7 +67,7 @@ class CachedRouteRepository(
                     return RouteResult.FreshCache(cachedRoutes, entity.cachedAtMillis)
                 } else {
                     // Deserialization failure on valid schema -> delete only corrupt row
-                    runCatching { dao.deleteOne(oLat, oLon, dLat, dLon, costingMode, profileId) }
+                    runCatching { dao.deleteOne(oLat, oLon, dLat, dLon, cacheVariant, profileId) }
                 }
             }
         }
