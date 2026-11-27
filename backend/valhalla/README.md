@@ -17,12 +17,12 @@ The backend has a Valhalla adapter and request-construction tests, but the repos
 ## First deployment
 
 1. Copy `.env.example` to `.env`.
-2. Set `VALHALLA_OSM_PBF_URL` to an HTTPS Geofabrik regional `.osm.pbf` extract that covers the intended service area. The sample is the Southern Zone. Geofabrik publishes a region extent file at `https://download.geofabrik.de/asia/india/southern-zone/southern-zone.geojson`; validate the full route corridors against that polygon before launch. A regional graph is not full-India coverage.
-3. Set `VALHALLA_IMAGE` to a tested image tag/digest and tune CPU/RAM limits to the host.
+2. Set `VALHALLA_OSM_PBF_URL` to an HTTPS Geofabrik regional `.osm.pbf` extract that covers the intended service area. The corrected Southern Zone sample URL is `https://download.geofabrik.de/asia/india/southern-zone/southern-zone-latest.osm.pbf`. Geofabrik publishes a region extent file at `https://download.geofabrik.de/asia/india/southern-zone/southern-zone.geojson`; validate the full route corridors against that polygon before launch. A regional graph is not full-India coverage.
+3. The example pins the upstream `valhalla-scripted` 3.9.3 multi-architecture manifest digest (`sha256:d438…`). Confirm the exact architecture digest and pass the live route smoke tests before production; update the pin deliberately rather than using `latest`. Tune CPU/RAM limits to the host.
 4. Run `bash deploy.sh`. The official scripted image downloads the PBF, generates graph tiles, then starts the service. First boot may take substantial time.
 5. The script polls `GET /status` for up to 30 minutes, then executes three real `auto` route requests against the local graph: Bengaluru–Chennai, Hyderabad–Bengaluru and Kochi–Chennai. Each must return a non-empty trip, positive distance/ETA and route geometry. It prints the actual distance, ETA and number of provider-returned alternatives; it does not require Valhalla to return three routes. Startup fails if readiness or any route smoke test fails. These checks validate the graph for these corridors only, not every road or vehicle profile in the region.
 6. Configure a TLS reverse proxy (Caddy, nginx or equivalent) with authentication/rate limits as appropriate. Do not expose port 8002 directly to the public internet.
-7. Set the backend environment:
+7. `VALHALLA_STARTUP_TIMEOUT_SECONDS` defaults to 1800 seconds and can be increased for slower first-time regional graph builds. Set the backend environment:
    - `CONTEXTROUTE_ROUTING_PROVIDER=valhalla`
    - `CONTEXTROUTE_VALHALLA_BASE_URL=https://<your-real-host>`
    - `CONTEXTROUTE_ROUTING_FALLBACK_TO_OSRM=true` (optional; enabled by default)
