@@ -1,7 +1,11 @@
 package com.example.data.provider
 
+import com.example.data.model.AssistanceRequirement
 import com.example.data.model.RoutingResult
 import com.example.data.model.TravelPreferencesState
+import com.example.data.model.TravelPurpose
+import com.example.data.model.TravellingWithOption
+import com.example.data.model.VehicleType
 import com.example.data.remote.BackendUrlValidator
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -54,6 +58,41 @@ class OsrmRoutingProviderTest {
         assertEquals(1, success.routes.size)
         assertEquals(15.0, success.routes.first().distanceKm, 0.01)
         assertEquals("Turn left onto Kasturba Road", success.routes.first().steps.first().instruction)
+    }
+
+    @Test
+    fun `unsupported journey and accessibility context is disclosed and not claimed as tailored`() {
+        val result = OsrmRoutingProvider.parseOsrmRouteJson(
+            rawJson = """
+                {
+                  "code": "Ok",
+                  "routes": [
+                    {
+                      "distance": 15000.0,
+                      "duration": 900.0,
+                      "geometry": {"coordinates": [[77.5946, 12.9716], [77.6000, 12.9800]]},
+                      "legs": [{"steps": [{"instruction": "Continue", "name": "Main Road", "distance": 15000.0, "duration": 900.0}]}]
+                    }
+                  ]
+                }
+            """.trimIndent(),
+            preferences = TravelPreferencesState(
+                selectedPurpose = TravelPurpose.FAMILY_TRIP,
+                travellingWith = setOf(TravellingWithOption.SENIORS, TravellingWithOption.CHILDREN),
+                assistanceRequirements = setOf(AssistanceRequirement.ACCESSIBILITY),
+                selectedVehicle = VehicleType.SUV
+            ),
+            localHazards = emptyList(),
+            profileUsed = "driving"
+        )
+
+        assertTrue(result is RoutingResult.Success)
+        val reasons = (result as RoutingResult.Success).routes.single().suitabilityReasons
+        assertTrue(reasons.any { it.contains("Journey purpose recorded") && it.contains("does not use") })
+        assertTrue(reasons.any { it.contains("Traveler context recorded") && it.contains("does not change ranking") })
+        assertTrue(reasons.any { it.contains("Assistance context recorded") && it.contains("does not change ranking") })
+        assertTrue(reasons.any { it.contains("generic driving profile") && it.contains("vehicle-specific restrictions") })
+        assertTrue(reasons.none { it.contains("Tailored for") || it.startsWith("Considers ") })
     }
 
     @Test
