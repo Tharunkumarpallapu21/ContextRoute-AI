@@ -210,8 +210,9 @@ class ValhallaRoutingProvider(
                 )
 
                 val caveats = listOf(
-                    "Valhalla comfort-first dynamic routing active."
-                )
+                    "Valhalla route costing is provider-estimated and is not verified road-quality data.",
+                    "Live traffic, toll-free status, lighting and accessibility are not verified by this response."
+                ) + preferences.unsupportedSelections
 
                 parsedRoutes.add(
                     RouteAlternative(
