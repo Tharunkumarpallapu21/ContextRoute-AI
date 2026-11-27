@@ -51,7 +51,7 @@ class HazardRepository:
         now = utc_now()
         # Set PostGIS geography point if supported on database engine
         is_postgres = db.bind is not None and "postgresql" in db.bind.dialect.name
-        geom_val = func.ST_MakePoint(longitude, latitude) if is_postgres else None
+        geom_val = func.ST_GeogFromText(f"SRID=4326;POINT({longitude} {latitude})") if is_postgres else None
 
         report = HazardReport(
             report_id=report_id,
@@ -84,7 +84,7 @@ class HazardRepository:
 
         if is_postgres:
             distance_meters = capped_radius * 1000.0
-            point = func.ST_MakePoint(lon, lat)
+            point = func.ST_GeogFromText(f"SRID=4326;POINT({lon} {lat})")
             stmt = (
                 select(HazardReport)
                 .where(
@@ -120,7 +120,23 @@ class HazardRepository:
         if not polyline_points:
             return []
 
-        # Find overall bounding box of route geometry + threshold_km
+        is_postgres = db.bind is not None and "postgresql" in db.bind.dialect.name
+        if is_postgres and len(polyline_points) >= 2:
+            # Match hazard points to the actual route LineString in metres.
+            # Geography input uses explicit SRID 4326 (lon, lat) ordering.
+            coordinates = ", ".join(f"{lon:.7f} {lat:.7f}" for lat, lon in polyline_points)
+            route_line = func.ST_GeogFromText(f"SRID=4326;LINESTRING({coordinates})")
+            stmt = (
+                select(HazardReport)
+                .where(
+                    HazardReport.status == "ACTIVE",
+                    func.ST_DWithin(HazardReport.geom, route_line, threshold_km * 1000.0),
+                )
+                .order_by(func.ST_Distance(HazardReport.geom, route_line))
+            )
+            return list(db.execute(stmt).scalars().all())
+
+        # SQLite test fallback: bounding box followed by Haversine distance.
         min_lat = min(p[0] for p in polyline_points) - (threshold_km / 111.0)
         max_lat = max(p[0] for p in polyline_points) + (threshold_km / 111.0)
         min_lon = min(p[1] for p in polyline_points) - (threshold_km / 111.0)
