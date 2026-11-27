@@ -64,7 +64,7 @@ while time.monotonic() < deadline:
                 raise RuntimeError("Valhalla status is up but the Bangalore-Chennai route smoke test returned no trip.")
             print("Valhalla Bangalore-Chennai auto route smoke test passed.")
             raise SystemExit(0)
-    except (OSError, ValueError, urllib.error.URLError) as exc:
+    except (OSError, ValueError, RuntimeError, urllib.error.URLError) as exc:
         last_error = str(exc)
     time.sleep(5)
 print(f"Valhalla did not become ready within 30 minutes: {last_error}", file=sys.stderr)
