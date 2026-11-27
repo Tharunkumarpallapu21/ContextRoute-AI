@@ -631,7 +631,23 @@ fun EmergencyAssistanceScreen(
                     it.facility.type == EmergencyFacilityType.HOSPITALS || it.facility.type == EmergencyFacilityType.EMERGENCY_MEDICAL
                 }.take(3)
 
-                if (nearbyHospitals.isNotEmpty()) {
+                if (nearbyHospitals.isEmpty()) {
+                    item(key = "emergency_facilities_unavailable") {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                        ) {
+                            Text(
+                                text = "A verified nearby emergency-facility directory is not connected. Facility availability cannot be confirmed here. Use the emergency dialer actions above if needed.",
+                                modifier = Modifier.padding(16.dp),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                } else {
                     items(nearbyHospitals, key = { it.facility.facilityId }) { item ->
                         val facility = item.facility
                         Surface(
