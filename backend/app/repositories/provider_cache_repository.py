@@ -3,7 +3,7 @@ from typing import Any, Optional
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.models.provider_cache import ProviderCacheEntry
+from app.db.models import ProviderCacheEntry
 from app.models.utils import utc_now
 
 class ProviderCacheRepository:
