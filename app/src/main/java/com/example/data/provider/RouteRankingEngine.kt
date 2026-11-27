@@ -1,5 +1,6 @@
 package com.example.data.provider
 
+import com.example.data.model.HazardCategory
 import com.example.data.model.RouteAlternative
 import com.example.data.model.RoutePreferenceOption
 import com.example.data.model.TravelPreferencesState
@@ -9,6 +10,59 @@ import com.example.data.model.TravelPreferencesState
  * No composite "AI safety score" is calculated. Unknown evidence never becomes a safety benefit.
  */
 object RouteRankingEngine {
+
+    /**
+     * A small, evidence-gated ordering adjustment. Only active reports explicitly
+     * marked "verified" by the platform and describing a physical obstruction
+     * can affect order. Pending/unverified reports are display-only.
+     */
+    fun prioritizeVerifiedObstructions(
+        routes: List<RouteAlternative>
+    ): List<RouteAlternative> {
+        if (routes.size < 2) return routes
+        val obstructionTypes = setOf(
+            HazardCategory.ROAD_BLOCKAGE,
+            HazardCategory.ROAD_CONSTRUCTION,
+            HazardCategory.WATERLOGGING,
+            HazardCategory.FALLEN_TREE,
+            HazardCategory.LANE_CLOSURE,
+            HazardCategory.ACCIDENT_OBSTRUCTION,
+            HazardCategory.OBJECT_ON_ROAD
+        )
+        fun count(route: RouteAlternative): Int = route.nearbyHazards
+            .asSequence()
+            .filter { it.verificationStatus.equals("verified", ignoreCase = true) }
+            .filter { it.hazardType in obstructionTypes }
+            .map { it.backendReportId ?: it.reportId }
+            .distinct()
+            .count()
+
+        val counts = routes.map(::count)
+        if (counts.all { it == 0 }) return routes
+
+        return routes.withIndex()
+            .sortedWith(compareBy<IndexedValue<RouteAlternative>> { count(it.value) }.thenBy { it.index })
+            .map { indexed ->
+                val route = indexed.value
+                val obstructionCount = count(route)
+                val reasons = route.suitabilityReasons
+                    .filterNot { it.startsWith("Ranking order:") }
+                    .toMutableList()
+                reasons += if (obstructionCount == 0) {
+                    "No platform-verified obstruction reports were returned near this route; this does not establish road safety."
+                } else {
+                    "$obstructionCount platform-verified community obstruction report(s) are near this route; verify conditions locally."
+                }
+                reasons += "Ranking order: fewer platform-verified obstruction reports first; existing preference/provider order breaks ties."
+                route.copy(
+                    suitabilityReasons = reasons.distinct(),
+                    preferenceCaveats = (
+                        route.preferenceCaveats +
+                            "Platform verification is community moderation, not official road-authority confirmation; reports may be stale or incomplete."
+                        ).distinct()
+                )
+            }
+    }
 
     fun rank(
         candidates: List<RouteAlternative>,
@@ -74,7 +128,7 @@ object RouteRankingEngine {
                 add("Verified accessibility audit data is unavailable; accessibility preference did not affect route order.")
             }
             if (RoutePreferenceOption.CONSIDER_COMMUNITY_REPORTS in preferences.routePreferences) {
-                add("Community reports are unverified context only and are not used as a safety score.")
+                add("Community reports retain their backend moderation status; platform verification is not official road-authority confirmation and is not a safety score.")
             }
             preferences.selectedPurpose?.let {
                 add("Trip purpose (${it.label}) is recorded, but verified purpose-specific route facilities are unavailable and did not affect ranking.")
