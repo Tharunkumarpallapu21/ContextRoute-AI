@@ -152,7 +152,7 @@ data class RouteWizardState(
     val step: Int = 1,
     val selectedContext: WizardTravelContext = WizardTravelContext.DAILY_COMMUTE,
     val selectedVehicle: WizardVehicleType = WizardVehicleType.CAR,
-    val roadPreferences: Set<WizardRoadPreference> = setOf(WizardRoadPreference.SMOOTH_PAVED),
+    val roadPreferences: Set<WizardRoadPreference> = emptySet(),
     val routePriorities: Set<WizardRoutePriority> = setOf(WizardRoutePriority.FASTEST_ROUTE)
 ) {
     fun toTravelPreferencesState(): TravelPreferencesState {
