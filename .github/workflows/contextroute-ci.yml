@@ -85,6 +85,17 @@ jobs:
         run: chmod +x ./gradlew
       - name: Run unit tests
         run: ./gradlew --no-daemon testDebugUnitTest
+      - name: Free runner disk space for Android 16 AVD
+        run: |
+          echo "Disk space before cleanup:"
+          df -h "$HOME"
+          # The Android 16 x86_64 system image needs more than 7 GB for userdata.
+          # Remove preinstalled toolchains not used by this Kotlin/Android build.
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL
+          echo "Disk space after cleanup:"
+          df -h "$HOME"
+          available_kb="$(df --output=avail "$HOME" | tail -n 1 | tr -d ' ')"
+          test "$available_kb" -ge 9000000
       - name: Run launcher startup smoke test on Android 16 emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
