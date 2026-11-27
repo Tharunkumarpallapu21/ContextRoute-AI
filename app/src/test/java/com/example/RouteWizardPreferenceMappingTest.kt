@@ -14,6 +14,13 @@ import org.junit.Test
 
 class RouteWizardPreferenceMappingTest {
     @Test
+    fun `default wizard state does not preselect unsupported road quality`() {
+        val preferences = RouteWizardState().toTravelPreferencesState()
+        assertFalse(preferences.routePreferences.contains(RoutePreferenceOption.BETTER_ROAD_QUALITY))
+        assertFalse(preferences.unsupportedSelections.any { it.contains("road-surface") })
+    }
+
+    @Test
     fun `heavy traffic is not mapped to highway avoidance and tolls remain independent`() {
         val preferences = RouteWizardState(
             routePriorities = setOf(
