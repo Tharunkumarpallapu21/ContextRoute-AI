@@ -1,4 +1,4 @@
-"""Optional Valhalla routing adapter. It is never selected without explicit configuration."""
+"""Exclusive Valhalla routing adapter used by the ContextRoute backend."""
 import asyncio
 import hashlib
 import json
@@ -16,7 +16,6 @@ from app.repositories.provider_cache_repository import ProviderCacheRepository
 from sqlalchemy.orm import Session
 
 logger = logging.getLogger(__name__)
-_CACHE_TTL_SECONDS = 30.0
 _CACHE_MAX_ITEMS = 100
 _cache: dict[str, tuple[float, RouteResponse]] = {}
 _cache_lock = asyncio.Lock()
