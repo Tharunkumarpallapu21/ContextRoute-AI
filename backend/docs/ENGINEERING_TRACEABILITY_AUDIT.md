@@ -311,3 +311,21 @@ After the implementation snapshot above, the deployment review found and correct
 `https://download.geofabrik.de/asia/india/southern-zone/southern-zone-latest.osm.pbf`.
 
 The example image is now pinned to the published upstream multi-architecture `valhalla-scripted:3.9.3` manifest digest (`sha256:d438516425e785442562852d2f38d048478b6895bb15850491b81332f85bc4be`) instead of `latest`. This pin is source-verified, not yet tested by a live graph build. `VALHALLA_STARTUP_TIMEOUT_SECONDS` is also documented and configurable.
+
+
+## Phase 3 Android CI verification — 2026-11-27
+
+- Current PR head at verification: `4838250ac74714dd1e7e0407601ae0f596eb7c8b`.
+- GitHub Actions run #369 (`46038954444`) completed successfully on that exact head. Android unit tests, Android lint, debug APK assembly, APK artifact upload, Python compilation, deployment Bash syntax, Alembic graph validation, PostgreSQL 16/PostGIS migration upgrade and backend/PostGIS tests all passed.
+- Uploaded artifact: `contextroute-debug-apk`, artifact ID `15219508800`, associated workflow run head SHA `4838250ac74714dd1e7e0407601ae0f596eb7c8b`.
+- APK file size: 113,386,680 bytes. APK SHA-256: `36553f31b3814b21e87b3c2ae8beb9caa631db4fe36f37d8d910c65edcf27be5`.
+- Artifact ZIP size: 35,859,280 bytes. Artifact ZIP SHA-256: `114507e6641a9a43417d4f625a161ca21a08d71d28a7cea2650240dce0d278ad`.
+- Both checksums were calculated from the downloaded GitHub artifact and extracted APK. Artifact expires 2026-12-11; retain a separate release copy if required.
+- This is CI verification only. No physical Android device installation, live GPS, background navigation, or real-world route acceptance has been performed in this workflow.
+
+## Phase 3 remaining acceptance gates
+
+- Valhalla regional graph deployment and live route smoke tests remain blocked until a suitable always-on Linux host with Docker, persistent storage, public HTTPS reverse proxy and operational access is provisioned. Do not build the graph on the user's Windows 11 / 16 GB laptop.
+- OSRM remains the default backend routing provider. If Valhalla is enabled but unavailable, backend health reports it as unhealthy; configured fallback is limited to generic car routing and the response identifies OSRM plus provider notes explaining that Valhalla preferences were not applied. Other costing profiles must fail explicitly rather than silently switching to car.
+- Android's optional direct Valhalla provider returns a typed `RoutingResult.Unavailable` when no endpoint is configured, on HTTP errors, invalid responses or connection failure. The normal Android route provider continues to call the ContextRoute backend API; the direct Valhalla provider must not be mistaken for an operational deployed endpoint.
+- No production-ready claim is permitted until live provider and physical-device acceptance gates pass.
