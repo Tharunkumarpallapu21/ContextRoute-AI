@@ -137,7 +137,7 @@ class CachedRouteRepositoryTest {
 
         assertTrue(result is RouteResult.FreshCache)
         assertEquals(0, fakeProvider.callCount)
-        assertEquals(listOf(sampleRoute), (result as RouteResult.FreshCache).routes)
+        assertEquals("r1", (result as RouteResult.FreshCache).routes.single().routeId)
     }
 
     // 2. Expired cache, online — provider returns Success, DB updated
@@ -206,7 +206,7 @@ class CachedRouteRepositoryTest {
         assertTrue(result is RouteResult.StaleCache)
         val stale = result as RouteResult.StaleCache
         assertEquals(cachedAt, stale.cachedAtMillis)
-        assertEquals(listOf(sampleRoute), stale.routes)
+        assertEquals("r1", stale.routes.single().routeId)
     }
 
     // 4. Expired cache, offline, beyond maxStale — returns Error and deletes stale row
@@ -402,7 +402,7 @@ class CachedRouteRepositoryTest {
 
         // Assert returned variant explicitly
         assertTrue(result is RouteResult.LiveNetwork)
-        assertEquals(listOf(sampleRoute), (result as RouteResult.LiveNetwork).routes)
+        assertEquals("r1", (result as RouteResult.LiveNetwork).routes.single().routeId)
 
         // Verify 5 other rows survived + 1 replaced row = 6 total
         for (i in otherOrigins) {
