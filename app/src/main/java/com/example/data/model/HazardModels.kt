@@ -41,5 +41,8 @@ data class HazardReport(
     val localStatus: HazardLocalStatus,
     val syncStatusLabel: String,
     val backendReportId: String? = null,
-    val idempotencyKey: String = UUID.nameUUIDFromBytes(reportId.toByteArray()).toString()
+    val idempotencyKey: String = UUID.nameUUIDFromBytes(reportId.toByteArray()).toString(),
+    val verificationStatus: String? = null,
+    val source: String? = null,
+    val distanceMeters: Double? = null
 )
