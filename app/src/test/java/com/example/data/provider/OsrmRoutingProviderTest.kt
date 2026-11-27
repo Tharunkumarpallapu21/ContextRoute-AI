@@ -8,6 +8,12 @@ import com.example.data.model.TravellingWithOption
 import com.example.data.model.RoutePreferenceOption
 import com.example.data.model.VehicleType
 import com.example.data.remote.BackendUrlValidator
+import kotlinx.coroutines.runBlocking
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -159,6 +165,58 @@ class OsrmRoutingProviderTest {
         assertTrue(route.tollNote?.contains("flags 1 toll maneuver") == true)
         assertTrue(route.roadConditionNote?.contains("flags 1 rough/unpaved") == true)
         assertTrue(route.suitabilityReasons.any { it.contains("flag 1 highway maneuver") })
+    }
+
+
+    @Test
+    fun `backend routing retries a transient server error and then parses provider response`() = runBlocking {
+        var calls = 0
+        val body = """
+            {
+              "data": {
+                "routes": [{
+                  "distance_meters": 12500.0,
+                  "duration_seconds": 900.0,
+                  "geometry": {"type":"LineString","coordinates":[[80.2707,13.0827],[79.4192,13.6288]]},
+                  "steps": [{
+                    "instruction":"Continue on Main Road",
+                    "name":"Main Road",
+                    "distance_meters":12500.0,
+                    "duration_seconds":900.0,
+                    "maneuver":{"type":"continue","location":[80.2707,13.0827]},
+                    "ref":"NH44"
+                  }]
+                }],
+                "provider":"OSRM",
+                "profile_used":"driving",
+                "provider_applied_preferences":[],
+                "provider_notes":[]
+              }
+            }
+        """.trimIndent()
+        val http = OkHttpClient.Builder().addInterceptor { chain ->
+            calls++
+            val code = if (calls == 1) 503 else 200
+            Response.Builder()
+                .request(chain.request())
+                .protocol(Protocol.HTTP_1_1)
+                .code(code)
+                .message(if (code == 200) "OK" else "Unavailable")
+                .body((if (code == 200) body else "{}").toResponseBody("application/json".toMediaType()))
+                .build()
+        }.build()
+
+        val result = OsrmRoutingProvider(client = http).findRoutes(
+            start = com.example.data.model.GeoPoint(13.0827, 80.2707),
+            destination = com.example.data.model.GeoPoint(13.6288, 79.4192),
+            preferences = TravelPreferencesState(),
+            localHazards = emptyList()
+        )
+
+        assertEquals(2, calls)
+        assertTrue(result is RoutingResult.Success)
+        assertEquals("OSRM", (result as RoutingResult.Success).providerName)
+        assertEquals(12.5, result.routes.single().distanceKm, 0.001)
     }
 
     @Test
