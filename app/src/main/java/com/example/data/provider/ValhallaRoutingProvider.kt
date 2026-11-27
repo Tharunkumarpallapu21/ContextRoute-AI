@@ -151,11 +151,14 @@ class ValhallaRoutingProvider(
             }
 
             val parsedRoutes = mutableListOf<RouteAlternative>()
+            val vehicle = preferences.selectedVehicle ?: com.example.data.model.VehicleType.CAR
 
             trips.take(3).forEachIndexed { i, trip ->
                 val summary = trip.summary
-                val distKm = summary?.length ?: 0.0
-                val durMins = ((summary?.time ?: 0.0) / 60.0).roundToInt().coerceAtLeast(1)
+                val distKm = summary?.length ?: Double.NaN
+                val durationSeconds = summary?.time ?: Double.NaN
+                if (!distKm.isFinite() || distKm < 0.0 || !durationSeconds.isFinite() || durationSeconds < 0.0) return@forEachIndexed
+                val durMins = (durationSeconds / 60.0).roundToInt().coerceAtLeast(1)
 
                 val leg = trip.legs?.firstOrNull()
                 val polylineShape = leg?.shape.orEmpty()
@@ -164,6 +167,8 @@ class ValhallaRoutingProvider(
                 } else {
                     emptyList()
                 }
+
+                if (geometry.size < 2) return@forEachIndexed
 
                 val steps = mutableListOf<RouteStep>()
                 val highwayNames = mutableListOf<String>()
@@ -197,7 +202,7 @@ class ValhallaRoutingProvider(
                 }
 
                 val characteristics = buildList {
-                    add(if (i == 0) "Valhalla provider primary route" else "Valhalla provider alternative ${i + 1}")
+                    add(if (parsedRoutes.isEmpty()) "Valhalla provider primary route" else "Valhalla provider alternative ${parsedRoutes.size + 1}")
                     if (RoutePreferenceOption.AVOID_HIGHWAYS in preferences.routePreferences) add("Highway avoidance preference sent to Valhalla")
                     if (RoutePreferenceOption.AVOID_TOLLS in preferences.routePreferences) add("Toll avoidance preference sent to Valhalla")
                     if (nearbyHazards.isNotEmpty()) {
@@ -207,7 +212,7 @@ class ValhallaRoutingProvider(
 
                 val suitability = listOf(
                     "Provider estimate: $durMins mins over ${String.format(Locale.ENGLISH, "%.1f", distKm)} km",
-                    "Valhalla costing profile: $costing",
+                    "Valhalla costing profile: $profileUsed",
                     "${nearbyHazards.size} community report(s) near route; reports are unverified"
                 )
 
@@ -224,8 +229,8 @@ class ValhallaRoutingProvider(
 
                 parsedRoutes.add(
                     RouteAlternative(
-                        routeId = "valhalla_route_${i + 1}",
-                        routeLabel = "Valhalla Route ${i + 1}",
+                        routeId = "valhalla_route_${parsedRoutes.size + 1}",
+                        routeLabel = "Valhalla Route ${parsedRoutes.size + 1}",
                         geometry = geometry,
                         distanceKm = distKm,
                         durationMinutes = durMins,
@@ -243,6 +248,13 @@ class ValhallaRoutingProvider(
                         steps = steps,
                         provenance = DataSourceProvenance.ACTUAL_PROVIDER
                     )
+                )
+            }
+
+            if (parsedRoutes.isEmpty()) {
+                return RoutingResult.Unavailable(
+                    title = "No usable Valhalla routes",
+                    reason = "Valhalla returned no alternatives with valid geometry and route summaries."
                 )
             }
 
