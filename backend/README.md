@@ -36,7 +36,9 @@ The optional container image starts only the API and does not apply migrations d
 | `CONTEXTROUTE_ENVIRONMENT` | Deployment environment label. |
 | `CONTEXTROUTE_API_V1_PREFIX` | Versioned API prefix; defaults to `/api/v1`. |
 | `CONTEXTROUTE_CORS_ORIGINS` | Explicit browser origins, as a JSON list. |
+| `CONTEXTROUTE_ROUTING_PROVIDER` | `osrm` (default) or `valhalla`. Valhalla is never auto-enabled. |
 | `CONTEXTROUTE_OSRM_BASE_URL` | Optional trusted OSRM endpoint, without a trailing slash. If absent or unavailable, route requests return HTTP 503. |
+| `CONTEXTROUTE_VALHALLA_BASE_URL` | Optional self-hosted/approved Valhalla base URL, without `/route`. Required when `CONTEXTROUTE_ROUTING_PROVIDER=valhalla`. |
 | `CONTEXTROUTE_OSRM_TIMEOUT_SECONDS` | OSRM request timeout. |
 | `CONTEXTROUTE_MAX_NEARBY_RADIUS_M` | Maximum spatial query radius; defaults to 50,000m. |
 | `CONTEXTROUTE_PROVIDER_STALE_AFTER_SECONDS` | Age after which observations are classified as stale. |
@@ -58,12 +60,22 @@ To deploy the FastAPI backend on Render:
 6. **Required Environment Variables**:
    - `CONTEXTROUTE_ENVIRONMENT`: `production`
    - `CONTEXTROUTE_DATABASE_URL`: Your Supabase connection string using `postgresql+psycopg://` with `?sslmode=require`.
+   - `CONTEXTROUTE_ROUTING_PROVIDER`: `osrm` by default; set `valhalla` only after deploying and validating your own endpoint.
    - `CONTEXTROUTE_OSRM_BASE_URL`: Trusted OSRM instance URL (e.g., `https://router.project-osrm.org` or your deployed OSRM instance).
+   - `CONTEXTROUTE_VALHALLA_BASE_URL`: Required only when Valhalla is selected; use a self-hosted or explicitly approved endpoint.
    - `CONTEXTROUTE_ADMIN_API_TOKEN`: Random secret token at least 32 characters long.
 7. **Android Client Configuration**:
    - **Emulator**: `CONTEXTROUTE_BACKEND_BASE_URL=http://10.0.2.2:8000`
    - **Local Physical Device**: `CONTEXTROUTE_BACKEND_BASE_URL=http://<YOUR_LOCAL_LAN_IP>:8000`
    - **Production App**: `CONTEXTROUTE_BACKEND_BASE_URL=https://<your-render-service>.onrender.com` (Release builds strictly enforce HTTPS).
+
+## Routing provider capability and deployment notes
+
+OSRM remains the default because the project has no approved Valhalla deployment. OSRM returns actual geometry, route estimates and maneuvers, but the active profile is generic driving and does not apply trip-purpose, traveler, accessibility, toll or vehicle-specific costing inputs.
+
+Valhalla is the preferred upgrade path for *supported* contextual routing. Its API accepts costing profiles such as `auto`, `bus`, `taxi`, `truck`, `motor_scooter` and `pedestrian`, plus soft `use_highways` / `use_tolls` preferences. These are willingness settings, not hard guarantees. Truck restrictions depend on mapped OSM attributes and configured/default dimensions; this app does not collect the actual vehicle's height, width, length or weight. Pedestrian `type=wheelchair` changes costing defaults but is not an accessibility audit or step-free guarantee. Purpose, family/senior/pregnancy context and live traffic are not used by this adapter.
+
+The backend adapter validates Valhalla geometry, maneuvers and route summaries, caps output at three actual provider-returned routes, and keys its short-lived cache by canonical request preferences. It is activated only when `CONTEXTROUTE_ROUTING_PROVIDER=valhalla` and a reachable `CONTEXTROUTE_VALHALLA_BASE_URL` are configured. The FOSSGIS public demo is fair-use infrastructure and asks end-user app publishers to contact maintainers and identify the client; it is not selected as a production dependency. Self-hosting requires compute, memory and regional OSM graph/tile data; no free always-on Valhalla deployment is included here.
 
 ## API
 

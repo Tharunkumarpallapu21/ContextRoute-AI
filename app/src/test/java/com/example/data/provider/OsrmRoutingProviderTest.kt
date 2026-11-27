@@ -5,6 +5,7 @@ import com.example.data.model.RoutingResult
 import com.example.data.model.TravelPreferencesState
 import com.example.data.model.TravelPurpose
 import com.example.data.model.TravellingWithOption
+import com.example.data.model.RoutePreferenceOption
 import com.example.data.model.VehicleType
 import com.example.data.remote.BackendUrlValidator
 import org.junit.Assert.assertEquals
@@ -93,6 +94,34 @@ class OsrmRoutingProviderTest {
         assertTrue(reasons.any { it.contains("Assistance context recorded") && it.contains("does not change ranking") })
         assertTrue(reasons.any { it.contains("generic driving profile") && it.contains("vehicle-specific restrictions") })
         assertTrue(reasons.none { it.contains("Tailored for") || it.startsWith("Considers ") })
+    }
+
+    @Test
+    fun `Valhalla provider costing order is preserved instead of being replaced by fastest first`() {
+        val result = OsrmRoutingProvider.parseOsrmRouteJson(
+            rawJson = """
+                {
+                  "code": "Ok",
+                  "routes": [
+                    {"distance": 20000.0, "duration": 1800.0,
+                     "geometry": {"coordinates": [[77.5946, 12.9716], [77.6000, 12.9800]]},
+                     "legs": [{"steps": [{"instruction": "Preferred costing route", "name": "Main Road", "distance": 20000.0, "duration": 1800.0}]}]},
+                    {"distance": 12000.0, "duration": 600.0,
+                     "geometry": {"coordinates": [[77.5946, 12.9716], [77.6100, 12.9900]]},
+                     "legs": [{"steps": [{"instruction": "Faster alternative", "name": "Other Road", "distance": 12000.0, "duration": 600.0}]}]}
+                  ]
+                }
+            """.trimIndent(),
+            preferences = TravelPreferencesState(routePreferences = setOf(RoutePreferenceOption.AVOID_HIGHWAYS)),
+            localHazards = emptyList(),
+            profileUsed = "auto",
+            providerName = "Valhalla",
+            providerAppliedPreferences = setOf(RoutePreferenceOption.AVOID_HIGHWAYS)
+        )
+        assertTrue(result is RoutingResult.Success)
+        val routes = (result as RoutingResult.Success).routes
+        assertEquals(2, routes.size)
+        assertEquals("Preferred costing route", routes.first().steps.first().instruction)
     }
 
     @Test

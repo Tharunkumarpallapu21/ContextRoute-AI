@@ -83,7 +83,8 @@ object RouteRankingEngine {
     fun rank(
         candidates: List<RouteAlternative>,
         preferences: TravelPreferencesState,
-        providerAppliedPreferences: Set<RoutePreferenceOption> = emptySet()
+        providerAppliedPreferences: Set<RoutePreferenceOption> = emptySet(),
+        preserveProviderOrder: Boolean = providerAppliedPreferences.isNotEmpty()
     ): List<RouteAlternative> {
         if (candidates.isEmpty()) return emptyList()
 
@@ -98,7 +99,6 @@ object RouteRankingEngine {
             }
         }
         val indexed = distinctCandidates.withIndex()
-        val preserveProviderOrder = providerAppliedPreferences.isNotEmpty()
         val canCompareHighways = indexed.all { it.value.highwayNames.isNotEmpty() }
         val ranked = if (preserveProviderOrder) {
             indexed.sortedBy { it.index }

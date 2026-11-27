@@ -11,6 +11,7 @@ import com.example.data.model.RouteStep
 import com.example.data.model.RoutingResult
 import com.example.data.model.TravelPreferencesState
 import com.example.data.model.VehicleType
+import com.squareup.moshi.Json
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.Dispatchers
@@ -73,7 +74,29 @@ internal data class BackendRoutingEnvelopeDto(
 )
 
 internal data class BackendRoutingDataDto(
-    val routes: List<BackendRouteDto>? = null
+    val routes: List<BackendRouteDto>? = null,
+    val provider: String? = null,
+    @Json(name = "profile_used") val profileUsed: String? = null,
+    @Json(name = "provider_applied_preferences") val providerAppliedPreferences: List<String>? = null,
+    @Json(name = "provider_notes") val providerNotes: List<String>? = null
+)
+
+internal data class BackendCoordinateDto(val latitude: Double, val longitude: Double)
+
+internal data class BackendRoutePreferencesDto(
+    @Json(name = "selected_vehicle") val selectedVehicle: String?,
+    @Json(name = "selected_purpose") val selectedPurpose: String?,
+    @Json(name = "route_preferences") val routePreferences: List<String>,
+    @Json(name = "travelling_with") val travellingWith: List<String>,
+    @Json(name = "assistance_requirements") val assistanceRequirements: List<String>
+)
+
+internal data class BackendRouteRequestDto(
+    val origin: BackendCoordinateDto,
+    val destination: BackendCoordinateDto,
+    val alternatives: Boolean = true,
+    @Json(name = "max_alternatives") val maxAlternatives: Int = 2,
+    val preferences: BackendRoutePreferencesDto
 )
 
 internal data class BackendRouteDto(
@@ -150,13 +173,18 @@ class OsrmRoutingProvider(
             )
         }
         val baseUrl = baseUrlResult.getOrThrow()
-        val payload = String.format(
-            Locale.ENGLISH,
-            "{\"origin\":{\"latitude\":%.6f,\"longitude\":%.6f},\"destination\":{\"latitude\":%.6f,\"longitude\":%.6f},\"alternatives\":true,\"max_alternatives\":2}",
-            start.latitude,
-            start.longitude,
-            destination.latitude,
-            destination.longitude
+        val payload = moshi.adapter(BackendRouteRequestDto::class.java).toJson(
+            BackendRouteRequestDto(
+                origin = BackendCoordinateDto(start.latitude, start.longitude),
+                destination = BackendCoordinateDto(destination.latitude, destination.longitude),
+                preferences = BackendRoutePreferencesDto(
+                    selectedVehicle = preferences.selectedVehicle?.id,
+                    selectedPurpose = preferences.selectedPurpose?.id,
+                    routePreferences = preferences.routePreferences.map { it.id }.sorted(),
+                    travellingWith = preferences.travellingWith.map { it.id }.sorted(),
+                    assistanceRequirements = preferences.assistanceRequirements.map { it.id }.sorted()
+                )
+            )
         )
         val request = Request.Builder()
             .url("$baseUrl/api/v1/routing/routes")
@@ -184,7 +212,8 @@ class OsrmRoutingProvider(
                 }
                 val envelopeAdapter = moshi.adapter(BackendRoutingEnvelopeDto::class.java)
                 val envelope = runCatching { envelopeAdapter.fromJson(body) }.getOrNull()
-                val backendRoutes = envelope?.data?.routes.orEmpty()
+                val backendData = envelope?.data
+                val backendRoutes = backendData?.routes.orEmpty()
                 if (backendRoutes.isEmpty()) {
                     return@withContext RoutingResult.Unavailable(
                         title = "No routes found",
@@ -198,7 +227,12 @@ class OsrmRoutingProvider(
                     rawJson = convertedJson,
                     preferences = preferences,
                     localHazards = localHazards,
-                    profileUsed = osrmProfile
+                    profileUsed = backendData?.profileUsed ?: osrmProfile,
+                    providerName = backendData?.provider ?: "OSRM",
+                    providerAppliedPreferences = backendData?.providerAppliedPreferences.orEmpty()
+                        .mapNotNull { id -> RoutePreferenceOption.values().firstOrNull { it.id == id } }
+                        .toSet(),
+                    providerNotes = backendData?.providerNotes.orEmpty()
                 )
             }
         }.getOrElse { err ->
@@ -257,7 +291,10 @@ class OsrmRoutingProvider(
             rawJson: String,
             preferences: TravelPreferencesState,
             localHazards: List<HazardReport>,
-            profileUsed: String
+            profileUsed: String,
+            providerName: String = "OpenStreetMap / OSRM",
+            providerAppliedPreferences: Set<RoutePreferenceOption> = emptySet(),
+            providerNotes: List<String> = emptyList()
         ): RoutingResult {
             if (rawJson.isBlank()) {
                 return RoutingResult.Unavailable(
@@ -379,18 +416,20 @@ class OsrmRoutingProvider(
                     highwayRefs = highwayRefs.toList(),
                     roadNames = roadNames.toList(),
                     nearbyHazards = nearbyHazards,
-                    preferences = preferences
+                    preferences = preferences,
+                    providerName = providerName
                 )
 
                 val caveats = buildPreferenceCaveats(
                     highwayRefs = highwayRefs.toList(),
-                    preferences = preferences
+                    preferences = preferences,
+                    providerName = providerName
                 )
 
                 val tollNote = if (highwayRefs.any { it.startsWith("NH", true) || it.startsWith("NE", true) }) {
-                    "Includes national highway/expressway segments (${highwayRefs.take(2).joinToString(", ")}); toll amounts are not provided by OSRM."
+                    "Includes identified national highway/expressway segments (${highwayRefs.take(2).joinToString(", ")}); toll amounts are not provided by the routing provider."
                 } else {
-                    "Toll data is not provided by the public OSRM routing server."
+                    "Toll amounts are not provided by the configured routing provider."
                 }
 
                 parsedRoutes.add(
@@ -404,7 +443,7 @@ class OsrmRoutingProvider(
                         highwayNames = highwayRefs.toList(),
                         tollNote = tollNote,
                         roadConditionNote = if (nearbyHazards.isEmpty()) {
-                            "Live road-surface quality data is unavailable from OSRM; 0 local community hazards reported near this route."
+                            "Live road-surface quality data is unavailable from the configured routing provider; 0 local community hazards reported near this route."
                         } else {
                             "${nearbyHazards.size} community-reported local hazard(s) within 2 km of this route."
                         },
@@ -425,8 +464,14 @@ class OsrmRoutingProvider(
             }
 
             return RoutingResult.Success(
-                routes = RouteRankingEngine.rank(parsedRoutes, preferences),
-                providerName = "OpenStreetMap / OSRM",
+                routes = RouteRankingEngine.rank(
+                    parsedRoutes, preferences,
+                    providerAppliedPreferences = providerAppliedPreferences,
+                    preserveProviderOrder = providerName.contains("Valhalla", ignoreCase = true)
+                ).map { route ->
+                    route.copy(preferenceCaveats = (route.preferenceCaveats + providerNotes).distinct())
+                },
+                providerName = providerName,
                 profileUsed = profileUsed
             )
         }
@@ -457,7 +502,8 @@ class OsrmRoutingProvider(
             highwayRefs: List<String>,
             roadNames: List<String>,
             nearbyHazards: List<HazardReport>,
-            preferences: TravelPreferencesState
+            preferences: TravelPreferencesState,
+            providerName: String = "OpenStreetMap / OSRM"
         ): List<String> {
             val reasons = mutableListOf<String>()
             if (index == 0) {
@@ -482,17 +528,18 @@ class OsrmRoutingProvider(
 
             preferences.selectedVehicle?.let { vehicle ->
                 reasons.add(
-                    if (vehicle == VehicleType.WALKING) {
-                        "Requested walking profile."
-                    } else {
-                        "Requested vehicle: ${vehicle.label}. Active OSRM uses a generic driving profile and does not enforce vehicle-specific restrictions."
+                    when {
+                        providerName.contains("Valhalla", ignoreCase = true) ->
+                            "Requested vehicle: ${vehicle.label}. Valhalla's configured costing profile is applied; see provider caveats for mapped-access and dimension limits."
+                        vehicle == VehicleType.WALKING -> "Requested walking profile."
+                        else -> "Requested vehicle: ${vehicle.label}. Active OSRM uses a generic driving profile and does not enforce vehicle-specific restrictions."
                     }
                 )
             }
 
             preferences.selectedPurpose?.let { purpose ->
                 reasons.add(
-                    "Journey purpose recorded: ${purpose.label}. The active OSRM provider does not use purpose-specific facilities or context to rank routes."
+                    "Journey purpose recorded: ${purpose.label}. The configured routing provider does not use purpose-specific facilities or context to rank routes."
                 )
             }
 
@@ -513,11 +560,13 @@ class OsrmRoutingProvider(
 
         private fun buildPreferenceCaveats(
             highwayRefs: List<String>,
-            preferences: TravelPreferencesState
+            preferences: TravelPreferencesState,
+            providerName: String = "OpenStreetMap / OSRM"
         ): List<String> {
             val caveats = mutableListOf<String>()
+            val usesValhalla = providerName.contains("Valhalla", ignoreCase = true)
             if (preferences.routePreferences.contains(RoutePreferenceOption.AVOID_TOLLS)) {
-                caveats.add("Public OSRM routing does not guarantee toll-free road exclusion.")
+                caveats.add(if (usesValhalla) "Valhalla toll avoidance is a soft costing preference, not a guaranteed toll-free route." else "OSRM routing does not apply toll avoidance and does not guarantee toll-free road exclusion.")
             }
             if (preferences.routePreferences.contains(RoutePreferenceOption.AVOID_HEAVY_TRAFFIC)) {
                 caveats.add("Live traffic data is unavailable; this route is not traffic-aware.")
@@ -526,22 +575,26 @@ class OsrmRoutingProvider(
                 caveats.add("Community reports are unverified context and are not a safety certification.")
             }
             caveats.addAll(preferences.unsupportedSelections)
-            if (preferences.routePreferences.contains(RoutePreferenceOption.AVOID_HIGHWAYS) && highwayRefs.isNotEmpty()) {
-                caveats.add("Contains highway segment(s): ${highwayRefs.take(2).joinToString(", ")}.")
+            if (preferences.routePreferences.contains(RoutePreferenceOption.AVOID_HIGHWAYS)) {
+                if (usesValhalla) {
+                    caveats.add("Valhalla highway avoidance is a soft costing preference, not a guaranteed highway-free route.")
+                } else if (highwayRefs.isNotEmpty()) {
+                    caveats.add("Contains identified highway segment(s): ${highwayRefs.take(2).joinToString(", ")}.")
+                }
             }
             if (preferences.routePreferences.contains(RoutePreferenceOption.BETTER_ROAD_QUALITY)) {
-                caveats.add("Live surface quality ratings are unavailable from OSRM; check local community reports.")
+                caveats.add("Live surface quality ratings are unavailable from the configured routing provider; check separately labelled community reports.")
             }
             if (preferences.routePreferences.contains(RoutePreferenceOption.ACCESSIBILITY_SUPPORT) ||
                 preferences.assistanceRequirements.isNotEmpty()
             ) {
-                caveats.add("Step-free sidewalk and curb-ramp audits are not provided by OSRM.")
+                caveats.add(if (usesValhalla && preferences.selectedVehicle == VehicleType.WALKING) "Valhalla wheelchair costing changes pedestrian routing defaults only; it is not a step-free, curb-ramp or facility accessibility audit." else "Verified step-free sidewalk and curb-ramp audits are not provided by the configured routing provider.")
             }
             if (preferences.selectedVehicle != null &&
                 preferences.selectedVehicle != VehicleType.CAR &&
                 preferences.selectedVehicle != VehicleType.WALKING
             ) {
-                caveats.add("Public OSRM uses a generic driving profile; ${preferences.selectedVehicle.label} restrictions are not validated.")
+                if (!usesValhalla) caveats.add("Public OSRM uses a generic driving profile; ${preferences.selectedVehicle.label} restrictions are not validated.")
             }
             return caveats
         }
