@@ -440,8 +440,8 @@ fun HomeMapLibre(
             val latitude = hazard.latitude ?: return@mapNotNull null
             val longitude = hazard.longitude ?: return@mapNotNull null
             val point = map.projection.toScreenLocation(LatLng(latitude, longitude))
-            if (point.x !in -36f..(mapView.width + 36).toFloat() ||
-                point.y !in -36f..(mapView.height + 36).toFloat()
+            if (point.x !in -36f..(activeMapView.width + 36).toFloat() ||
+                point.y !in -36f..(activeMapView.height + 36).toFloat()
             ) {
                 null
             } else {
