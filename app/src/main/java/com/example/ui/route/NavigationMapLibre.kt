@@ -30,6 +30,8 @@ import com.example.data.model.GeoPoint
 import com.example.data.model.HazardReport
 import com.example.ui.report.HazardBadgeIcon
 import com.example.ui.report.ReportCategory
+import com.example.ui.map.MapLibreNetworkConfig
+import com.example.ui.map.MapProviderConfig
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -37,10 +39,6 @@ import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
-import org.maplibre.android.module.http.HttpRequestUtil
-import okhttp3.Cache
-import okhttp3.OkHttpClient
-import java.io.File
 import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.Property
@@ -76,45 +74,6 @@ private const val ROUTE_CORE_LAYER_ID = "navigation-route-core"
 private const val PUCK_HALO_LAYER_ID = "navigation-puck-halo"
 private const val PUCK_LAYER_ID = "navigation-puck"
 
-private const val NAVIGATION_STYLE = """
-{
-  "version": 8,
-  "sources": {
-    "openstreetmap": {
-      "type": "raster",
-      "tiles": ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-      "tileSize": 256,
-      "maxzoom": 19,
-      "attribution": "© OpenStreetMap contributors"
-    },
-    "esri-satellite": {
-      "type": "raster",
-      "tiles": ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
-      "tileSize": 256,
-      "maxzoom": 19,
-      "attribution": "Tiles © Esri and its suppliers"
-    }
-  },
-  "layers": [
-    {
-    "id": "esri-satellite-raster",
-    "type": "raster",
-    "source": "esri-satellite",
-    "layout": { "visibility": "none" },
-    "minzoom": 0,
-    "maxzoom": 22
-    },
-    {
-      "id": "openstreetmap-raster",
-      "type": "raster",
-      "source": "openstreetmap",
-      "minzoom": 0,
-      "maxzoom": 22
-    }
-  ]
-}
-"""
-
 @Composable
 internal fun NavigationMapLibre(
     route: List<GeoPoint>,
@@ -127,7 +86,6 @@ internal fun NavigationMapLibre(
     routeCasingColor: Color,
     puckColor: Color,
     puckSurfaceColor: Color,
-    satelliteEnabled: Boolean,
     onGestureDetected: () -> Unit,
     onViewportChanged: (GeoPoint, Float) -> Unit,
     modifier: Modifier = Modifier
@@ -136,19 +94,7 @@ internal fun NavigationMapLibre(
     val markerHalfSizePx = with(LocalDensity.current) { 18.dp.roundToPx() }
     val lifecycleOwner = LocalLifecycleOwner.current
     val mapView = remember(context) {
-        val tileCache = Cache(File(context.cacheDir, "maplibre-http-cache"), 100L * 1024L * 1024L)
-        val tileClient = OkHttpClient.Builder()
-            .cache(tileCache)
-            .addInterceptor { chain ->
-            val request = chain.request()
-            val identifiedRequest = if (request.url.host == "tile.openstreetmap.org") {
-                request.newBuilder()
-                    .header("User-Agent", "ContextRouteAI/1.0 (+https://github.com/Tharunkumarpallapu21/New-context-Ai-App)")
-                    .build()
-            } else request
-            chain.proceed(identifiedRequest)
-        }.build()
-        HttpRequestUtil.setOkHttpClient(tileClient)
+        MapLibreNetworkConfig.initialize(context)
         MapLibre.getInstance(context)
         MapView(context).also { it.onCreate(null) }
     }
@@ -209,7 +155,7 @@ internal fun NavigationMapLibre(
                     map.cameraPosition.zoom.toFloat()
                 )
             }
-            map.setStyle(org.maplibre.android.maps.Style.Builder().fromJson(NAVIGATION_STYLE)) { style ->
+            map.setStyle(org.maplibre.android.maps.Style.Builder().fromUri(MapProviderConfig.VECTOR_STYLE_URL)) { style ->
                 val routeSource = GeoJsonSource(ROUTE_SOURCE_ID, GeoJsonOptions())
                 val puckSource = GeoJsonSource(PUCK_SOURCE_ID, Feature.fromGeometry(Point.fromLngLat(0.0, 0.0)))
                 val haloSource = GeoJsonSource(HALO_SOURCE_ID, Feature.fromGeometry(Point.fromLngLat(0.0, 0.0)))
@@ -297,21 +243,6 @@ internal fun NavigationMapLibre(
                 )
             }
         }
-    }
-
-    LaunchedEffect(mapLibreMap, styleIsReady, satelliteEnabled) {
-        val style = mapLibreMap?.style ?: return@LaunchedEffect
-        if (!styleIsReady) return@LaunchedEffect
-        style.getLayer("openstreetmap-raster")?.setProperties(
-            org.maplibre.android.style.layers.PropertyFactory.visibility(
-                if (satelliteEnabled) Property.NONE else Property.VISIBLE
-            )
-        )
-        style.getLayer("esri-satellite-raster")?.setProperties(
-            org.maplibre.android.style.layers.PropertyFactory.visibility(
-                if (satelliteEnabled) Property.VISIBLE else Property.NONE
-            )
-        )
     }
 
     LaunchedEffect(mapLibreMap, styleIsReady, isFollowingUser, location, puckBearingDegrees) {
