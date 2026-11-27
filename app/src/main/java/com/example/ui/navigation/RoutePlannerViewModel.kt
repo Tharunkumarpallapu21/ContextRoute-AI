@@ -272,6 +272,7 @@ class RoutePlannerViewModel(
         } else {
             routingProvider
         }
+        cachedRouteRepository?.updateRoutingProvider(activeRoutingProvider)
     }
 
     fun onTileLoadStatusChanged(healthy: Boolean) {
@@ -1020,6 +1021,7 @@ class RoutePlannerViewModel(
                     preferences,
                     profileId,
                     forceRefresh = forceRefresh,
+                    costingMode = if (state.useValhallaRouting) "valhalla" else "backend-osrm",
                     localHazards = routeHazards,
                     communityFeedMessage = communityFeedMessage
                 )) {
