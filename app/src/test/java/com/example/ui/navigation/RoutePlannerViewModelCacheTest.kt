@@ -58,6 +58,11 @@ private class MockDao : CachedRouteDao {
         db["${entity.originKey}_${entity.destinationKey}:${entity.costingMode}:${entity.profileId}"] = entity
     }
 
+    override suspend fun deleteOne(o: Long, d: Long, c: String, p: String): Int {
+        val key = "${o}_${d}:$c:$p"
+        return if (db.remove(key) != null) 1 else 0
+    }
+
     override suspend fun evictOlderThan(cutoffMillis: Long): Int {
         val sizeBefore = db.size
         db.entries.removeIf { it.value.expiresAtMillis < cutoffMillis }
@@ -217,5 +222,41 @@ class RoutePlannerViewModelCacheTest {
         assertEquals(RouteSource.STALE_CACHE, viewModel.uiState.value.cachedRouteSource)
         assertNotNull(viewModel.uiState.value.cacheStatusMessage)
         assertTrue(viewModel.uiState.value.cacheStatusMessage!!.contains("Offline"))
+    }
+
+    @Test
+    fun `different selectedProfileId produces different cache entries for same route`() = runTest {
+        val viewModelA = RoutePlannerViewModel()
+        val viewModelB = RoutePlannerViewModel()
+        val p1 = GeoPoint(13.0827, 80.2707)
+        val p2 = GeoPoint(13.6288, 79.4192)
+
+        val mockRoute = RouteAlternative(
+            routeId = "r1", routeLabel = "R1", geometry = listOf(p1, p2),
+            distanceKm = 10.0, durationMinutes = 10, characteristics = emptyList(),
+            highwayNames = emptyList(), tollNote = null, roadConditionNote = null,
+            suitabilityReasons = emptyList(), preferenceCaveats = emptyList(),
+            nearbyHazards = emptyList(), steps = emptyList(), provenance = DataSourceProvenance.ACTUAL_PROVIDER
+        )
+
+        val localMoshi = Moshi.Builder().addLast(KotlinJsonAdapterFactory()).build()
+        val sharedDao = MockDao()
+        val mockProvider = MockRoutingProvider(RoutingResult.Success(listOf(mockRoute), "Mock", "auto"))
+        val sharedRepo = CachedRouteRepository(sharedDao, mockProvider, localMoshi)
+
+        val repoField = RoutePlannerViewModel::class.java.getDeclaredField("cachedRouteRepository")
+        repoField.isAccessible = true
+        repoField.set(viewModelA, sharedRepo)
+        repoField.set(viewModelB, sharedRepo)
+
+        viewModelA.selectGeocodedPlace(LocationSearchTarget.STARTING_LOCATION, GeocodedPlace("1", "P1", "", p1, DataSourceProvenance.ACTUAL_PROVIDER))
+        viewModelA.selectGeocodedPlace(LocationSearchTarget.DESTINATION, GeocodedPlace("2", "P2", "", p2, DataSourceProvenance.ACTUAL_PROVIDER))
+        viewModelA.findRoutes(TravelPreferencesState(selectedProfileId = "senior_profile"))
+
+        viewModelB.selectGeocodedPlace(LocationSearchTarget.STARTING_LOCATION, GeocodedPlace("1", "P1", "", p1, DataSourceProvenance.ACTUAL_PROVIDER))
+        viewModelB.selectGeocodedPlace(LocationSearchTarget.DESTINATION, GeocodedPlace("2", "P2", "", p2, DataSourceProvenance.ACTUAL_PROVIDER))
+        viewModelB.findRoutes(TravelPreferencesState(selectedProfileId = "pregnant_profile"))
+
+        assertEquals(2, sharedDao.count())
     }
 }

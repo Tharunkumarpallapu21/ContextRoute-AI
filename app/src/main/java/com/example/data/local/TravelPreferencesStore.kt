@@ -27,6 +27,7 @@ class TravelPreferencesStore(private val context: Context) {
     private val assistanceKey = stringSetPreferencesKey("assistance_requirements")
     private val vehicleKey = stringPreferencesKey("vehicle_type")
     private val routePrefsKey = stringSetPreferencesKey("route_preferences")
+    private val selectedProfileIdKey = stringPreferencesKey("selected_profile_id_v1")
 
     val preferencesFlow: Flow<TravelPreferencesState> = context.travelPrefsDataStore.data.map { prefs ->
         val purpose = prefs[purposeKey]?.let { id ->
@@ -44,13 +45,15 @@ class TravelPreferencesStore(private val context: Context) {
         val routePrefs = (prefs[routePrefsKey] ?: emptySet()).mapNotNull { id ->
             RoutePreferenceOption.entries.firstOrNull { it.id == id }
         }.toSet()
+        val profileId = prefs[selectedProfileIdKey]
 
         TravelPreferencesState(
             selectedPurpose = purpose,
             travellingWith = companions,
             assistanceRequirements = assistance,
             selectedVehicle = vehicle,
-            routePreferences = routePrefs
+            routePreferences = routePrefs,
+            selectedProfileId = profileId
         )
     }
 
@@ -72,6 +75,12 @@ class TravelPreferencesStore(private val context: Context) {
             }
 
             prefs[routePrefsKey] = state.routePreferences.map { it.id }.toSet()
+
+            if (state.selectedProfileId != null) {
+                prefs[selectedProfileIdKey] = state.selectedProfileId
+            } else {
+                prefs.remove(selectedProfileIdKey)
+            }
         }
     }
 }
