@@ -35,7 +35,7 @@ class BackendClientProvider(
 
     val apiService: ContextRouteApiService by lazy {
         customApiService ?: Retrofit.Builder()
-            .baseUrl(BuildConfig.BACKEND_BASE_URL)
+            .baseUrl("${BackendUrlValidator.validateBaseUrl().getOrThrow()}/api/v1/")
             .client(okHttpClient)
             .addConverterFactory(MoshiConverterFactory.create(moshi))
             .build()
