@@ -11,6 +11,7 @@ import com.example.data.provider.RouteRankingEngine
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import kotlinx.coroutines.CancellationException
 
 data class CacheConfig(
     val ttlMillis: Long = 24 * 60 * 60 * 1000L,           // 24h
@@ -30,7 +31,7 @@ enum class RouteSource { LIVE_NETWORK, FRESH_CACHE, STALE_CACHE }
 
 class CachedRouteRepository(
     private val dao: CachedRouteDao,
-    private val routingProvider: RoutingProvider,
+    @Volatile private var routingProvider: RoutingProvider,
     private val moshi: Moshi = Moshi.Builder()
         .addLast(KotlinJsonAdapterFactory())
         .build(),
@@ -40,6 +41,11 @@ class CachedRouteRepository(
     private val routeListAdapter = moshi.adapter<List<RouteAlternative>>(
         Types.newParameterizedType(List::class.java, RouteAlternative::class.java)
     )
+
+    /** Keep the cached repository aligned when the user changes routing providers. */
+    fun updateRoutingProvider(provider: RoutingProvider) {
+        routingProvider = provider
+    }
 
     suspend fun getRoute(
         origin: GeoPoint,
@@ -83,9 +89,16 @@ class CachedRouteRepository(
         }
 
         // Network fetch attempt (cache miss, expired, schema mismatch, malformed, or forceRefresh)
-        val networkResult = runCatching {
+        val networkResult = try {
             routingProvider.findRoutes(origin, destination, preferences, localHazards)
-        }.getOrNull()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            RoutingResult.Unavailable(
+                title = "Routing provider unavailable",
+                reason = error.message ?: "The selected routing provider could not complete the request."
+            )
+        }
 
         if (networkResult is RoutingResult.Success && networkResult.routes.isNotEmpty()) {
             val serializedJson = runCatching {
@@ -140,7 +153,11 @@ class CachedRouteRepository(
             runCatching { dao.deleteOne(oLat, oLon, dLat, dLon, cacheVariant, profileId) }
         }
 
-        return RouteResult.Error("Offline", "No route available offline. Connect to plan this route.")
+        val providerError = networkResult as? RoutingResult.Unavailable
+        return RouteResult.Error(
+            title = providerError?.title ?: "Offline",
+            reason = providerError?.reason ?: "No route available offline. Connect to plan this route."
+        )
     }
     private fun applyCurrentHazards(
         routes: List<RouteAlternative>,
