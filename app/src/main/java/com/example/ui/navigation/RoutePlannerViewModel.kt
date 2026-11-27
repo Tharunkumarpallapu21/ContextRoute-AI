@@ -38,6 +38,7 @@ import com.example.data.remote.BackendApiClient
 import com.example.data.remote.BackendClientProvider
 import com.example.data.remote.OfflineSyncManager
 import com.example.data.repository.LocalExploreRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -219,10 +220,22 @@ class RoutePlannerViewModel(
 
         return coroutineScope {
             val originRequest = async {
-                runCatching { client.getNearbyHazards(origin.latitude, origin.longitude, radiusMeters = 10_000) }
+                try {
+                    Result.success(client.getNearbyHazards(origin.latitude, origin.longitude, radiusMeters = 10_000))
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    Result.failure(error)
+                }
             }
             val destinationRequest = async {
-                runCatching { client.getNearbyHazards(destination.latitude, destination.longitude, radiusMeters = 10_000) }
+                try {
+                    Result.success(client.getNearbyHazards(destination.latitude, destination.longitude, radiusMeters = 10_000))
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    Result.failure(error)
+                }
             }
             val originResult = originRequest.await()
             val destinationResult = destinationRequest.await()
