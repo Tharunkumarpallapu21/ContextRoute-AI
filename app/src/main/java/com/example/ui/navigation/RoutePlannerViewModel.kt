@@ -178,7 +178,7 @@ class RoutePlannerViewModel(
             routingProvider = activeRoutingProvider
         )
 
-        val syncMgr = OfflineSyncManager(hStore)
+        val syncMgr = OfflineSyncManager(BackendApiClient(appCtx), hStore)
         offlineSyncManager = syncMgr
 
         refreshConnectivityState()
