@@ -155,7 +155,7 @@ class CachedRouteRepositoryTest {
                 costingMode = "auto",
                 profileId = profileId,
                 routeJson = oldJson,
-                schemaVersion = 1,
+                schemaVersion = 2,
                 cachedAtMillis = currentTime - 200_000L,
                 expiresAtMillis = currentTime - 100_000L // Expired
             )
@@ -192,7 +192,7 @@ class CachedRouteRepositoryTest {
                 costingMode = "auto",
                 profileId = profileId,
                 routeJson = json,
-                schemaVersion = 1,
+                schemaVersion = 2,
                 cachedAtMillis = cachedAt,
                 expiresAtMillis = currentTime - 1000L // Expired
             )
@@ -225,7 +225,7 @@ class CachedRouteRepositoryTest {
                 costingMode = "auto",
                 profileId = profileId,
                 routeJson = json,
-                schemaVersion = 1,
+                schemaVersion = 2,
                 cachedAtMillis = cachedAt,
                 expiresAtMillis = cachedAt + 24 * 60 * 60 * 1000L
             )
@@ -318,7 +318,7 @@ class CachedRouteRepositoryTest {
                     costingMode = "auto",
                     profileId = profileId,
                     routeJson = serializeRoutes(listOf(sampleRoute)),
-                    schemaVersion = 1,
+                    schemaVersion = 2,
                     cachedAtMillis = currentTime,
                     expiresAtMillis = currentTime + 100_000L
                 )
@@ -371,7 +371,7 @@ class CachedRouteRepositoryTest {
                     costingMode = "auto",
                     profileId = profileId,
                     routeJson = serializeRoutes(listOf(sampleRoute)),
-                    schemaVersion = 1,
+                    schemaVersion = 2,
                     cachedAtMillis = currentTime,
                     expiresAtMillis = currentTime + 100_000L
                 )
@@ -389,7 +389,7 @@ class CachedRouteRepositoryTest {
                 costingMode = "auto",
                 profileId = profileId,
                 routeJson = "{corrupt_invalid_json}",
-                schemaVersion = 1,
+                schemaVersion = 2,
                 cachedAtMillis = currentTime,
                 expiresAtMillis = currentTime + 100_000L
             )
@@ -428,7 +428,7 @@ class CachedRouteRepositoryTest {
                     costingMode = "auto",
                     profileId = profileId,
                     routeJson = serializeRoutes(listOf(sampleRoute)),
-                    schemaVersion = 1,
+                    schemaVersion = 2,
                     cachedAtMillis = currentTime,
                     expiresAtMillis = currentTime + 100_000L
                 )
@@ -447,7 +447,7 @@ class CachedRouteRepositoryTest {
                 costingMode = "auto",
                 profileId = profileId,
                 routeJson = serializeRoutes(listOf(sampleRoute)),
-                schemaVersion = 1,
+                schemaVersion = 2,
                 cachedAtMillis = staleTime,
                 expiresAtMillis = staleTime + 24 * 60 * 60 * 1000L
             )
@@ -514,7 +514,7 @@ class CachedRouteRepositoryTest {
                 costingMode = "auto",
                 profileId = profileId,
                 routeJson = json,
-                schemaVersion = 1,
+                schemaVersion = 2,
                 cachedAtMillis = currentTime,
                 expiresAtMillis = currentTime + 100_000L
             )
@@ -560,7 +560,7 @@ class CachedRouteRepositoryTest {
                     costingMode = "auto",
                     profileId = profileId,
                     routeJson = "json_$i",
-                    schemaVersion = 1,
+                    schemaVersion = 2,
                     cachedAtMillis = timeOffset,
                     expiresAtMillis = timeOffset + 100_000L
                 )
@@ -595,7 +595,7 @@ class CachedRouteRepositoryTest {
                 costingMode = "auto",
                 profileId = profileId,
                 routeJson = "{not_a_valid_json_string}",
-                schemaVersion = 1,
+                schemaVersion = 2,
                 cachedAtMillis = currentTime,
                 expiresAtMillis = currentTime + 100_000L
             )
