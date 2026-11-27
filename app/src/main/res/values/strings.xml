@@ -50,8 +50,8 @@
     <string name="choose_city_fallback">Select city manually</string>
     <string name="change_city">Change city</string>
     <string name="use_device_location">Use device location</string>
-    <string name="nearby_empty_title">No nearby demo facilities in this category</string>
-    <string name="nearby_empty_subtitle">Try another category or select a different Indian city.</string>
+    <string name="nearby_empty_title">Nearby place data unavailable</string>
+    <string name="nearby_empty_subtitle">A verified nearby-place directory is not connected yet. Changing the city will not create results until a real data source is available.</string>
 
     <!-- Home Map, Search & Routing -->
     <string name="home_search_placeholder">Where do you want to go?</string>
