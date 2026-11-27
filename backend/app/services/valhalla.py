@@ -251,7 +251,7 @@ def parse_valhalla_response(payload: dict[str, Any], costing: str,
             logger.warning("Skipping malformed Valhalla alternative: %s", error)
     if not routes:
         raise RoutingProviderUnavailable("Valhalla returned no alternatives with valid geometry and metrics.")
-    return RouteResponse(routes=routes, provider="Valhalla", profile_used=costing,
+    return RouteResponse(routes=routes, provider="Valhalla", graph_version=settings.valhalla_graph_version, profile_used=costing,
         provider_applied_preferences=applied_preferences, provider_notes=provider_notes,
         traffic_aware=False)
 
