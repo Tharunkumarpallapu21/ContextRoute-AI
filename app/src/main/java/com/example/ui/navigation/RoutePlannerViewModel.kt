@@ -126,7 +126,7 @@ data class RoutePlannerUiState(
 }
 
 class RoutePlannerViewModel(
-    private val geocodingProvider: GeocodingProvider = NominatimOsmGeocodingProvider(),
+    private val geocodingProvider: GeocodingProvider = LocalDirectoryGeocodingProvider(),
     private val routingProvider: RoutingProvider = OsrmRoutingProvider(),
     private val localSearchIndex: LocalIndiaDirectorySearch = LocalIndiaDirectorySearch()
 ) : ViewModel() {
@@ -398,35 +398,37 @@ class RoutePlannerViewModel(
 
     fun onLocationSearchQueryChange(query: String) {
         val localMatches = localSearchIndex.searchLocalPlaces(query)
+        searchJob?.cancel()
         _uiState.update {
             it.copy(
                 searchQuery = query,
                 localSuggestions = localMatches,
-                providerSearchMessage = null
+                providerPlaces = emptyList(),
+                isSearchingProvider = false,
+                providerSearchMessage = if (query.trim().length >= 2) {
+                    "Local results update as you type. Press Search OpenStreetMap for online results."
+                } else null
             )
         }
+    }
+
+    /**
+     * Nominatim public policy does not permit client-side autocomplete.
+     * This method is called only after an explicit user action (button or keyboard Search).
+     */
+    fun searchLocationProvider() {
+        val query = _uiState.value.searchQuery.trim()
+        if (query.length < 2) return
 
         searchJob?.cancel()
-        if (query.trim().length < 2) {
-            _uiState.update {
-                it.copy(
-                    isSearchingProvider = false,
-                    providerPlaces = emptyList(),
-                    providerSearchMessage = null
-                )
-            }
-            return
-        }
-
         searchJob = viewModelScope.launch {
-            delay(380L)
             val ctx = appContext
             if (ctx != null && !LocationHelper.isNetworkAvailable(ctx)) {
                 _uiState.update {
                     it.copy(
                         isSearchingProvider = false,
                         providerPlaces = emptyList(),
-                        providerSearchMessage = "Offline: showing local Indian places directory. Connect to internet for OpenStreetMap search."
+                        providerSearchMessage = "Offline: showing local Indian places only. Online search is unavailable."
                     )
                 }
                 return@launch
@@ -439,10 +441,10 @@ class RoutePlannerViewModel(
                         it.copy(
                             isSearchingProvider = false,
                             providerPlaces = res.places,
-                            providerSearchMessage = if (res.places.isEmpty()) {
-                                "No OpenStreetMap matches for \"$query\"."
-                            } else {
-                                null
+                            providerSearchMessage = when {
+                                res.places.isEmpty() -> "No matching places found for \"$query\"."
+                                res.note?.contains("Local", ignoreCase = true) == true -> res.note
+                                else -> null
                             }
                         )
                     }
