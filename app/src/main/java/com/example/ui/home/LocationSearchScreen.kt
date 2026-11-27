@@ -1237,6 +1237,7 @@ private fun Step4RoadPreferencesContent(
                     WizardRoadPreference.NATIONAL_HIGHWAYS -> Icons.Outlined.AltRoute
                     WizardRoadPreference.SMOOTH_PAVED -> Icons.Outlined.AddRoad
                     WizardRoadPreference.AVOID_NARROW_BROKEN -> Icons.Outlined.Construction
+                    WizardRoadPreference.LOW_CLEARANCE_ROADS -> Icons.Outlined.ErrorOutline
                     WizardRoadPreference.AVOID_STEEP_GHATS -> Icons.Outlined.Terrain
                     WizardRoadPreference.WELL_LIT_ROADS -> Icons.Outlined.Lightbulb
                 }
