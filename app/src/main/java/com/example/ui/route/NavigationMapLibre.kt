@@ -38,7 +38,9 @@ import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.module.http.HttpRequestUtil
+import okhttp3.Cache
 import okhttp3.OkHttpClient
+import java.io.File
 import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.Property
@@ -134,7 +136,10 @@ internal fun NavigationMapLibre(
     val markerHalfSizePx = with(LocalDensity.current) { 18.dp.roundToPx() }
     val lifecycleOwner = LocalLifecycleOwner.current
     val mapView = remember(context) {
-        val tileClient = OkHttpClient.Builder().addInterceptor { chain ->
+        val tileCache = Cache(File(context.cacheDir, "maplibre-http-cache"), 100L * 1024L * 1024L)
+        val tileClient = OkHttpClient.Builder()
+            .cache(tileCache)
+            .addInterceptor { chain ->
             val request = chain.request()
             val identifiedRequest = if (request.url.host == "tile.openstreetmap.org") {
                 request.newBuilder()
