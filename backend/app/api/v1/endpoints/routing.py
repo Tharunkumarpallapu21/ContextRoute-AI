@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.api.dependencies import get_db
 from app.schemas.common import ApiResponse, SourceMetadata
 from app.schemas.routing import RouteRequest, RouteResponse
+from app.core.config import settings
 from app.services.routing_errors import RoutingNoRouteFound, RoutingProviderUnavailable
 from app.services.route_evidence import route_hazard_evidence_notes
 from app.services.valhalla import calculate_valhalla_routes, check_valhalla_health
@@ -70,5 +71,5 @@ async def routing_provider_health() -> dict:
     return {
         "provider": "Valhalla",
         **result,
-        "graph_version": __import__("app.core.config", fromlist=["settings"]).settings.valhalla_graph_version,
+        "graph_version": settings.valhalla_graph_version,
     }
