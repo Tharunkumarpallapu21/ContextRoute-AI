@@ -13,7 +13,7 @@ data class CacheConfig(
     val ttlMillis: Long = 24 * 60 * 60 * 1000L,           // 24h
     val maxStaleMillis: Long = 7 * 24 * 60 * 60 * 1000L,  // 7d — hard floor
     val maxCachedRoutes: Int = 200,                       // cap for storage
-    val schemaVersion: Int = 1
+    val schemaVersion: Int = 2
 )
 
 sealed class RouteResult {
@@ -53,13 +53,14 @@ class CachedRouteRepository(
         val oLon = normOrigin.second
         val dLat = normDest.first
         val dLon = normDest.second
+        val cacheVariant = CacheKeyNormalizer.buildPreferenceFingerprint(costingMode, profileId, preferences)
 
-        val entity = runCatching { dao.find(oLat, oLon, dLat, dLon, costingMode, profileId) }.getOrNull()
+        val entity = runCatching { dao.find(oLat, oLon, dLat, dLon, cacheVariant, profileId) }.getOrNull()
 
         if (!forceRefresh && entity != null) {
             if (entity.schemaVersion < config.schemaVersion) {
                 // Mismatched schema -> delete only this specific row
-                runCatching { dao.deleteOne(oLat, oLon, dLat, dLon, costingMode, profileId) }
+                runCatching { dao.deleteOne(oLat, oLon, dLat, dLon, cacheVariant, profileId) }
             } else if (now < entity.expiresAtMillis) {
                 val cachedRoutes = runCatching { routeListAdapter.fromJson(entity.routeJson) }.getOrNull()
                 if (!cachedRoutes.isNullOrEmpty()) {
@@ -84,7 +85,7 @@ class CachedRouteRepository(
                     originLonKey = oLon,
                     destLatKey = dLat,
                     destLonKey = dLon,
-                    costingMode = costingMode,
+                    costingMode = cacheVariant,
                     profileId = profileId,
                     routeJson = serializedJson,
                     schemaVersion = config.schemaVersion,
