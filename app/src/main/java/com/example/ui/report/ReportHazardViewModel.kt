@@ -2,6 +2,7 @@ package com.example.ui.report
 
 import android.app.Application
 import android.net.Uri
+import com.example.ContextRouteApplication
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.local.HazardReportStore
@@ -69,6 +70,9 @@ class ReportHazardViewModel(application: Application) : AndroidViewModel(applica
                 _uiState.update { current ->
                     current.copy(
                         reportHistory = history,
+                        lastSavedReport = current.lastSavedReport?.let { saved ->
+                            history.firstOrNull { it.reportId == saved.reportId } ?: saved
+                        },
                         viewingReport = current.viewingReport?.let { selected ->
                             history.firstOrNull { it.reportId == selected.reportId }
                         }
@@ -270,6 +274,7 @@ class ReportHazardViewModel(application: Application) : AndroidViewModel(applica
                 photoPath = state.attachedPhotoPath
             )
             result.onSuccess { saved ->
+                (getApplication<Application>() as? ContextRouteApplication)?.requestHazardSync()
                 _uiState.update {
                     it.copy(
                         isSaving = false,
@@ -291,8 +296,8 @@ class ReportHazardViewModel(application: Application) : AndroidViewModel(applica
     suspend fun submitQuickReport(
         category: HazardCategory,
         location: GeoPoint?
-    ): Result<HazardReport> =
-        store.saveReport(
+    ): Result<HazardReport> {
+        val result = store.saveReport(
             category = category,
             description = "",
             latitude = location?.latitude,
@@ -302,6 +307,11 @@ class ReportHazardViewModel(application: Application) : AndroidViewModel(applica
             } ?: "Location not specified",
             photoPath = null
         )
+        if (result.isSuccess) {
+            (getApplication<Application>() as? ContextRouteApplication)?.requestHazardSync()
+        }
+        return result
+    }
 
     fun startNewReport() {
         _uiState.update {
@@ -334,7 +344,10 @@ class ReportHazardViewModel(application: Application) : AndroidViewModel(applica
         if (_uiState.value.retryingReportId != null) return
         _uiState.update { it.copy(retryingReportId = reportId) }
         viewModelScope.launch {
-            store.retryFailedReport(reportId)
+            val result = store.retryFailedReport(reportId)
+            if (result.isSuccess) {
+                (getApplication<Application>() as? ContextRouteApplication)?.requestHazardSync()
+            }
             _uiState.update { it.copy(retryingReportId = null) }
         }
     }
