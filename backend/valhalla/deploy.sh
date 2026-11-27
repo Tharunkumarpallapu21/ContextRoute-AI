@@ -20,9 +20,14 @@ set +a
 : "${VALHALLA_SOURCE_PBF_VERSION:?Set the dated source PBF version}"
 : "${VALHALLA_GRAPH_VERSION:?Set a unique graph version}"
 : "${VALHALLA_COVERAGE_DESCRIPTION:?Describe the graph coverage}"
+: "${VALHALLA_PUBLIC_HOST:?Set the public HTTPS hostname for Caddy}"
 : "${VALHALLA_API_TOKEN:?Set a backend/proxy shared token}"
 if [[ "${VALHALLA_OSM_PBF_URL}" != https://*.osm.pbf ]]; then
   echo "VALHALLA_OSM_PBF_URL must be an HTTPS URL ending in .osm.pbf" >&2
+  exit 2
+fi
+if [[ "${VALHALLA_API_TOKEN}" == "replace-with-random-32-plus-character-secret" ]]; then
+  echo "Replace the example VALHALLA_API_TOKEN before deployment." >&2
   exit 2
 fi
 if (( ${#VALHALLA_API_TOKEN} < 32 )); then
