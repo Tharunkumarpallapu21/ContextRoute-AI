@@ -31,13 +31,13 @@ class GeocodingService:
         else:
             raw_dtos = await nominatim_client.search(query=trimmed, limit=8)
             ProviderCacheRepository.set_cached_payload(
-                    db=db,
-                    cache_key=cache_key,
-                    provider_name="Nominatim",
-                    endpoint_type="search",
-                    payload=raw_dtos,
-                    ttl_seconds=settings.provider_cache_ttl_seconds,
-                )
+                db=db,
+                cache_key=cache_key,
+                provider_name="Nominatim",
+                endpoint_type="search",
+                payload=raw_dtos,
+                ttl_seconds=settings.provider_cache_ttl_seconds,
+            )
 
         parsed_places: List[GeocodedPlaceSchema] = []
         for i, dto in enumerate(raw_dtos):
@@ -108,7 +108,7 @@ class GeocodingService:
                     provider_name="Nominatim",
                     endpoint_type="reverse",
                     payload=raw_dto,
-                    ttl_seconds=settings.PROVIDER_CACHE_TTL_SECONDS,
+                    ttl_seconds=settings.provider_cache_ttl_seconds,
                 )
 
         if not raw_dto or raw_dto.get("error"):
