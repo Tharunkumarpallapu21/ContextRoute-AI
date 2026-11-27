@@ -56,6 +56,9 @@ enum class VehicleType(val id: String, val label: String) {
     AUTO("auto", "Auto"),
     TAXI("taxi", "Taxi"),
     BUS("bus", "Bus"),
+    SUV("suv", "SUV"),
+    HEAVY_VEHICLE("heavy_vehicle", "Heavy Vehicle"),
+    AUTO_CAB("auto_cab", "Auto / Cab"),
     WALKING("walking", "Walking")
 }
 
@@ -76,6 +79,18 @@ enum class RoutePreferenceOption(
         label = "Avoid Highways",
         clarification = "Prefers city or state roads over national expressways.",
         requiresMotorVehicle = true
+    ),
+    AVOID_HEAVY_TRAFFIC(
+        id = "avoid_traffic",
+        label = "Avoid Heavy Traffic",
+        clarification = "Traffic-aware routing is unavailable unless a live traffic source is configured.",
+        requiresMotorVehicle = true
+    ),
+    CONSIDER_COMMUNITY_REPORTS(
+        id = "consider_community_reports",
+        label = "Consider Community Reports",
+        clarification = "Shows community-submitted reports as unverified context; does not certify route safety.",
+        requiresMotorVehicle = false
     ),
     BETTER_ROAD_QUALITY(
         id = "better_road_quality",
