@@ -52,7 +52,11 @@ class ExploreHomeTest {
         categories.forEach { category ->
             assertNotNull(exploreRepository.getCategoryById(category.id))
             val items = exploreRepository.getDestinationsByCategory(category)
-            assertTrue("Category ${category.title} should have destinations", items.isNotEmpty())
+            if (category == ExploreCategoryType.NEARBY_PLACES) {
+                assertTrue("Nearby Places must remain empty until a real nearby provider is connected", items.isEmpty())
+            } else {
+                assertTrue("Category ${category.title} should have curated destinations", items.isNotEmpty())
+            }
         }
     }
 
