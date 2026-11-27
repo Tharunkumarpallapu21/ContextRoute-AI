@@ -93,7 +93,7 @@ class RouteRankingEngineTest {
     }
 
     @Test
-    fun `only platform-verified physical obstructions affect route ordering`() {
+    fun `fresh platform-verified obstructions are annotated but do not reorder partial-coverage routes`() {
         fun report(id: String, status: String, category: HazardCategory) = HazardReport(
             reportId = id,
             hazardType = category,
@@ -123,9 +123,10 @@ class RouteRankingEngineTest {
             listOf(verifiedBlockage, pendingBlockage, noReport)
         )
 
-        assertEquals(listOf("pending-blockage", "no-report", "verified-blockage"), ordered.map { it.routeId })
-        assertTrue(ordered.last().suitabilityReasons.any { it.contains("platform-verified community obstruction") })
-        assertTrue(ordered.last().preferenceCaveats.any { it.contains("not official road-authority confirmation") })
+        assertEquals(listOf("verified-blockage", "pending-blockage", "no-report"), ordered.map { it.routeId })
+        assertTrue(ordered.first().suitabilityReasons.any { it.contains("fresh platform-verified physical obstruction") })
+        assertTrue(ordered.first().preferenceCaveats.any { it.contains("intermediate route segments are not exhaustively queried") })
+        assertTrue(ordered.first().preferenceCaveats.any { it.contains("not official road-authority confirmation") })
     }
 
     @Test
