@@ -72,4 +72,5 @@ async def routing_provider_health() -> dict:
         "provider": "Valhalla",
         **result,
         "graph_version": settings.valhalla_graph_version,
+        "engine_version": settings.valhalla_engine_version,
     }
