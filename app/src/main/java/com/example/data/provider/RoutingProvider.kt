@@ -280,14 +280,19 @@ class OsrmRoutingProvider(
 
             for (i in 0 until maxAlternatives) {
                 val routeObj = routesList[i]
-                val distanceKm = (routeObj.distance ?: 0.0) / 1000.0
-                val durationMinutes = ((routeObj.duration ?: 0.0) / 60.0)
-                    .roundToInt()
-                    .coerceAtLeast(1)
-
-                val geometry = routeObj.geometry?.coordinates.orEmpty().mapNotNull { pair ->
-                    if (pair.size >= 2) GeoPoint(latitude = pair[1], longitude = pair[0]) else null
-                }
+                val distanceMeters = routeObj.distance ?: continue
+                val durationSeconds = routeObj.duration ?: continue
+                val rawCoordinates = routeObj.geometry?.coordinates.orEmpty()
+                if (!distanceMeters.isFinite() || distanceMeters < 0.0 ||
+                    !durationSeconds.isFinite() || durationSeconds < 0.0 ||
+                    rawCoordinates.size < 2 || rawCoordinates.any { pair ->
+                        pair.size < 2 || !pair[0].isFinite() || !pair[1].isFinite() ||
+                            pair[0] !in -180.0..180.0 || pair[1] !in -90.0..90.0
+                    }
+                ) continue
+                val distanceKm = distanceMeters / 1000.0
+                val durationMinutes = (durationSeconds / 60.0).roundToInt().coerceAtLeast(1)
+                val geometry = rawCoordinates.map { pair -> GeoPoint(latitude = pair[1], longitude = pair[0]) }
 
                 val steps = mutableListOf<RouteStep>()
                 val roadNames = linkedSetOf<String>()
@@ -373,8 +378,8 @@ class OsrmRoutingProvider(
 
                 parsedRoutes.add(
                     RouteAlternative(
-                        routeId = "osrm_route_${i + 1}",
-                        routeLabel = "Route ${i + 1}",
+                        routeId = "osrm_route_${parsedRoutes.size + 1}",
+                        routeLabel = "Route ${parsedRoutes.size + 1}",
                         geometry = geometry,
                         distanceKm = distanceKm,
                         durationMinutes = durationMinutes,
