@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -144,7 +145,9 @@ fun HomeMapLibre(
     val activeMapView = mapView
     if (activeMapView == null) {
         Box(
-            modifier = modifier.fillMaxSize(),
+            modifier = modifier.fillMaxSize().testTag(
+                if (mapInitializationError == null) "home_map_initializing" else "home_map_unavailable"
+            ),
             contentAlignment = Alignment.Center
         ) {
             Column(
@@ -177,7 +180,7 @@ fun HomeMapLibre(
     Box(modifier = modifier) {
         AndroidView(
             factory = { activeMapView },
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().testTag("home_map_view"),
             update = {}
         )
 
@@ -312,6 +315,7 @@ fun HomeMapLibre(
             }
 
             map.setStyle(org.maplibre.android.maps.Style.Builder().fromUri(MapProviderConfig.VECTOR_STYLE_URL)) { style ->
+                try {
                 // User GPS Puck Sources & Layers
                 val puckSource = GeoJsonSource(HOME_PUCK_SOURCE_ID, Feature.fromGeometry(Point.fromLngLat(0.0, 0.0)))
                 val haloSource = GeoJsonSource(HOME_HALO_SOURCE_ID, Feature.fromGeometry(Point.fromLngLat(0.0, 0.0)))
@@ -364,6 +368,13 @@ fun HomeMapLibre(
                 )
 
                 styleIsReady = true
+                } catch (failure: Exception) {
+                    Log.e("ContextRouteMap", "MapLibre style configuration failed", failure)
+                    mapInitializationError = "The map style could not be loaded. You can retry."
+                } catch (failure: LinkageError) {
+                    Log.e("ContextRouteMap", "MapLibre native style configuration failed", failure)
+                    mapInitializationError = "Map rendering is unavailable on this device. You can retry."
+                }
             }
             } catch (failure: Exception) {
                 Log.e("ContextRouteMap", "MapLibre map/style setup failed", failure)
