@@ -2,7 +2,6 @@ package com.example.data.remote
 
 import android.content.Context
 import android.util.Base64
-import android.os.Build
 import com.example.BuildConfig
 import com.example.data.model.HazardCategory
 import com.squareup.moshi.JsonClass
@@ -114,6 +113,7 @@ class BackendApiClient(
                 val deviceId = UUID.randomUUID().toString()
                 val recoveryToken = createRecoveryToken()
                 val registered = registerDevice(deviceId, recoveryToken)
+                    ?: recoverDeviceToken(deviceId, recoveryToken)
                     ?: throw BackendApiException("Device registration did not return an access token.")
                 identityStore.save(registered)
                 registered
