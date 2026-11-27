@@ -1,69 +1,32 @@
 package com.example.data.remote
 
 import com.example.data.local.HazardReportStore
+import com.example.data.model.HazardLocalStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
+/**
+ * Synchronizes locally persisted hazard reports through the current device-token API.
+ * Uses the same per-report idempotency key as foreground submission so retries cannot
+ * create duplicate backend reports after a lost response.
+ */
 class OfflineSyncManager(
-    private val clientProvider: BackendClientProvider,
     private val hazardReportStore: HazardReportStore
 ) {
     suspend fun syncPendingHazards(): Int = withContext(Dispatchers.IO) {
-        val token = runCatching { clientProvider.ensureGuestToken() }.getOrNull()
-        if (token.isNullOrBlank()) {
-            return@withContext 0
-        }
-
-        val allReports = hazardReportStore.reportsFlow.first()
-        val pendingReports = allReports.filter { report ->
+        val pendingReports = hazardReportStore.reportsFlow.first().filter { report ->
             report.latitude != null &&
                 report.longitude != null &&
-                !report.syncStatusLabel.startsWith("Synced", ignoreCase = true)
+                report.localStatus in setOf(HazardLocalStatus.PENDING_SYNC, HazardLocalStatus.FAILED)
         }
 
-        if (pendingReports.isEmpty()) {
-            return@withContext 0
-        }
-
-        val dtos = pendingReports.map { r ->
-            HazardSubmitRequestDto(
-                client_report_id = r.reportId,
-                hazard_type = r.hazardType.id,
-                description = r.description,
-                latitude = r.latitude!!,
-                longitude = r.longitude!!,
-                location_name = r.locationName,
-                photo_base64 = null,
-                created_at_millis = r.createdAtMillis
-            )
-        }
-
-        val batchReq = HazardSyncBatchRequestDto(reports = dtos)
-
-        val result = runCatching {
-            val resp = clientProvider.apiService.syncBatchHazards(token = token, request = batchReq)
-            if (resp.code() == 401) {
-                clientProvider.clearTokenOnly()
-                return@withContext 0
+        var syncedCount = 0
+        for (report in pendingReports) {
+            if (hazardReportStore.syncReport(report.reportId).isSuccess) {
+                syncedCount++
             }
-
-            if (resp.isSuccessful && resp.body() != null) {
-                val results = resp.body()!!.results
-                var count = 0
-                for (item in results) {
-                    if (item.status == "SYNCED") {
-                        hazardReportStore.updateReportSyncStatus(
-                            reportId = item.client_report_id,
-                            newLabel = "Synced to community backend"
-                        )
-                        count++
-                    }
-                }
-                count
-            } else 0
-        }.getOrDefault(0)
-
-        result
+        }
+        syncedCount
     }
 }
