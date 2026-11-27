@@ -155,6 +155,27 @@ class ValhallaRoutingProvider(
 
             val parsedRoutes = mutableListOf<RouteAlternative>()
             val vehicle = preferences.selectedVehicle ?: com.example.data.model.VehicleType.CAR
+            val providerAppliedPreferences = if (
+                profileUsed in setOf("auto", "bus", "taxi", "truck", "motor_scooter")
+            ) {
+                setOf(RoutePreferenceOption.AVOID_HIGHWAYS, RoutePreferenceOption.AVOID_TOLLS)
+                    .intersect(preferences.routePreferences)
+            } else {
+                emptySet()
+            }
+            val pedestrianCostingApplied = profileUsed == "pedestrian" && (
+                RoutePreferenceOption.ACCESSIBILITY_SUPPORT in preferences.routePreferences ||
+                    preferences.assistanceRequirements.any {
+                        it in setOf(
+                            com.example.data.model.AssistanceRequirement.ACCESSIBILITY,
+                            com.example.data.model.AssistanceRequirement.MOBILITY_SUPPORT,
+                            com.example.data.model.AssistanceRequirement.SENIOR_SUPPORT,
+                            com.example.data.model.AssistanceRequirement.PREGNANCY_SUPPORT
+                        )
+                    } ||
+                    com.example.data.model.TravellingWithOption.SENIORS in preferences.travellingWith ||
+                    preferences.selectedPurpose == com.example.data.model.TravelPurpose.NIGHT_TRAVEL
+                )
 
             trips.take(3).forEachIndexed { i, trip ->
                 val summary = trip.summary
@@ -206,8 +227,9 @@ class ValhallaRoutingProvider(
 
                 val characteristics = buildList {
                     add(if (parsedRoutes.isEmpty()) "Valhalla provider primary route" else "Valhalla provider alternative ${parsedRoutes.size + 1}")
-                    if (RoutePreferenceOption.AVOID_HIGHWAYS in preferences.routePreferences) add("Highway avoidance preference sent to Valhalla")
-                    if (RoutePreferenceOption.AVOID_TOLLS in preferences.routePreferences) add("Toll avoidance preference sent to Valhalla")
+                    if (RoutePreferenceOption.AVOID_HIGHWAYS in providerAppliedPreferences) add("Highway avoidance preference sent to Valhalla costing")
+                    if (RoutePreferenceOption.AVOID_TOLLS in providerAppliedPreferences) add("Toll avoidance preference sent to Valhalla costing")
+                    if (pedestrianCostingApplied) add("Pedestrian mobility/accessibility context influenced Valhalla costing")
                     if (nearbyHazards.isNotEmpty()) {
                         add("${nearbyHazards.size} hazard(s) along path")
                     }
@@ -227,6 +249,8 @@ class ValhallaRoutingProvider(
                     if (vehicle == com.example.data.model.VehicleType.TWO_WHEELER) add("Motor-scooter costing is used; motorcycle-specific restrictions may differ.")
                     if (RoutePreferenceOption.AVOID_HEAVY_TRAFFIC in preferences.routePreferences) add("No live traffic feed is configured; traffic avoidance did not affect route costing.")
                     if (RoutePreferenceOption.BETTER_ROAD_QUALITY in preferences.routePreferences) add("Verified road-surface quality is unavailable; no road-quality preference was applied.")
+                    if (RoutePreferenceOption.AVOID_HIGHWAYS in preferences.routePreferences && RoutePreferenceOption.AVOID_HIGHWAYS !in providerAppliedPreferences) add("Highway avoidance is not supported by this Valhalla costing profile; it did not affect route selection.")
+                    if (RoutePreferenceOption.AVOID_TOLLS in preferences.routePreferences && RoutePreferenceOption.AVOID_TOLLS !in providerAppliedPreferences) add("Toll avoidance is not supported by this Valhalla costing profile; it did not affect route selection.")
                     addAll(preferences.unsupportedSelections)
                 }
 
@@ -265,8 +289,8 @@ class ValhallaRoutingProvider(
                 routes = RouteRankingEngine.rank(
                     parsedRoutes,
                     preferences,
-                    providerAppliedPreferences = setOf(RoutePreferenceOption.AVOID_HIGHWAYS, RoutePreferenceOption.AVOID_TOLLS)
-                        .intersect(preferences.routePreferences)
+                    providerAppliedPreferences = providerAppliedPreferences,
+                    preserveProviderOrder = providerAppliedPreferences.isNotEmpty() || pedestrianCostingApplied
                 ),
                 providerName = "Valhalla Routing Engine",
                 profileUsed = profileUsed
