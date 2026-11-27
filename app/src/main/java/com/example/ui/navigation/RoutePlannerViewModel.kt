@@ -32,7 +32,6 @@ import com.example.data.provider.BackendGeocodingProvider
 import com.example.data.provider.BackendRoutingProvider
 import com.example.data.provider.GeocodingProvider
 import com.example.data.provider.LocalIndiaDirectorySearch
-import com.example.data.provider.NominatimOsmGeocodingProvider
 import com.example.data.provider.OsrmRoutingProvider
 import com.example.data.provider.RoutingProvider
 import com.example.data.remote.BackendClientProvider
