@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://contextroute:change-this-local-development-password@localhost:5432/contextroute"
     cors_origins: list[str] = Field(default_factory=list)
     routing_provider: Literal["osrm", "valhalla"] = "osrm"
+    routing_fallback_to_osrm: bool = True
     osrm_base_url: str | None = None
     valhalla_base_url: str | None = None
     nominatim_base_url: str = "https://nominatim.openstreetmap.org"
