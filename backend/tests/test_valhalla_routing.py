@@ -86,14 +86,15 @@ def test_purpose_and_traveler_preferences_are_not_claimed_as_applied():
 
 
 
-def test_taxi_profile_does_not_claim_unsupported_highway_or_toll_costing():
+def test_taxi_profile_applies_supported_highway_and_toll_costing():
     payload, costing, applied, notes = build_valhalla_request(12.9716,77.5946,12.98,77.6,True,2,
         {"selected_vehicle":"taxi","route_preferences":["avoid_highways","avoid_tolls"]})
     assert costing == "taxi"
-    assert "costing_options" not in payload
-    assert applied == []
-    assert any("taxi costing profile does not expose highway" in note for note in notes)
-    assert any("taxi costing profile does not expose toll" in note for note in notes)
+    assert payload["costing_options"]["taxi"]["use_highways"] == 0.0
+    assert payload["costing_options"]["taxi"]["use_tolls"] == 0.0
+    assert applied == ["avoid_highways","avoid_tolls"]
+    assert not any("taxi costing profile does not expose" in note for note in notes)
+    assert any("soft" in note.lower() and "guarantee" in note.lower() for note in notes)
 
 
 def test_pedestrian_senior_pregnancy_and_night_context_change_costing_options():
