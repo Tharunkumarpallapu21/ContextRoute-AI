@@ -74,7 +74,7 @@ class CatalogRepository:
         is_postgres = db.bind is not None and "postgresql" in db.bind.dialect.name
         if is_postgres:
             distance_meters = capped_radius * 1000.0
-            point = func.ST_MakePoint(lon, lat)
+            point = func.ST_GeogFromText(f"SRID=4326;POINT({lon} {lat})")
             spatial_cond = func.ST_DWithin(NearbyPlace.geom, point, distance_meters)
             stmt = stmt.where(spatial_cond).order_by(func.ST_Distance(NearbyPlace.geom, point))
             count_stmt = count_stmt.where(spatial_cond)
