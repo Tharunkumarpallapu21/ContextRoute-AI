@@ -12,7 +12,8 @@ object RouteRankingEngine {
 
     fun rank(
         candidates: List<RouteAlternative>,
-        preferences: TravelPreferencesState
+        preferences: TravelPreferencesState,
+        providerAppliedPreferences: Set<RoutePreferenceOption> = emptySet()
     ): List<RouteAlternative> {
         if (candidates.isEmpty()) return emptyList()
 
@@ -27,7 +28,10 @@ object RouteRankingEngine {
             }
         }
         val indexed = distinctCandidates.withIndex()
-        val ranked = if (RoutePreferenceOption.AVOID_HIGHWAYS in preferences.routePreferences) {
+        val preserveProviderOrder = providerAppliedPreferences.isNotEmpty()
+        val ranked = if (preserveProviderOrder) {
+            indexed.sortedBy { it.index }
+        } else if (RoutePreferenceOption.AVOID_HIGHWAYS in preferences.routePreferences) {
             indexed.sortedWith(
                 compareBy<IndexedValue<RouteAlternative>> { it.value.highwayNames.distinct().size }
                     .thenBy { it.value.durationMinutes }
@@ -44,13 +48,21 @@ object RouteRankingEngine {
 
         val caveats = buildList {
             if (RoutePreferenceOption.AVOID_HIGHWAYS in preferences.routePreferences) {
-                add("Highway comparison uses only road references identified in provider steps; missing references do not prove a road is not a highway.")
+                if (RoutePreferenceOption.AVOID_HIGHWAYS in providerAppliedPreferences) {
+                    add("Provider costing was configured to reduce highway use; it cannot guarantee a highway-free route.")
+                } else {
+                    add("Highway comparison uses only road references identified in provider steps; missing references do not prove a road is not a highway.")
+                }
             }
             if (RoutePreferenceOption.AVOID_HEAVY_TRAFFIC in preferences.routePreferences) {
                 add("No live traffic feed is configured; traffic avoidance did not affect route order.")
             }
             if (RoutePreferenceOption.AVOID_TOLLS in preferences.routePreferences) {
-                add("Toll data is unavailable; toll avoidance did not affect route order.")
+                if (RoutePreferenceOption.AVOID_TOLLS in providerAppliedPreferences) {
+                    add("Provider costing was configured to prefer roads without mapped tolls; incomplete OSM toll tags mean this is not guaranteed.")
+                } else {
+                    add("Toll data is unavailable; toll avoidance did not affect route order.")
+                }
             }
             if (RoutePreferenceOption.BETTER_ROAD_QUALITY in preferences.routePreferences) {
                 add("Verified road-surface data is unavailable; road-quality preference did not affect route order.")
@@ -76,7 +88,9 @@ object RouteRankingEngine {
             addAll(preferences.unsupportedSelections)
         }
 
-        val rankingExplanation = if (RoutePreferenceOption.AVOID_HIGHWAYS in preferences.routePreferences) {
+        val rankingExplanation = if (preserveProviderOrder) {
+            "Ranking order: provider order preserved because selected route preferences were applied during provider costing."
+        } else if (RoutePreferenceOption.AVOID_HIGHWAYS in preferences.routePreferences) {
             "Ranking order: fewer identified highway references first, then provider-estimated ETA."
         } else {
             "Ranking order: provider-estimated ETA first, then distance."
