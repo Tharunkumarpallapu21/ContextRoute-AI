@@ -1,3 +1,29 @@
+# Live read-only update — 2026-11-28
+
+A fresh read-only Supabase connector inspection found **two active ContextRoute projects**. The repository's `backend/.env.example` references `idtcbgpujqiyimdvtpgg`, but a second active project `bwjvewoprbebaaeoeozn` also exists. No project was modified.
+
+| Field | `idtcbgpujqiyimdvtpgg` (ContextRouteaAi) | `bwjvewoprbebaaeoeozn` (ContextRoute-AI) |
+|---|---:|---:|
+| Region | ap-south-1 | ap-southeast-1 |
+| Status | ACTIVE_HEALTHY | ACTIVE_HEALTHY |
+| PostgreSQL / PostGIS | 17.12 / 3.3.7 | 17.12 / 3.3.7 |
+| Alembic revision | `0005_device_recovery_hash` | `0005_device_recovery_hash` |
+| `provider_cache_entries` | absent | absent |
+| `guest_sessions` / `recent_searches` | absent / absent | absent / absent |
+| Public tables / RLS-enabled | 14 / 13 | 14 / 14 |
+| Public RLS policies | 0 | 0 |
+| Device installations | 5 | 2 |
+| Hazard reports | 0 | 2 |
+| Places / emergency facilities | 0 / 0 | 0 / 0 |
+
+Both connections currently report `current_user=session_user=postgres`, `rolbypassrls=true`, `rolcreatedb=true`, `rolcreaterole=true`, database CREATE and public-schema CREATE. This is not an acceptable least-privilege runtime/migration separation. The repository sample URL points to the first project, but the second live project makes target selection ambiguous.
+
+The current code migration head is `0007_runtime_model_compatibility`; both live projects are still at 0005. Migration 0006 is required for `provider_cache_entries`; migration 0007 adds `guest_sessions`, `guest_session_tokens`, `recent_searches`, and runtime hazard/saved-place compatibility columns including `geom`. These are not present in either live schema.
+
+**Decision: NO DDL/DML/migration was executed.** Do not apply 0006/0007 until the user explicitly confirms the target project and the runtime/migration role and RLS architecture are resolved. This is necessary to avoid altering the wrong active project and to avoid expanding an already overprivileged `postgres` runtime. CI PostgreSQL/PostGIS migration tests remain the safe verification environment for this branch.
+
+---
+
 # ContextRoute AI — Phase 3 Supabase Pre-Migration Reconciliation
 
 **Status:** Read-only reconciliation; stop before production migration  
