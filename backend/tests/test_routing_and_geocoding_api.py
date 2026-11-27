@@ -133,3 +133,15 @@ def test_geocoding_reverse_with_mock(mock_reverse, mock_get_cache, mock_set_cach
     assert body["status"] == "SUCCESS"
     assert "Taj Mahal" in body["display_name"]
     mock_reverse.assert_awaited_once()
+
+
+@patch("app.api.v1.endpoints.routing.calculate_routes", new_callable=AsyncMock)
+def test_routing_response_metadata_reports_cached_route(mock_calculate, client):
+    mock_calculate.return_value = _route_response().model_copy(update={"is_cached": True})
+    response = client.post("/api/v1/routing/routes", json={
+        "origin": {"latitude": 28.6139, "longitude": 77.2090},
+        "destination": {"latitude": 27.1751, "longitude": 78.0421},
+    })
+    assert response.status_code == 200
+    assert response.json()["meta"]["is_cached"] is True
+    assert response.json()["meta"]["freshness"] == "cached"

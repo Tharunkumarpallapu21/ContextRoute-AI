@@ -64,5 +64,6 @@ class RouteResponse(BaseModel):
     profile_used: str | None = None
     provider_applied_preferences: list[str] = Field(default_factory=list)
     provider_notes: list[str] = Field(default_factory=list)
+    is_cached: bool = False
     estimate_type: str = "static_route_estimate"
     traffic_aware: bool = False

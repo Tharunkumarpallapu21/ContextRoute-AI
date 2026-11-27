@@ -25,7 +25,12 @@ class RegistrationRateLimitMiddleware:
 
         path = str(scope.get("path") or "")
         method = str(scope.get("method") or "").upper()
-        if method != "POST" or path != self.registration_path:
+        is_registration = path == self.registration_path
+        is_token_recovery = (
+            path.startswith(f"{self.registration_path}/")
+            and path.endswith("/token/recover")
+        )
+        if method != "POST" or not (is_registration or is_token_recovery):
             await self.app(scope, receive, send)
             return
 
@@ -51,7 +56,7 @@ class RegistrationRateLimitMiddleware:
             {
                 "error": {
                     "code": "registration_rate_limited",
-                    "message": "Too many device registration attempts. Try again later.",
+                    "message": "Too many device registration or token recovery attempts. Try again later.",
                 }
             }
         ).encode("utf-8")

@@ -28,14 +28,18 @@ async def create_routes(payload: RouteRequest) -> ApiResponse[RouteResponse]:
                 preferences=payload.preferences.model_dump(exclude_none=True) if payload.preferences else {},
             )
         else:
+            if payload.preferences and payload.preferences.selected_vehicle == "walking":
+                raise RoutingProviderUnavailable(
+                    "The configured OSRM endpoint is driving-only. Select a driving vehicle or configure a Valhalla endpoint for pedestrian routing."
+                )
             route_result = await calculate_routes(**route_args)
         return ApiResponse(
             data=route_result,
             meta=SourceMetadata(
                 source=route_result.provider,
                 retrieved_at=datetime.now(timezone.utc),
-                freshness="recently_refreshed",
-                is_cached=False,
+                freshness="cached" if route_result.is_cached else "recently_refreshed",
+                is_cached=route_result.is_cached,
                 attribution=("Valhalla OSM-based costing; no live traffic feed is configured." if route_result.provider == "Valhalla" else "OSRM route estimates are not traffic-aware."),
             ),
         )

@@ -83,3 +83,30 @@ def test_purpose_and_traveler_preferences_are_not_claimed_as_applied():
     assert applied == []
     assert any("Journey purpose was recorded but is not a Valhalla costing input" in note for note in notes)
     assert any("Traveler composition was recorded" in note for note in notes)
+
+
+
+def test_taxi_profile_does_not_claim_unsupported_highway_or_toll_costing():
+    payload, costing, applied, notes = build_valhalla_request(12.9716,77.5946,12.98,77.6,True,2,
+        {"selected_vehicle":"taxi","route_preferences":["avoid_highways","avoid_tolls"]})
+    assert costing == "taxi"
+    assert "costing_options" not in payload
+    assert applied == []
+    assert any("taxi costing profile does not expose highway" in note for note in notes)
+    assert any("taxi costing profile does not expose toll" in note for note in notes)
+
+
+def test_pedestrian_senior_pregnancy_and_night_context_change_costing_options():
+    payload, costing, applied, notes = build_valhalla_request(12.9716,77.5946,12.98,77.6,True,2,
+        {"selected_vehicle":"walking","selected_purpose":"night_travel",
+         "travelling_with":["seniors"],"assistance_requirements":["pregnancy_support"]})
+    assert costing == "pedestrian"
+    options = payload["costing_options"]["pedestrian"]
+    assert options["use_hills"] == 0.0
+    assert options["step_penalty"] == 300.0
+    assert options["use_lit"] == 1.0
+    assert applied == []
+    assert any("flatter routes and fewer mapped steps" in note for note in notes)
+    assert any("use_lit=1" in note for note in notes)
+    assert not any("Traveler context seniors" in note for note in notes)
+    assert not any("pregnancy_support was recorded but is not applied" in note for note in notes)

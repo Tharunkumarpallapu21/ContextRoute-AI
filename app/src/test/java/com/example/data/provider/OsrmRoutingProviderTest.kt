@@ -125,6 +125,43 @@ class OsrmRoutingProviderTest {
     }
 
     @Test
+    fun `Valhalla toll highway and rough road attributes are surfaced as provider evidence`() {
+        val result = OsrmRoutingProvider.parseOsrmRouteJson(
+            rawJson = """
+                {
+                  "code": "Ok",
+                  "routes": [
+                    {
+                      "distance": 15000.0,
+                      "duration": 900.0,
+                      "geometry": {"coordinates": [[77.5946, 12.9716], [77.6000, 12.9800]]},
+                      "legs": [{"steps": [{
+                        "instruction": "Continue on Main Road",
+                        "name": "Main Road",
+                        "distance": 15000.0,
+                        "duration": 900.0,
+                        "maneuver": {"type": "continue", "location": [77.5946, 12.9716],
+                                     "toll": true, "highway": true, "rough": true}
+                      }]}]
+                    }
+                  ]
+                }
+            """.trimIndent(),
+            preferences = TravelPreferencesState(routePreferences = setOf(RoutePreferenceOption.AVOID_HIGHWAYS)),
+            localHazards = emptyList(),
+            profileUsed = "auto",
+            providerName = "Valhalla",
+            providerAppliedPreferences = setOf(RoutePreferenceOption.AVOID_HIGHWAYS)
+        )
+        assertTrue(result is RoutingResult.Success)
+        val route = (result as RoutingResult.Success).routes.single()
+        assertTrue(route.routeId.startsWith("valhalla_route_"))
+        assertTrue(route.tollNote.contains("flags 1 toll maneuver"))
+        assertTrue(route.roadConditionNote.contains("flags 1 rough/unpaved"))
+        assertTrue(route.suitabilityReasons.any { it.contains("flag 1 highway maneuver") })
+    }
+
+    @Test
     fun `backend route mapping preserves road reference and maneuver location`() {
         val mapped = BackendRouteDto(
             distance_meters = 1500.0,

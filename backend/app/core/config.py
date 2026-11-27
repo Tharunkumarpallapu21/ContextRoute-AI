@@ -83,6 +83,8 @@ class Settings(BaseSettings):
 
         if self.routing_provider == "valhalla" and self.valhalla_base_url is None:
             raise ValueError("Production routing_provider=valhalla requires CONTEXTROUTE_VALHALLA_BASE_URL.")
+        if self.valhalla_base_url and not self.valhalla_base_url.startswith("https://"):
+            raise ValueError("Production Valhalla endpoints must use HTTPS.")
 
         if self.admin_api_token is not None and len(self.admin_api_token.get_secret_value()) < 32:
             raise ValueError("The production administrative token must be at least 32 characters.")

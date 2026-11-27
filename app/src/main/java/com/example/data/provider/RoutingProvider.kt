@@ -40,7 +40,12 @@ internal data class OsrmGeometryDto(
 internal data class OsrmManeuverDto(
     val type: String? = null,
     val modifier: String? = null,
-    val location: List<Double>? = null
+    val location: List<Double>? = null,
+    val toll: Boolean? = null,
+    val highway: Boolean? = null,
+    val rough: Boolean? = null,
+    val gate: Boolean? = null,
+    val ferry: Boolean? = null
 )
 
 internal data class OsrmStepDto(
@@ -134,7 +139,12 @@ internal fun BackendRouteDto.toOsrmRouteDto(): OsrmRouteDto {
                 OsrmManeuverDto(
                     type = it["type"] as? String,
                     modifier = it["modifier"] as? String,
-                    location = location
+                    location = location,
+                    toll = it["toll"] as? Boolean,
+                    highway = it["highway"] as? Boolean,
+                    rough = it["rough"] as? Boolean,
+                    gate = it["gate"] as? Boolean,
+                    ferry = it["ferry"] as? Boolean
                 )
             }
         )
@@ -157,12 +167,6 @@ class OsrmRoutingProvider(
         preferences: TravelPreferencesState,
         localHazards: List<HazardReport>
     ): RoutingResult = withContext(Dispatchers.IO) {
-        if (preferences.selectedVehicle == VehicleType.WALKING) {
-            return@withContext RoutingResult.Unavailable(
-                title = "Walking routes unavailable",
-                reason = "The configured ContextRoute OSRM endpoint currently provides driving routes only. A walking profile has not been configured."
-            )
-        }
         val osrmProfile = "driving"
         val baseUrlResult = BackendUrlValidator.validateBaseUrl()
         if (baseUrlResult.isFailure) {
@@ -350,6 +354,9 @@ class OsrmRoutingProvider(
                 val steps = mutableListOf<RouteStep>()
                 val roadNames = linkedSetOf<String>()
                 val highwayRefs = linkedSetOf<String>()
+                var providerTollManeuvers = 0
+                var providerHighwayManeuvers = 0
+                var providerRoughManeuvers = 0
 
                 routeObj.legs.orEmpty().forEach { leg ->
                     leg.steps.orEmpty().forEach { stepObj ->
@@ -359,6 +366,9 @@ class OsrmRoutingProvider(
                         if (ref.isNotBlank() && isHighwayCode(ref)) highwayRefs.add(ref)
 
                         val maneuver = stepObj.maneuver
+                        if (maneuver?.toll == true) providerTollManeuvers++
+                        if (maneuver?.highway == true) providerHighwayManeuvers++
+                        if (maneuver?.rough == true) providerRoughManeuvers++
                         val type = maneuver?.type.orEmpty()
                         val modifier = maneuver?.modifier.orEmpty()
                         val locArr = maneuver?.location
@@ -404,6 +414,9 @@ class OsrmRoutingProvider(
                     } else if (roadNames.isNotEmpty()) {
                         add("Via ${roadNames.take(2).joinToString(", ")}")
                     }
+                    if (providerTollManeuvers > 0) add("Provider flags $providerTollManeuvers toll maneuver(s)")
+                    if (providerHighwayManeuvers > 0) add("Provider flags $providerHighwayManeuvers highway maneuver(s)")
+                    if (providerRoughManeuvers > 0) add("Provider flags $providerRoughManeuvers rough/unpaved maneuver(s)")
                     if (nearbyHazards.isNotEmpty()) {
                         add("${nearbyHazards.size} community hazard(s) nearby")
                     }
@@ -417,7 +430,10 @@ class OsrmRoutingProvider(
                     roadNames = roadNames.toList(),
                     nearbyHazards = nearbyHazards,
                     preferences = preferences,
-                    providerName = providerName
+                    providerName = providerName,
+                    providerTollManeuvers = providerTollManeuvers,
+                    providerHighwayManeuvers = providerHighwayManeuvers,
+                    providerRoughManeuvers = providerRoughManeuvers
                 )
 
                 val caveats = buildPreferenceCaveats(
@@ -426,7 +442,10 @@ class OsrmRoutingProvider(
                     providerName = providerName
                 )
 
-                val tollNote = if (highwayRefs.any { it.startsWith("NH", true) || it.startsWith("NE", true) }) {
+                val tollNote = if (providerName.contains("Valhalla", ignoreCase = true)) {
+                    if (providerTollManeuvers > 0) "Valhalla's OSM graph flags $providerTollManeuvers toll maneuver(s); mapped toll tags may be incomplete."
+                    else "Valhalla returned no toll flags; this is not proof of a toll-free route."
+                } else if (highwayRefs.any { it.startsWith("NH", true) || it.startsWith("NE", true) }) {
                     "Includes identified national highway/expressway segments (${highwayRefs.take(2).joinToString(", ")}); toll amounts are not provided by the routing provider."
                 } else {
                     "Toll amounts are not provided by the configured routing provider."
@@ -434,7 +453,7 @@ class OsrmRoutingProvider(
 
                 parsedRoutes.add(
                     RouteAlternative(
-                        routeId = "osrm_route_${parsedRoutes.size + 1}",
+                        routeId = "${providerName.substringAfterLast('/').trim().lowercase(Locale.ENGLISH)}_route_${parsedRoutes.size + 1}",
                         routeLabel = "Route ${parsedRoutes.size + 1}",
                         geometry = geometry,
                         distanceKm = distanceKm,
@@ -442,7 +461,10 @@ class OsrmRoutingProvider(
                         characteristics = characteristics,
                         highwayNames = highwayRefs.toList(),
                         tollNote = tollNote,
-                        roadConditionNote = if (nearbyHazards.isEmpty()) {
+                        roadConditionNote = if (providerName.contains("Valhalla", ignoreCase = true)) {
+                            if (providerRoughManeuvers > 0) "Valhalla's OSM graph flags $providerRoughManeuvers rough/unpaved maneuver(s); this is not a verified pavement-quality rating."
+                            else "Valhalla returned no rough/unpaved flags; this is not proof of smooth pavement."
+                        } else if (nearbyHazards.isEmpty()) {
                             "Live road-surface quality data is unavailable from the configured routing provider; 0 local community hazards reported near this route."
                         } else {
                             "${nearbyHazards.size} community-reported local hazard(s) within 2 km of this route."
@@ -503,11 +525,16 @@ class OsrmRoutingProvider(
             roadNames: List<String>,
             nearbyHazards: List<HazardReport>,
             preferences: TravelPreferencesState,
-            providerName: String = "OpenStreetMap / OSRM"
+            providerName: String = "OpenStreetMap / OSRM",
+            providerTollManeuvers: Int = 0,
+            providerHighwayManeuvers: Int = 0,
+            providerRoughManeuvers: Int = 0
         ): List<String> {
             val reasons = mutableListOf<String>()
-            if (index == 0) {
-                reasons.add("Shortest estimated provider travel time (${IndiaFormatters.formatEtaMinutes(durationMinutes)})")
+            if (index == 0 && providerName.contains("Valhalla", ignoreCase = true)) {
+                reasons.add("Provider-preferred Valhalla route under the configured costing profile; ETA is a static estimate.")
+            } else if (index == 0) {
+                reasons.add("Fastest estimated provider travel time (${IndiaFormatters.formatEtaMinutes(durationMinutes)})")
             } else {
                 reasons.add("Alternative corridor covering ${IndiaFormatters.formatEtaMinutes(durationMinutes)} over ${String.format(Locale.ENGLISH, "%.1f", distanceKm)} km")
             }
@@ -519,6 +546,10 @@ class OsrmRoutingProvider(
             } else if (roadNames.isNotEmpty()) {
                 reasons.add("Uses ${roadNames.take(2).joinToString(" & ")}")
             }
+
+            if (providerHighwayManeuvers > 0) reasons.add("Valhalla OSM route attributes flag $providerHighwayManeuvers highway maneuver(s).")
+            if (providerTollManeuvers > 0) reasons.add("Valhalla OSM route attributes flag $providerTollManeuvers toll maneuver(s).")
+            if (providerRoughManeuvers > 0) reasons.add("Valhalla OSM route attributes flag $providerRoughManeuvers rough/unpaved maneuver(s); not a verified road-surface audit.")
 
             if (nearbyHazards.isEmpty()) {
                 reasons.add("No locally saved community road hazards detected along this path")

@@ -39,11 +39,30 @@ def build_valhalla_request(origin_latitude: float, origin_longitude: float,
     costing_options: dict[str, Any] = {}
     applied: list[str] = []
     notes: list[str] = []
+    assistance = set(prefs.get("assistance_requirements") or [])
+    travelers = set(prefs.get("travelling_with") or [])
+    purpose = prefs.get("selected_purpose")
     if costing == "pedestrian":
-        if "accessibility_support" in selected or "accessibility" in (prefs.get("assistance_requirements") or []):
-            costing_options["pedestrian"] = {"type": "wheelchair"}
+        pedestrian_options: dict[str, Any] = {}
+        wheelchair_requested = "accessibility_support" in selected or "accessibility" in assistance
+        if wheelchair_requested:
+            pedestrian_options["type"] = "wheelchair"
             notes.append("Valhalla pedestrian wheelchair costing was requested. This changes routing defaults only; it does not verify step-free access, curb ramps, lifts or accessible facilities.")
-    else:
+        mobility_context = bool(
+            assistance.intersection({"mobility_support", "senior_support", "pregnancy_support"})
+            or "seniors" in travelers
+        )
+        if mobility_context:
+            pedestrian_options["use_hills"] = 0.0
+            if not wheelchair_requested:
+                pedestrian_options["step_penalty"] = 300.0
+            notes.append("Valhalla pedestrian costing applied a soft preference for flatter routes and fewer mapped steps for senior/mobility context. This depends on available elevation and OSM step tags and is not a medical, gradient or step-free guarantee.")
+        if purpose == "night_travel":
+            pedestrian_options["use_lit"] = 1.0
+            notes.append("Valhalla pedestrian costing applied use_lit=1 for night travel. This depends on OSM lighting tags and does not guarantee lighting or personal safety.")
+        if pedestrian_options:
+            costing_options["pedestrian"] = pedestrian_options
+    elif costing in {"auto", "bus", "truck", "motor_scooter"}:
         options: dict[str, Any] = {}
         if "avoid_highways" in selected:
             options["use_highways"] = 0.0
@@ -53,6 +72,11 @@ def build_valhalla_request(origin_latitude: float, origin_longitude: float,
             applied.append("avoid_tolls")
         if options:
             costing_options[costing] = options
+    else:
+        if "avoid_highways" in selected:
+            notes.append("The configured Valhalla taxi costing profile does not expose highway-willingness settings in this adapter; highway avoidance did not affect route selection.")
+        if "avoid_tolls" in selected:
+            notes.append("The configured Valhalla taxi costing profile does not expose toll-willingness settings in this adapter; toll avoidance did not affect route selection.")
 
     payload: dict[str, Any] = {
         "locations": [
@@ -75,13 +99,16 @@ def build_valhalla_request(origin_latitude: float, origin_longitude: float,
     elif vehicle == "suv":
         notes.append("SUV context maps to Valhalla's generic auto profile; no SUV-specific dimensions or clearance constraints were supplied.")
 
-    if prefs.get("selected_purpose"):
+    if purpose and not (purpose == "night_travel" and costing == "pedestrian"):
         notes.append("Journey purpose was recorded but is not a Valhalla costing input and did not affect route selection.")
-    if prefs.get("travelling_with"):
-        notes.append("Traveler composition was recorded but no validated traveler-specific route/facility evidence is available; it did not affect route selection.")
-    assistance = set(prefs.get("assistance_requirements") or [])
-    if assistance - {"accessibility"} or (assistance and costing != "pedestrian"):
-        notes.append("Senior, pregnancy and general mobility-support context was recorded but is not used as a Valhalla road-costing input.")
+    supported_pedestrian_assistance = {"accessibility", "mobility_support", "senior_support", "pregnancy_support"}
+    supported_travelers = {"seniors"} if costing == "pedestrian" else set()
+    unsupported_travelers = travelers - supported_travelers
+    if unsupported_travelers:
+        notes.append("Traveler context " + ", ".join(sorted(unsupported_travelers)) + " was recorded but has no validated traveler-specific route/facility costing input.")
+    unsupported_assistance = assistance - (supported_pedestrian_assistance if costing == "pedestrian" else set())
+    if unsupported_assistance:
+        notes.append("Assistance context " + ", ".join(sorted(unsupported_assistance)) + " was recorded but is not applied by this Valhalla costing profile.")
     if "accessibility_support" in selected and costing != "pedestrian":
         notes.append("Accessibility preference was recorded but this vehicle profile has no verified accessibility routing dataset.")
     if "avoid_traffic" in selected:
@@ -96,6 +123,10 @@ def build_valhalla_request(origin_latitude: float, origin_longitude: float,
         notes.append("Highway avoidance is not exposed as a pedestrian costing control and did not affect this route.")
     if "avoid_tolls" in selected and costing == "pedestrian":
         notes.append("Toll avoidance is not exposed as a pedestrian costing control and did not affect this route.")
+    if applied:
+        notes.append("Valhalla highway/toll avoidance uses soft costing preferences; they reduce willingness but do not guarantee exclusion.")
+    notes.append("Valhalla route responses do not expose the OSM graph/tile update timestamp; the underlying map-data freshness cannot be verified from this response.")
+    notes.append("Toll, highway and rough-surface flags are derived from OSM graph tags and may be incomplete; they are not official road-condition verification.")
     return payload, costing, sorted(set(applied)), notes
 
 
@@ -169,6 +200,12 @@ def _parse_trip(trip: dict[str, Any]) -> RouteOut:
             maneuver_data: dict[str, Any] = {"type": str(maneuver.get("type") or "continue")}
             if location is not None:
                 maneuver_data["location"] = location
+            for flag in ("toll", "highway", "rough", "gate", "ferry"):
+                if maneuver.get(flag) is True:
+                    maneuver_data[flag] = True
+            for field in ("travel_mode", "travel_type"):
+                if isinstance(maneuver.get(field), str):
+                    maneuver_data[field] = maneuver[field]
             steps.append(RouteStepOut(instruction=instruction, name=road_name,
                 distance_meters=max(0.0, step_distance), duration_seconds=max(0.0, step_duration),
                 maneuver=maneuver_data))
@@ -222,7 +259,7 @@ async def calculate_valhalla_routes(origin_latitude: float, origin_longitude: fl
         async with _cache_lock:
             cached = _cache.get(cache_key)
             if cached and time.monotonic() - cached[0] < _CACHE_TTL_SECONDS:
-                return cached[1]
+                return cached[1].model_copy(update={"is_cached": True})
             _cache.pop(cache_key, None)
     url = f"{base_url.rstrip('/')}/route"
     params = {"json": json.dumps(request_payload, separators=(",", ":"))}
