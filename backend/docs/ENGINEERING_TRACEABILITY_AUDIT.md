@@ -329,3 +329,57 @@ The example image is now pinned to the published upstream multi-architecture `va
 - OSRM remains the default backend routing provider. If Valhalla is enabled but unavailable, backend health reports it as unhealthy; configured fallback is limited to generic car routing and the response identifies OSRM plus provider notes explaining that Valhalla preferences were not applied. Other costing profiles must fail explicitly rather than silently switching to car.
 - Android's optional direct Valhalla provider returns a typed `RoutingResult.Unavailable` when no endpoint is configured, on HTTP errors, invalid responses or connection failure. The normal Android route provider continues to call the ContextRoute backend API; the direct Valhalla provider must not be mistaken for an operational deployed endpoint.
 - No production-ready claim is permitted until live provider and physical-device acceptance gates pass.
+
+---
+
+## Current implementation and acceptance addendum — 2026-11-28
+
+This addendum supersedes the earlier OSRM-default and OSRM-fallback descriptions above. Those sections describe a historical architecture and are not the current routing contract.
+
+### Current routing contract
+
+- Backend configuration registers Valhalla as the only allowed routing provider.
+- POST /api/v1/routing/routes calls the Valhalla service directly. A missing or unreachable Valhalla endpoint produces a recoverable provider error; there is no OSRM or public-demo fallback.
+- Android calls the ContextRoute backend. It does not receive the Valhalla host or bearer token.
+- Valhalla requests can ask for up to two alternatives. The API retains only valid provider-returned trips and never synthesizes alternatives.
+- Route-cache identity includes provider endpoint, graph version, canonical Valhalla request and canonical travel-context inputs. Force refresh bypasses cache reads.
+- Android deterministic ranking preserves Valhalla provider order when supported costing preferences are applied; otherwise it uses available route metadata. Unsupported purpose, traveler, accessibility, traffic, road-quality and clearance requirements are disclosed. No numerical safety score or live traffic claim is generated.
+
+### Deployment and map coverage
+
+- The repository contains pinned Valhalla deployment assets, a persistent Docker volume definition, loopback-only listener binding, authenticated reverse-proxy pattern, readiness checks and three real corridor smoke tests.
+- No user-owned Valhalla host, generated graph tiles, persistent graph volume, TLS proxy or reachable endpoint is configured. The backend environment template leaves the Valhalla endpoint unconfigured and identifies the graph as unprovisioned.
+- The configured sample extract is Geofabrik Southern Zone, a regional pilot only, not full-India coverage. Current Geofabrik listings show approximately 535 MB for Southern Zone and 1.6 GB for India as compressed PBF inputs; generated graph tiles and build scratch require additional storage and RAM.
+- Render Free is not a viable Valhalla host: Free web services have ephemeral filesystems, cannot attach persistent disks, spin down when idle and are explicitly not intended for production. The repository's 4 vCPU / 12 GiB regional sizing is only a starting estimate and has not been measured on a deployed host.
+- OSM data is ODbL. Preserve attribution and comply with redistribution obligations.
+
+### Backend, database and Android verification
+
+- Workflow #414 for commit 32f95a20df684ea780e6dfd677eaf999957dc77a: backend compilation, deployment-script syntax, migration graph, PostgreSQL 16/PostGIS migration upgrade, backend tests and PostGIS integration tests passed.
+- The same workflow's Android unit-test step passed. Its Android 16 emulator startup smoke step failed before the emulator appeared to ADB (emulator-5554 not found; boot timeout). This is an emulator provisioning/startup gate, not evidence of an application crash. Per task scope, emulator/startup investigation is tracked separately.
+- Because that smoke step stopped the job before lint and APK assembly, the CI workflow was updated in commit 85aa8820f9844ac5a4c4252ad62287bffcd1edec so lint and debug APK assembly still run after an emulator-smoke failure; artifact upload runs only if assembly succeeds.
+- A new workflow run #441 was triggered for the subsequent documentation/CI updates. Its result must be checked before claiming lint or APK verification for the latest head.
+- No live Valhalla route response, real deployed graph coverage, live Supabase production operation, or physical-device acceptance is claimed.
+
+### Phase acceptance
+
+| Phase | Current status |
+|---|---|
+| A — Repository and requirements audit | Repository implementation and engineering docs reviewed; approved PRD, Architecture, UI blueprint, wireframe and roadmap files were not located in accessible repository search, so a complete document-by-document traceability claim is not made |
+| B — Valhalla deployment and India graph | Deployment assets and regional smoke tooling exist; actual host, persistent volume and graph deployment remain blocked by infrastructure |
+| C — Backend routing API | Valhalla-only API, validation, response mapping, alternatives, cache and structured provider errors are implemented; live-provider acceptance is blocked by the missing endpoint |
+| D — Context-aware recommendation | Supported Valhalla costing and deterministic ranking/explanations are implemented; unsupported context and unavailable verified datasets remain explicitly disclosed |
+| E — Database/PostGIS/persistence | Provider cache, route-evidence spatial queries, hazard lifecycle and migration/integration coverage are present; production Supabase deployment/permissions still require external verification |
+| F — Android integration | Backend route integration, route geometry/alternatives/details, guest-first local persistence and Explore/Report workflows are present; live route acceptance requires a deployed backend/Valhalla graph |
+| G — Functional verification | Backend/PostGIS and Android unit tests passed in #414; emulator smoke failed to provision; lint/APK verification for the latest workflow revision is pending |
+
+### Remaining external requirements
+
+1. Provision an always-on Linux host with persistent storage and enough measured CPU/RAM for the selected regional graph.
+2. Build and retain the regional graph; record exact PBF URL, retrieval time, checksum, Valhalla image digest, graph version and coverage polygon.
+3. Configure authenticated TLS access and set CONTEXTROUTE_VALHALLA_BASE_URL, CONTEXTROUTE_VALHALLA_API_TOKEN and CONTEXTROUTE_VALHALLA_GRAPH_VERSION in the backend secret manager.
+4. Run live readiness and three-corridor smoke checks, then test all enabled costing profiles and real route alternatives.
+5. Verify Supabase production connectivity, grants and RLS behavior with actual deployment credentials.
+6. Complete the separate emulator/device stability and release track.
+
+Overall acceptance remains PARTIAL. Repository-side implementation and controlled verification are substantial, but production routing is not operational until the Valhalla endpoint and graph exist. No live traffic integration is configured.
