@@ -202,15 +202,26 @@ class HazardReportStore(private val context: Context) {
         }
     }
 
-    suspend fun retryFailedReport(reportId: String): Result<HazardReport> = runCatching {
+    suspend fun retryFailedReport(reportId: String): Result<HazardReport> {
+        val report = runCatching {
+            reportsFlow.first().firstOrNull { it.reportId == reportId }
+                ?: throw IllegalArgumentException("Hazard report not found.")
+        }.getOrElse { return Result.failure(it) }
+        if (report.localStatus != HazardLocalStatus.FAILED) {
+            return Result.failure(IllegalStateException("Only failed hazard reports can be retried."))
+        }
+        return syncReport(reportId)
+    }
+
+    suspend fun syncReport(reportId: String): Result<HazardReport> = runCatching {
         val report = reportsFlow.first().firstOrNull { it.reportId == reportId }
             ?: throw IllegalArgumentException("Hazard report not found.")
-        if (report.localStatus != HazardLocalStatus.FAILED) {
-            throw IllegalStateException("Only failed hazard reports can be retried.")
+        if (report.localStatus !in setOf(HazardLocalStatus.PENDING_SYNC, HazardLocalStatus.FAILED)) {
+            throw IllegalStateException("Only pending or failed hazard reports can be synchronized.")
         }
         val pending = report.copy(
             localStatus = HazardLocalStatus.PENDING_SYNC,
-            syncStatusLabel = "Retrying submission..."
+            syncStatusLabel = "Submitting to backend..."
         )
         persistReport(pending)
         val backendId = BackendApiClient(context).submitHazard(
@@ -222,15 +233,19 @@ class HazardReportStore(private val context: Context) {
         )
         pending.copy(
             backendReportId = backendId,
-            localStatus = HazardLocalStatus.SAVED_LOCALLY,
-            syncStatusLabel = "Submitted to backend; awaiting review. Not verified."
+            localStatus = HazardLocalStatus.SUBMITTED,
+            syncStatusLabel = if (report.photoPath == null) {
+                "Submitted to backend; awaiting review. Not verified."
+            } else {
+                "Report submitted without its photo; the photo remains on this device. Awaiting review; not verified."
+            }
         ).also { persistReport(it) }
     }.recoverCatching { error ->
         val current = reportsFlow.first().firstOrNull { it.reportId == reportId }
         if (current != null) {
             persistReport(current.copy(
                 localStatus = HazardLocalStatus.FAILED,
-                syncStatusLabel = "Retry failed: ${error.message ?: "backend unavailable"}"
+                syncStatusLabel = "Sync failed: ${error.message ?: "backend unavailable"}"
             ))
         }
         throw error
