@@ -1,8 +1,3 @@
-
-
-## Route cache identity (current Valhalla contract)
-
-The existing `provider_cache_entries` table is reused; no new migration is required for the Valhalla route-cache implementation. Its `cache_key` is a SHA-256 identity over provider, Valhalla endpoint, engine version, graph version, origin/destination, costing request, alternatives and canonicalized travel-context preferences. `expires_at` enforces TTL. `force_refresh=true` bypasses persistent and in-process route cache reads and replaces the entry after a successful provider response. A graph refresh must use a new `CONTEXTROUTE_VALHALLA_GRAPH_VERSION`; old graph entries cannot match the new key.
 # ContextRoute AI — Database Schema Specification
 
 This document provides a comprehensive overview of the PostgreSQL database schema for the **ContextRoute AI** backend, incorporating the PostGIS extension for spatial queries.
