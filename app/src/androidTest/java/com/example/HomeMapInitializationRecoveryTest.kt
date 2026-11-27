@@ -1,6 +1,16 @@
 package com.example
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -12,13 +22,16 @@ import com.example.data.model.GeoPoint
 import com.example.ui.map.HomeMapLibre
 import com.example.ui.map.MapLibreNetworkConfig
 import java.util.concurrent.atomic.AtomicInteger
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.maplibre.android.maps.MapView
 
 /**
- * Verifies that a recoverable MapLibre initialization exception is isolated
- * from Compose and that the Retry action can initialize the real MapView.
+ * Verifies MapLibre initialization failure/retry and MapView retention through
+ * ordinary Compose recomposition. The successful retry uses the real SDK.
  */
 @RunWith(AndroidJUnit4::class)
 class HomeMapInitializationRecoveryTest {
@@ -27,22 +40,37 @@ class HomeMapInitializationRecoveryTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun initializationFailureShowsRetryAndRetryCreatesRealMapView() {
-        val attempts = AtomicInteger(0)
+    fun initializationFailureShowsRetryAndRetryCreatesOneReusableMapView() {
+        val initializationAttempts = AtomicInteger(0)
+        val mapViewCreations = AtomicInteger(0)
 
         composeRule.setContent {
             MaterialTheme {
-                HomeMapLibre(
-                    centerPoint = GeoPoint(17.3850, 78.4867),
-                    zoomLevel = 10f,
-                    onViewportChanged = { _, _ -> },
-                    mapInitializer = { context ->
-                        if (attempts.incrementAndGet() == 1) {
-                            throw IllegalStateException("Injected initialization failure for test")
+                var zoomTrigger by remember { mutableIntStateOf(0) }
+                Box(Modifier.fillMaxSize()) {
+                    HomeMapLibre(
+                        centerPoint = GeoPoint(17.3850, 78.4867),
+                        zoomLevel = 10f,
+                        zoomInTrigger = zoomTrigger,
+                        onViewportChanged = { _, _ -> },
+                        mapInitializer = { context ->
+                            if (initializationAttempts.incrementAndGet() == 1) {
+                                throw IllegalStateException("Injected initialization failure for test")
+                            }
+                            MapLibreNetworkConfig.initializeMapLibre(context)
+                        },
+                        mapViewFactory = { context ->
+                            mapViewCreations.incrementAndGet()
+                            MapView(context)
                         }
-                        MapLibreNetworkConfig.initializeMapLibre(context)
+                    )
+                    Button(
+                        modifier = Modifier.align(Alignment.TopEnd),
+                        onClick = { zoomTrigger++ }
+                    ) {
+                        Text("Force recomposition")
                     }
-                )
+                }
             }
         }
 
@@ -58,6 +86,16 @@ class HomeMapInitializationRecoveryTest {
                 .fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("home_map_view").assertIsDisplayed()
-        assert(attempts.get() >= 2)
+        assertTrue(initializationAttempts.get() >= 2)
+        assertEquals(1, mapViewCreations.get())
+
+        composeRule.onNodeWithText("Force recomposition").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(
+            "Ordinary recomposition must retain the existing MapView instance",
+            1,
+            mapViewCreations.get()
+        )
     }
 }
