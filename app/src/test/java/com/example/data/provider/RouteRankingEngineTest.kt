@@ -152,7 +152,7 @@ class RouteRankingEngineTest {
         val fresh = route("freshest", 25, 31.0)
         val ranked = RouteRankingEngine.prioritizeVerifiedObstructions(listOf(stale, fresh))
         assertEquals(listOf("stale-report", "freshest"), ranked.map { it.routeId })
-        assertTrue(ranked.first().preferenceCaveats.any { it.contains("freshness is stale or unknown") })
+        assertTrue(ranked.first().suitabilityReasons.any { it.contains("stale or freshness-unknown") })
     }
 
     @Test
