@@ -1192,7 +1192,7 @@ private fun Step3VehicleSelectionContent(
                     WizardVehicleType.TWO_WHEELER -> Icons.Outlined.TwoWheeler
                     WizardVehicleType.CAR -> Icons.Outlined.DirectionsCar
                     WizardVehicleType.SUV -> Icons.Outlined.DirectionsCar
-                    WizardVehicleType.AUTO -> Icons.Outlined.TwoWheeler
+                    WizardVehicleType.AUTO -> Icons.Outlined.ElectricRickshaw
                     WizardVehicleType.TAXI -> Icons.Outlined.LocalTaxi
                     WizardVehicleType.BUS -> Icons.Outlined.DirectionsBus
                     WizardVehicleType.HEAVY_VEHICLE -> Icons.Outlined.LocalShipping
