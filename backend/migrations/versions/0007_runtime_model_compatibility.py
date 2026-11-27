@@ -213,7 +213,7 @@ def upgrade() -> None:
         sa.Column("state", sa.String(100), nullable=False),
         sa.Column("latitude", sa.Float(), nullable=False),
         sa.Column("longitude", sa.Float(), nullable=False),
-        sa.Column("geom", postgresql.ARRAY(sa.Float()), nullable=True),
+        sa.Column("geom", Geography(geometry_type="POINT", srid=4326), nullable=True),
         sa.Column("linked_destination_id", sa.String(100), nullable=True),
         sa.Column("facility_note", sa.String(255), nullable=True),
         sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("NOW()"), nullable=False),
@@ -230,7 +230,7 @@ def upgrade() -> None:
     op.add_column("emergency_facilities", sa.Column("state", sa.String(100), nullable=True))
     op.add_column("emergency_facilities", sa.Column("latitude", sa.Float(), nullable=True))
     op.add_column("emergency_facilities", sa.Column("longitude", sa.Float(), nullable=True))
-    op.add_column("emergency_facilities", sa.Column("geom", postgresql.ARRAY(sa.Float()), nullable=True))
+    op.add_column("emergency_facilities", sa.Column("geom", Geography(geometry_type="POINT", srid=4326), nullable=True))
     op.add_column("emergency_facilities", sa.Column("phone_number", sa.String(50), nullable=True))
     op.add_column("emergency_facilities", sa.Column("operating_hours_note", sa.String(255), nullable=True))
     op.add_column("emergency_facilities", sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("NOW()"), nullable=False))
