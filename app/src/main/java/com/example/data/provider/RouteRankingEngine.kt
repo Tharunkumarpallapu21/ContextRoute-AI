@@ -84,7 +84,10 @@ object RouteRankingEngine {
         candidates: List<RouteAlternative>,
         preferences: TravelPreferencesState,
         providerAppliedPreferences: Set<RoutePreferenceOption> = emptySet(),
-        preserveProviderOrder: Boolean = providerAppliedPreferences.isNotEmpty()
+        preserveProviderOrder: Boolean = providerAppliedPreferences.isNotEmpty(),
+        providerAppliedPurpose: Boolean = false,
+        providerAppliedTravelerContext: Boolean = false,
+        providerAppliedAssistanceContext: Boolean = false
     ): List<RouteAlternative> {
         if (candidates.isEmpty()) return emptyList()
 
@@ -149,13 +152,13 @@ object RouteRankingEngine {
             if (RoutePreferenceOption.CONSIDER_COMMUNITY_REPORTS in preferences.routePreferences) {
                 add("Community reports retain their backend moderation status; platform verification is not official road-authority confirmation and is not a safety score.")
             }
-            preferences.selectedPurpose?.let {
-                add("Trip purpose (${it.label}) is recorded, but verified purpose-specific route facilities are unavailable and did not affect ranking.")
+            if (preferences.selectedPurpose != null && !providerAppliedPurpose) {
+                add("Trip purpose (${preferences.selectedPurpose.label}) is recorded, but verified purpose-specific route facilities are unavailable and did not affect ranking.")
             }
-            if (preferences.travellingWith.isNotEmpty()) {
+            if (preferences.travellingWith.isNotEmpty() && !providerAppliedTravelerContext) {
                 add("Traveler composition is recorded, but verified family/senior/group facility data is unavailable and did not affect ranking.")
             }
-            if (preferences.assistanceRequirements.isNotEmpty()) {
+            if (preferences.assistanceRequirements.isNotEmpty() && !providerAppliedAssistanceContext) {
                 add("Assistance requirements are recorded, but route-level accessibility audit data is unavailable and did not affect ranking.")
             }
             addAll(preferences.unsupportedSelections)
