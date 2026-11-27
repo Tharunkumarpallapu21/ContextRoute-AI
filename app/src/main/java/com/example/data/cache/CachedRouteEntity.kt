@@ -14,8 +14,8 @@ data class CachedRouteEntity(
     val costingMode: String,       // "auto", "pedestrian", etc.
     val profileId: String,
     // routeJson stores List<RouteAlternative> — the domain model, not the wire format.
-    // This keeps the cache provider-agnostic: switching from Valhalla to OSRM or
-    // Ferrostar does not require a cache schema change. schemaVersion is bumped when
+    // This keeps the local cache schema independent of backend provider internals.
+    // schemaVersion is bumped when
     // RouteAlternative/RouteStep fields change.
     val routeJson: String,
     val schemaVersion: Int = 1,
