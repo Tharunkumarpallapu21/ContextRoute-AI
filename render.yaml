@@ -21,6 +21,8 @@ services:
       - key: CONTEXTROUTE_VALHALLA_API_TOKEN
         sync: false
       - key: CONTEXTROUTE_VALHALLA_GRAPH_VERSION
-        value: india-southern-zone-unprovisioned
+        value: unprovisioned
+      - key: CONTEXTROUTE_VALHALLA_ENGINE_VERSION
+        value: 3.9.3
       - key: CONTEXTROUTE_DATABASE_URL
         sync: false
