@@ -82,6 +82,8 @@ def build_valhalla_request(origin_latitude: float, origin_longitude: float,
     assistance = set(prefs.get("assistance_requirements") or [])
     if assistance - {"accessibility"} or (assistance and costing != "pedestrian"):
         notes.append("Senior, pregnancy and general mobility-support context was recorded but is not used as a Valhalla road-costing input.")
+    if "accessibility_support" in selected and costing != "pedestrian":
+        notes.append("Accessibility preference was recorded but this vehicle profile has no verified accessibility routing dataset.")
     if "avoid_traffic" in selected:
         notes.append("No live traffic feed is configured; traffic avoidance did not affect route selection.")
     if "avoid_low_clearance_roads" in selected:

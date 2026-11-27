@@ -9,10 +9,10 @@ from app.schemas.geo import Coordinates
 class RoutePreferences(BaseModel):
     model_config = ConfigDict(extra="forbid")
     selected_vehicle: Literal["two_wheeler", "car", "auto", "taxi", "bus", "suv", "heavy_vehicle", "walking"] | None = None
-    selected_purpose: str | None = Field(default=None, max_length=40)
+    selected_purpose: Literal["daily_commute", "tourism", "pilgrimage", "family_trip", "work", "urgent_travel", "night_travel"] | None = None
     route_preferences: list[Literal["avoid_tolls", "avoid_highways", "avoid_traffic", "avoid_low_clearance_roads", "consider_community_reports", "better_road_quality", "accessibility_support"]] = Field(default_factory=list, max_length=7)
-    travelling_with: list[str] = Field(default_factory=list, max_length=6)
-    assistance_requirements: list[str] = Field(default_factory=list, max_length=6)
+    travelling_with: list[Literal["solo", "family", "friends", "seniors", "children", "group"]] = Field(default_factory=list, max_length=6)
+    assistance_requirements: list[Literal["accessibility", "mobility_support", "senior_support", "child_assistance", "pregnancy_support", "other_support"]] = Field(default_factory=list, max_length=6)
 
 
 class RouteRequest(BaseModel):
