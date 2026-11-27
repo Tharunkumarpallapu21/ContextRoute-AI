@@ -136,6 +136,7 @@ fun LocationSearchScreen(
     onOpenTargetSearch: (LocationSearchTarget) -> Unit,
     onCloseSubmode: () -> Unit,
     onSearchQueryChange: (String) -> Unit,
+    onSearchOnline: () -> Unit,
     onSelectPlace: (LocationSearchTarget, GeocodedPlace) -> Unit,
     onUseCurrentGps: () -> Unit,
     onOpenMapPicker: (LocationSearchTarget) -> Unit,
@@ -190,6 +191,7 @@ fun LocationSearchScreen(
                     onCloseSubmode()
                 },
                 onQueryChange = onSearchQueryChange,
+                onSearchOnline = onSearchOnline,
                 onSelectPlace = { place ->
                     keyboardController?.hide()
                     onSelectPlace(uiState.activeSearchTarget, place)
@@ -220,6 +222,7 @@ fun LocationSearchScreen(
                     onBackClick()
                 },
                 onQueryChange = onSearchQueryChange,
+                onSearchOnline = onSearchOnline,
                 onSelectPlace = { place ->
                     keyboardController?.hide()
                     onSelectPlace(LocationSearchTarget.DESTINATION, place)
@@ -391,6 +394,7 @@ private fun FocusedLocationSearchView(
     uiState: RoutePlannerUiState,
     onBackClick: () -> Unit,
     onQueryChange: (String) -> Unit,
+    onSearchOnline: () -> Unit,
     onSelectPlace: (GeocodedPlace) -> Unit,
     onUseCurrentGps: () -> Unit,
     onChooseFromMap: () -> Unit,
@@ -467,11 +471,21 @@ private fun FocusedLocationSearchView(
                 onValueChange = onQueryChange,
                 placeholder = { Text(placeholderText) },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = {
+                    keyboardController?.hide()
+                    onSearchOnline()
+                }),
                 shape = RoundedCornerShape(14.dp),
                 trailingIcon = {
-                    if (uiState.searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { onQueryChange("") }) {
-                            Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.clear_search))
+                    Row {
+                        IconButton(onClick = onSearchOnline, enabled = uiState.searchQuery.trim().length >= 2) {
+                            Icon(Icons.Filled.Search, contentDescription = "Search OpenStreetMap")
+                        }
+                        if (uiState.searchQuery.isNotEmpty()) {
+                            IconButton(onClick = { onQueryChange("") }) {
+                                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.clear_search))
+                            }
                         }
                     }
                 },
@@ -485,7 +499,17 @@ private fun FocusedLocationSearchView(
                     .testTag("focused_location_search_input")
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
+            TextButton(
+                onClick = onSearchOnline,
+                enabled = uiState.searchQuery.trim().length >= 2,
+                modifier = Modifier.align(Alignment.End)
+            ) {
+                Icon(Icons.Filled.Search, contentDescription = null)
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("Search OpenStreetMap")
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
 
             // Mandatory action items immediately below input
             if (isStart) {
@@ -622,7 +646,7 @@ private fun FocusedLocationSearchView(
                 if (uiState.providerPlaces.isNotEmpty()) {
                     item(key = "osm_header") {
                         Text(
-                            text = "OpenStreetMap Results",
+                            text = if (uiState.providerSearchMessage?.contains("Local", ignoreCase = true) == true) "Local Directory Results" else "OpenStreetMap Results",
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.padding(vertical = 4.dp)
