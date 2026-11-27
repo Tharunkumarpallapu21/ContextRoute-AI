@@ -41,7 +41,7 @@ class BackendRoutingProviderTest {
 
     @Test
     fun `backend Valhalla provider returns success when valid backend Valhalla json is parsed`() {
-        val rawJson = BackendRoutingProvider.parseOsrmRouteJson(
+        val rawJson = BackendRoutingProvider.parseBackendRouteJson(
             rawJson = """
                 {
                   "code": "Ok",
@@ -69,7 +69,7 @@ class BackendRoutingProviderTest {
 
     @Test
     fun `unsupported journey and accessibility context is disclosed and not claimed as tailored`() {
-        val result = BackendRoutingProvider.parseOsrmRouteJson(
+        val result = BackendRoutingProvider.parseBackendRouteJson(
             rawJson = """
                 {
                   "code": "Ok",
@@ -104,7 +104,7 @@ class BackendRoutingProviderTest {
 
     @Test
     fun `Valhalla provider costing order is preserved instead of being replaced by fastest first`() {
-        val result = BackendRoutingProvider.parseOsrmRouteJson(
+        val result = BackendRoutingProvider.parseBackendRouteJson(
             rawJson = """
                 {
                   "code": "Ok",
@@ -133,7 +133,7 @@ class BackendRoutingProviderTest {
 
     @Test
     fun `Valhalla pedestrian applied context is not described as unsupported`() {
-        val result = BackendRoutingProvider.parseOsrmRouteJson(
+        val result = BackendRoutingProvider.parseBackendRouteJson(
             rawJson = """
                 {
                   "code":"Ok",
@@ -170,7 +170,7 @@ class BackendRoutingProviderTest {
 
     @Test
     fun `Valhalla toll highway and rough road attributes are surfaced as provider evidence`() {
-        val result = BackendRoutingProvider.parseOsrmRouteJson(
+        val result = BackendRoutingProvider.parseBackendRouteJson(
             rawJson = """
                 {
                   "code": "Ok",
@@ -225,7 +225,7 @@ class BackendRoutingProviderTest {
                     "ref":"NH44"
                   }]
                 }],
-                "provider":"OSRM",
+                "provider":"Valhalla",
                 "profile_used":"driving",
                 "provider_applied_preferences":[],
                 "provider_notes":[]
@@ -253,7 +253,7 @@ class BackendRoutingProviderTest {
 
         assertEquals(2, calls)
         assertTrue(result is RoutingResult.Success)
-        assertEquals("OSRM", (result as RoutingResult.Success).providerName)
+        assertEquals("Valhalla", (result as RoutingResult.Success).providerName)
         assertEquals(12.5, result.routes.single().distanceKm, 0.001)
     }
 
@@ -279,7 +279,7 @@ class BackendRoutingProviderTest {
                     )
                 )
             )
-        ).toOsrmRouteDto()
+        ).toBackendRouteDto()
 
         val step = mapped.legs!!.first().steps!!.first()
         assertEquals("NH16", step.ref)
