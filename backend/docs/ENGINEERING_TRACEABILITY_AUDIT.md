@@ -3,7 +3,7 @@
 **Audit date:** 2026-11-27  
 **Repository:** `Tharunkumarpallapu21/New-context-Ai-App`  
 **Working branch:** `codex/contextroute-ai-engineering`  
-**Audited head:** `4610c5bb2605541ae679d43b49006537faacc5ae`  
+**Audited code head:** `7641014bad6fff59cc15aa2b412c41cc4ac30e38`  
 **PR:** #2 — open, draft, base `main`  
 **Main baseline:** `2f54bf659d07a20aaa1b380faca4c20ce80acf7b` (unchanged)
 
@@ -15,7 +15,7 @@ Phase 2 adds a reproducible self-hosted Valhalla deployment path, provider readi
 
 They do **not** establish a live Valhalla deployment, live traffic, authoritative road/hazard data, a populated verified facilities catalogue, secure photo storage, production database hosting, or physical-device acceptance. The current branch has no configured Valhalla host or graph tiles. No endpoint health test against a deployed Valhalla server has been run.
 
-The latest workflow associated with the implementation head at the time of this audit is **run #339** (GitHub run ID `46033459704`), still pending/queued. Therefore the latest code head has no verified CI conclusion or APK artifact yet. Do not treat a successful earlier APK as a build of this branch head.
+The latest workflow for the audited code head is **run #347** (GitHub run ID `46033904985`). The backend/PostgreSQL/PostGIS job passed, including migration upgrade and live integration tests. The Android job is still in progress at the time of this audit; Android unit tests have not yet reported completion, and lint/APK assembly/artifact upload remain pending. Do not treat the older APK below as a build of this branch head.
 
 ## 2. Routing provider architecture and deployment
 
@@ -71,7 +71,7 @@ The service is intentionally bound to localhost; an HTTPS reverse proxy and appr
 - Added `GET /api/v1/routing/provider-health`. When Valhalla is selected, it makes a bounded request to the configured `/status` endpoint and reports configuration/readiness metadata without exposing the host.
 - Added `CONTEXTROUTE_ROUTING_FALLBACK_TO_OSRM` (default true).
 - If Valhalla is unavailable, fallback is allowed only for the generic car profile. The response identifies `OSRM` as the actual provider and adds explicit notes that Valhalla costing and requested preferences were not applied.
-- No fallback is attempted for walking, taxi, bus, truck, two-wheelers, or a genuine Valhalla no-route result. This avoids returning a driving route or misrepresenting a preference as applied.
+- No fallback is attempted for walking, taxi, bus, truck, two-wheelers, or a genuine Valhalla no-route result. This avoids returning a driving route or misrepresenting a preference as applied. When OSRM is selected directly, non-car profiles are rejected and unsupported user preferences receive explicit response notes.
 - OSRM fallback does not make the route context-aware. If the OSRM endpoint is also unavailable, the API returns an unavailable response.
 
 **Routing acceptance:** PARTIALLY IMPLEMENTED. The adapter and fallback semantics are automated-testable; production context-aware routing remains blocked on a real Valhalla deployment and live smoke tests for every supported profile.
@@ -81,7 +81,7 @@ The service is intentionally bound to localhost; an HTTPS reverse proxy and appr
 The current implementation is provider-context-aware only for the Valhalla inputs listed above. It is not a fully weighted AI ranking model.
 
 - Valhalla provider ordering is preserved when supported costing preferences are applied; ContextRoute does not overwrite that order with fastest-first sorting.
-- OSRM remains ETA/provider-order-led and does not apply toll/highway/accessibility/purpose/traveler preferences.
+- OSRM remains ETA/provider-order-led and does not apply toll/highway/accessibility/purpose/traveler preferences. Its route response now explicitly lists unsupported preferences and context as not applied. The backend rejects non-car profiles on OSRM rather than returning a generic car route for bus/taxi/truck/two-wheeler/walking.
 - No fabricated AI score, safety percentage or route-wide safety guarantee is generated.
 - Family/group/children composition, most journey purposes, motorized senior/pregnancy assistance, low-clearance dimensions, live traffic, road quality and verified closures do not currently affect route selection.
 - Wheelchair costing, lighting and hill/step controls are soft provider costs dependent on mapped OSM attributes. Missing OSM tags are not evidence of accessibility or safety.
@@ -160,9 +160,9 @@ No physical device or real-world navigation validation was available in this rep
 
 ### Latest code-head workflow at audit time
 
-- Run #339 — [GitHub Actions](https://github.com/Tharunkumarpallapu21/New-context-Ai-App/actions/runs/46033459704)
-- Head: `4610c5bb2605541ae679d43b49006537faacc5ae`
-- Status: queued/pending; no final conclusion or current-head artifact yet.
+- Run #347 — [GitHub Actions](https://github.com/Tharunkumarpallapu21/New-context-Ai-App/actions/runs/46033904985)
+- Audited code head: `7641014bad6fff59cc15aa2b412c41cc4ac30e38`
+- Backend/PostGIS job: success. Android unit-test job: in progress at the audit snapshot. Android lint, APK assembly and artifact upload: pending.
 
 Required checks in the workflow:
 1. Python compilation.
@@ -243,14 +243,17 @@ The following 29 commits were added after the previously audited head `d54b58ad3
 - `5ab6c2386bca38661ebd8613e82fa27216977db8`
 - `f359f0b7b5612b50213b542840c0c7e2a235c4d6`
 - `4610c5bb2605541ae679d43b49006537faacc5ae`
+- `e736a4fdae8068f35c1401fc3dc2267d02145fad`
+- `a3f1924479642d2e77c89eacc5f1f3b108fa7e64`
+- `7641014bad6fff59cc15aa2b412c41cc4ac30e38`
 
 ## 12. Final status
 
 - **Branch:** `codex/contextroute-ai-engineering`
-- **Head at audit:** `4610c5bb2605541ae679d43b49006537faacc5ae`
+- **Audited code head:** `7641014bad6fff59cc15aa2b412c41cc4ac30e38`
 - **PR #2:** remains open and draft; base `main`; no merge.
 - **Main:** unchanged.
 - **Valhalla endpoint:** not deployed; no live endpoint health evidence.
-- **Current-head CI/APK:** pending at run #339; no current-head APK SHA/size is available yet.
+- **Current-head CI/APK:** run #347 backend/PostGIS passed; Android unit tests still in progress at audit time; no current-head APK SHA/size is available yet.
 - **Last verified APK:** run #289 artifact above; stale relative to Phase 2.
 - **Acceptance:** not complete. Production routing requires a deployed Valhalla graph/HTTPS host and live profile tests; database corrections require latest PostGIS CI pass; external real-data sources and physical-device validation remain blockers.
