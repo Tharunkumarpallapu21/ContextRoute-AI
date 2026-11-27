@@ -1,18 +1,24 @@
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, HTTPException, status
+import logging
 
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session
+
+from app.api.dependencies import get_db
 from app.schemas.common import ApiResponse, SourceMetadata
 from app.core.config import settings
 from app.schemas.routing import RouteRequest, RouteResponse
 from app.services.osrm import RoutingNoRouteFound, RoutingProviderUnavailable, calculate_routes
+from app.services.route_evidence import route_hazard_evidence_notes
 from app.services.valhalla import calculate_valhalla_routes, check_valhalla_health
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/routing", tags=["routing"])
 
 
 @router.post("/routes", response_model=ApiResponse[RouteResponse], summary="Calculate a route with the configured routing provider")
-async def create_routes(payload: RouteRequest) -> ApiResponse[RouteResponse]:
+async def create_routes(payload: RouteRequest, db: Session = Depends(get_db)) -> ApiResponse[RouteResponse]:
     try:
         route_args = dict(
             origin_latitude=payload.origin.latitude,
@@ -72,6 +78,20 @@ async def create_routes(payload: RouteRequest) -> ApiResponse[RouteResponse]:
                     "provider_applied_preferences": [],
                     "provider_notes": list(route_result.provider_notes) + unsupported_notes,
                 })
+        # Match unexpired community reports against every actual provider route
+        # geometry. Evidence is display-only: it never becomes a road closure,
+        # safety score, or ranking penalty.
+        try:
+            evidence_notes = route_hazard_evidence_notes(db, route_result.routes)
+        except Exception:
+            logger.exception("Route-wide hazard evidence lookup failed")
+            evidence_notes = [
+                "Route-wide community hazard evidence is unavailable for this request; no hazard-based ranking or safety claim was applied."
+            ]
+        route_result = route_result.model_copy(update={
+            "provider_notes": list(route_result.provider_notes) + evidence_notes,
+        })
+
         return ApiResponse(
             data=route_result,
             meta=SourceMetadata(

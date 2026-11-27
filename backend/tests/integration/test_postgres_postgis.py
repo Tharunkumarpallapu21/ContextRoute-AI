@@ -13,6 +13,8 @@ from app.repositories.hazard_repository import HazardRepository
 from app.models.saved_place import SavedPlace
 from app.models.user_preferences import UserTravelPreferences
 from app.models.utils import utc_now
+from app.schemas.routing import RouteGeometryOut, RouteOut
+from app.services.route_evidence import route_hazard_evidence_notes
 
 PG_URL = os.getenv("TEST_DATABASE_URL") or os.getenv("DATABASE_URL", "")
 IS_POSTGRES = PG_URL.startswith("postgres://") or PG_URL.startswith("postgresql")
@@ -147,4 +149,59 @@ def test_guest_session_persistence_and_cascade_delete():
         assert saved_after == 0
 
     finally:
+        db.close()
+
+
+@pytest.mark.skipif(not IS_POSTGRES, reason="Requires live PostgreSQL/PostGIS connection string in TEST_DATABASE_URL or DATABASE_URL")
+def test_route_evidence_matches_live_and_excludes_expired_reports():
+    """Matches verified reports to the actual route LineString and filters expired reports."""
+    engine = create_engine(PG_URL)
+    TestingSession = sessionmaker(bind=engine)
+    db = TestingSession()
+    live_id, expired_id = uuid.uuid4(), uuid.uuid4()
+    now = utc_now()
+    try:
+        insert = text(
+            "INSERT INTO hazard_reports "
+            "(id, hazard_type, description, location, status, source, submitted_at, expires_at, updated_at) "
+            "VALUES (:id, 'pothole', 'route evidence integration test', "
+            "ST_GeogFromText(:point), :status, 'community', :submitted_at, :expires_at, :updated_at)"
+        )
+        db.execute(insert, {
+            "id": live_id,
+            "point": "SRID=4326;POINT(77.2090 28.6139)",
+            "status": "verified",
+            "submitted_at": now,
+            "expires_at": now + timedelta(hours=1),
+            "updated_at": now,
+        })
+        db.execute(insert, {
+            "id": expired_id,
+            "point": "SRID=4326;POINT(77.2090 28.6139)",
+            "status": "pending_review",
+            "submitted_at": now - timedelta(days=2),
+            "expires_at": now - timedelta(days=1),
+            "updated_at": now - timedelta(days=2),
+        })
+        db.commit()
+
+        route = RouteOut(
+            distance_meters=1500,
+            duration_seconds=300,
+            geometry=RouteGeometryOut(
+                type="LineString",
+                coordinates=[(77.2000, 28.6100), (77.2200, 28.6200)],
+            ),
+            steps=[],
+        )
+        notes = route_hazard_evidence_notes(db, [route], corridor_meters=500)
+        assert len(notes) == 1
+        assert "1 platform-verified and 0 unverified/pending" in notes[0]
+        assert "not official road-authority confirmation" in notes[0]
+    finally:
+        db.execute(
+            text("DELETE FROM hazard_reports WHERE id IN (:live_id, :expired_id)"),
+            {"live_id": live_id, "expired_id": expired_id},
+        )
+        db.commit()
         db.close()
