@@ -69,7 +69,6 @@ fun SettingsScreen(
     uiState: ProfileUiState,
     onBackClick: () -> Unit,
     onAppearanceModeSelected: (AppearanceMode) -> Unit,
-    onToggleOsmTiles: (Boolean) -> Unit,
     onToggleZoomControls: (Boolean) -> Unit,
     onOpenVehiclePreferences: () -> Unit,
     onOpenTravelPreferences: () -> Unit,
@@ -169,24 +168,6 @@ fun SettingsScreen(
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onBackground
                             )
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text("OpenStreetMap raster tiles", style = MaterialTheme.typography.bodyLarge)
-                                    Text(
-                                        text = "Overlay live OSM map tiles when online (vector base remains active offline).",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                Switch(
-                                    checked = uiState.settings.showOsmTiles,
-                                    onCheckedChange = onToggleOsmTiles
-                                )
-                            }
-
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically
@@ -400,7 +381,7 @@ fun OfflineDataScreen(
                                 color = MaterialTheme.colorScheme.onBackground
                             )
                             Text(
-                                text = "• Works offline: Explore 27 Indian demo destinations, 34 nearby demo facilities, local emergency directory, saved places, recent searches, local hazard reports, vector base map, and previously cached tiles.\n• Requires internet: Live OpenStreetMap search, reverse geocoding, OSRM routing, and uncached map tiles.",
+                                text = "• Works offline: the bundled Explore demo catalogue, local profile and preferences, saved places, recent searches, and locally saved hazard reports. Previously cached route results and map tiles may be available, but there is no offline route calculation or downloadable offline map package. Nearby-place and emergency-facility directories are not connected.\n• Requires internet: explicit location search, OSRM route calculation, community hazard feed retrieval, and loading uncached vector map tiles.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -571,7 +552,7 @@ fun HelpAboutScreen(
                     InfoCard(
                         icon = Icons.Outlined.Info,
                         title = "Map & Routing Attribution",
-                        body = "Map tiles & geographic data: © OpenStreetMap contributors (openstreetmap.org/copyright).\nRouting engine interface: OSRM (router.project-osrm.org) subject to public demo service limits.\nGeocoding interface: OpenStreetMap Nominatim."
+                        body = "Map rendering: MapLibre Native with the OpenFreeMap Positron public vector style; review OpenFreeMap terms and attribution before release. Geographic data: © OpenStreetMap contributors (openstreetmap.org/copyright).\nRouting: OSRM public demo endpoint; static ETA only, not live-traffic-aware, subject to fair-use limits and no uptime guarantee.\nGeocoding: OpenStreetMap Nominatim public service, used only for explicit user searches under its usage policy.\nExplore: bundled destinations are labelled local demo content. Nearby businesses and emergency facilities are unavailable until a verified directory is connected."
                     )
                 }
 
