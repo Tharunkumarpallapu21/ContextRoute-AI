@@ -467,7 +467,7 @@ class OsrmRoutingProvider(
             }
 
             if (highwayRefs.isEmpty() && preferences.routePreferences.contains(RoutePreferenceOption.AVOID_HIGHWAYS)) {
-                reasons.add("Fewer major highway codes listed in provider steps")
+                reasons.add("No highway reference was returned in the provider steps; this does not prove the route avoids highways.")
             } else if (highwayRefs.isNotEmpty()) {
                 reasons.add("Highway corridor via ${highwayRefs.take(2).joinToString(", ")}")
             } else if (roadNames.isNotEmpty()) {
@@ -481,23 +481,31 @@ class OsrmRoutingProvider(
             }
 
             preferences.selectedVehicle?.let { vehicle ->
-                if (vehicle == VehicleType.WALKING) {
-                    reasons.add("Requested using walking profile")
-                } else {
-                    reasons.add("Context set for ${vehicle.label} travel")
-                }
+                reasons.add(
+                    if (vehicle == VehicleType.WALKING) {
+                        "Requested walking profile."
+                    } else {
+                        "Requested vehicle: ${vehicle.label}. Active OSRM uses a generic driving profile and does not enforce vehicle-specific restrictions."
+                    }
+                )
             }
 
             preferences.selectedPurpose?.let { purpose ->
-                reasons.add("Tailored for ${purpose.label} context")
+                reasons.add(
+                    "Journey purpose recorded: ${purpose.label}. The active OSRM provider does not use purpose-specific facilities or context to rank routes."
+                )
             }
 
             if (preferences.travellingWith.isNotEmpty()) {
-                reasons.add("Travelling with: ${preferences.travellingWith.joinToString { it.label }}")
+                reasons.add(
+                    "Traveler context recorded: ${preferences.travellingWith.joinToString { it.label }}. No validated traveler-specific route evidence is available, so it does not change ranking."
+                )
             }
 
             if (preferences.assistanceRequirements.isNotEmpty()) {
-                reasons.add("Considers ${preferences.assistanceRequirements.joinToString { it.label }} notes")
+                reasons.add(
+                    "Assistance context recorded: ${preferences.assistanceRequirements.joinToString { it.label }}. No verified route-level accessibility or support-facility data is available, so it does not change ranking."
+                )
             }
 
             return reasons
