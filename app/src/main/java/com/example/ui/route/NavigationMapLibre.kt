@@ -292,10 +292,11 @@ internal fun NavigationMapLibre(
         animateRouteOverview(map, route, context.resources.displayMetrics.density)
     }
 
-    LaunchedEffect(mapLibreMap, styleIsReady, routeOverviewRequest, route) {
+    LaunchedEffect(mapLibreMap, styleIsReady, routeOverviewRequest, route, alternativeRoutes) {
         val map = mapLibreMap ?: return@LaunchedEffect
-        if (!styleIsReady || routeOverviewRequest == 0 || route.isEmpty()) return@LaunchedEffect
-        animateRouteOverview(map, route, context.resources.displayMetrics.density)
+        val overviewPoints = (listOf(route) + alternativeRoutes).flatten()
+        if (!styleIsReady || routeOverviewRequest == 0 || overviewPoints.isEmpty()) return@LaunchedEffect
+        animateRouteOverview(map, overviewPoints, context.resources.displayMetrics.density)
     }
 }
 
