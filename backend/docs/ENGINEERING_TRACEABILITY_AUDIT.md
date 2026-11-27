@@ -3,7 +3,7 @@
 **Audit date:** 2026-11-27  
 **Repository:** `Tharunkumarpallapu21/New-context-Ai-App`  
 **Working branch:** `codex/contextroute-ai-engineering`  
-**Audited code head:** `7641014bad6fff59cc15aa2b412c41cc4ac30e38`  
+**Audited implementation head before this documentation update:** `1c8af7992769d00014d4f47bd6189a3852c02cf8`  
 **PR:** #2 — open, draft, base `main`  
 **Main baseline:** `2f54bf659d07a20aaa1b380faca4c20ce80acf7b` (unchanged)
 
@@ -257,3 +257,49 @@ The following 29 commits were added after the previously audited head `d54b58ad3
 - **Current-head CI/APK:** run #347 backend/PostGIS passed; Android unit tests still in progress at audit time; no current-head APK SHA/size is available yet.
 - **Last verified APK:** run #289 artifact above; stale relative to Phase 2.
 - **Acceptance:** not complete. Production routing requires a deployed Valhalla graph/HTTPS host and live profile tests; database corrections require latest PostGIS CI pass; external real-data sources and physical-device validation remain blockers.
+
+
+## 13. Phase 3 execution update — 2026-11-27
+
+**Implementation snapshot:** `1c8af7992769d00014d4f47bd6189a3852c02cf8` (the following audit-only documentation commit is subsequent to this snapshot).
+
+### Repository-side changes made
+
+- `backend/valhalla/deploy.sh` now delegates to a separately testable `backend/valhalla/smoke_test.py`.
+- The smoke runner polls `/status`, refuses an explicit `has_tiles=false`, and performs real route requests for Bengaluru–Chennai, Hyderabad–Bengaluru and Kochi–Chennai. Each route must return valid positive distance/ETA and non-empty geometry. The script reports the actual alternative count and does not require three alternatives.
+- Added `backend/tests/test_valhalla_deployment.py` for readiness retry, missing-tile rejection, three-corridor request generation, metrics and geometry validation.
+- CI now compiles `valhalla/` Python sources and runs `bash -n valhalla/deploy.sh`.
+- Added `backend/app/services/route_evidence.py`. The routing endpoint now matches each actual provider-returned LineString against community hazard records using PostGIS `ST_DWithin` with a 500 m corridor. It filters by community provenance, active moderation states, configured freshness window and expiry.
+- Route evidence is annotation-only. It separates platform-verified reports from pending/unverified submissions, explicitly disclaims official road-authority confirmation, and does not change route order or produce a safety score. If the evidence query fails, the route remains available and the evidence-unavailable state is disclosed.
+- Added a live PostgreSQL/PostGIS integration test proving that a fresh verified report on the route is counted while expired and stale reports are excluded.
+
+### Geofabrik source verification
+
+On 2026-11-27, the official Geofabrik Southern Zone page listed `southern-zone-latest.osm.pbf` as available at approximately 535 MB. The page publishes the region extent polygon and ODbL 1.0 attribution. The three smoke-test city coordinates are within the Southern Zone region extent; the actual route corridors and road connectivity still require the live graph smoke tests after deployment. The India-wide extract was approximately 1.6 GB. PBF download size is not generated graph storage size.
+
+- Southern Zone: https://download.geofabrik.de/asia/india/southern-zone/
+- Region polygon: https://download.geofabrik.de/asia/india/southern-zone/southern-zone.poly
+- ODbL 1.0: https://opendatacommons.org/licenses/odbl/1-0/
+
+### Current verification state
+
+- Run #349 passed on earlier commit `5d6ce90620aee29ade545f77ef908f91adc363dd`, including Android tests/lint/APK and backend/PostGIS checks. Its APK is not a build of the Phase 3 implementation.
+- The Phase 3 workflow associated with the latest implementation head was queued at the time of this update. It must complete successfully before the new smoke-runner and route-evidence code can be marked verified.
+- A prior backend CI job from run #352 remained in progress without reporting steps; newer runs were queued/cancelled by branch concurrency. This is a CI execution blockage, not a passing test result. Recheck GitHub Actions after the older job terminates.
+
+### Updated Phase 3 acceptance matrix
+
+| Requirement | Status |
+|---|---|
+| Regional extract availability, current size, published extent and ODbL checked | IMPLEMENTED AND VERIFIED (source metadata only) |
+| Multi-corridor live Valhalla smoke runner and deterministic tests | IMPLEMENTED BUT NOT LIVE-VERIFIED |
+| Real Valhalla endpoint, graph tiles and route responses | BLOCKED BY EXTERNAL DEPENDENCY |
+| Supported Valhalla costing preferences and vehicle profiles | IMPLEMENTED BUT NOT LIVE-VERIFIED |
+| OSRM fallback and unsupported-preference disclosure | IMPLEMENTED AND VERIFIED by existing automated tests on earlier passing CI |
+| Route-wide PostGIS community hazard matching, freshness and expiry filters | IMPLEMENTED BUT NOT LIVE-VERIFIED pending the new CI run |
+| Verified versus pending community report distinction | IMPLEMENTED BUT NOT LIVE-VERIFIED pending the new CI run |
+| Authoritative live traffic, road closures, road quality and lighting sources | NOT IMPLEMENTED |
+| Production host, TLS, persistent graph volume and external backend configuration | BLOCKED BY EXTERNAL DEPENDENCY |
+| Physical-device navigation, offline interruption/retry and accessibility validation | NOT IMPLEMENTED / DEVICE VALIDATION REQUIRED |
+
+**Do not mark Phase 3 complete.** The new code still needs successful current-head CI, a reachable Valhalla deployment, actual live routes, fresh APK generation from a verified Phase 3 commit, and physical-device acceptance.
