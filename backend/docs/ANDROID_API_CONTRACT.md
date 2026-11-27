@@ -1,3 +1,5 @@
+> **Superseded:** This is a historical API contract. The current, authoritative route contract is [API_CONTRACT_CURRENT.md](API_CONTRACT_CURRENT.md). It specifies Valhalla-only routing, no OSRM fallback, backend-only provider credentials, graph-versioned caching, and static non-traffic ETA. Legacy OSRM payloads below are not the current implementation.
+
 > **Legacy contract notice (2026-11-27):** This file contains older route request/response examples and must not be used as the current routing contract. The current endpoint is `POST /api/v1/routing/routes`, accepts `origin` and `destination`, and returns the shared `ApiResponse` envelope. See [API_CONTRACT_CURRENT.md](./API_CONTRACT_CURRENT.md). The active Android route implementation is `OsrmRoutingProvider` in `app/src/main/java/com/example/data/provider/RoutingProvider.kt`.
 
 # ContextRoute AI — Android API Contract Specification
