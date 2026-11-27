@@ -8,8 +8,8 @@ import java.io.File
 
 object MapProviderConfig {
     const val VECTOR_STYLE_URL = "https://tiles.openfreemap.org/styles/positron"
-    private const val MAP_CACHE_BYTES = 100L * 1024L * 1024L
-    private const val APP_USER_AGENT =
+    internal const val MAP_CACHE_BYTES = 100L * 1024L * 1024L
+    internal const val APP_USER_AGENT =
         "ContextRouteAI-Android/1.0 (+https://github.com/Tharunkumarpallapu21/New-context-Ai-App)"
 }
 
