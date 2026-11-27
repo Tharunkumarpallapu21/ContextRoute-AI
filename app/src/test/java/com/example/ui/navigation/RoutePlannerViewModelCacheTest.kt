@@ -162,7 +162,7 @@ class RoutePlannerViewModelCacheTest {
             CachedRouteEntity(
                 originLatKey = normO.first, originLonKey = normO.second,
                 destLatKey = normD.first, destLonKey = normD.second,
-                costingMode = "auto", profileId = "default_profile",
+                costingMode = "backend-osrm", profileId = "default_profile",
                 routeJson = json, schemaVersion = 2,
                 cachedAtMillis = now - 1000L, expiresAtMillis = now + 100000L
             )
@@ -210,7 +210,7 @@ class RoutePlannerViewModelCacheTest {
             CachedRouteEntity(
                 originLatKey = normO.first, originLonKey = normO.second,
                 destLatKey = normD.first, destLonKey = normD.second,
-                costingMode = "auto", profileId = "default_profile",
+                costingMode = "backend-osrm", profileId = "default_profile",
                 routeJson = json, schemaVersion = 2,
                 cachedAtMillis = now - 2 * 24 * 60 * 60 * 1000L,
                 expiresAtMillis = now - 1000L // Expired but stale fallback
@@ -331,7 +331,7 @@ class RoutePlannerViewModelCacheTest {
         mockProvider.result = RoutingResult.Success(listOf(mockRoute2), "OSRM", "driving")
 
         val prefsWithProfile = TravelPreferencesState(selectedProfileId = "commute_profile")
-        val cacheVariant = com.example.data.cache.CacheKeyNormalizer.buildPreferenceFingerprint("auto", "commute_profile", prefsWithProfile)
+        val cacheVariant = com.example.data.cache.CacheKeyNormalizer.buildPreferenceFingerprint("backend-osrm", "commute_profile", prefsWithProfile)
         val getRouteRes = repo.getRoute(p1, p2, prefsWithProfile, "commute_profile", forceRefresh = true)
 
         assertTrue(getRouteRes is com.example.data.cache.RouteResult.LiveNetwork)
@@ -380,7 +380,7 @@ class RoutePlannerViewModelCacheTest {
             CachedRouteEntity(
                 originLatKey = normO.first, originLonKey = normO.second,
                 destLatKey = normD.first, destLonKey = normD.second,
-                costingMode = com.example.data.cache.CacheKeyNormalizer.buildPreferenceFingerprint("auto", "senior_profile", TravelPreferencesState(selectedProfileId = "senior_profile")), profileId = "senior_profile",
+                costingMode = com.example.data.cache.CacheKeyNormalizer.buildPreferenceFingerprint("backend-osrm", "senior_profile", TravelPreferencesState(selectedProfileId = "senior_profile")), profileId = "senior_profile",
                 routeJson = json, schemaVersion = 2,
                 cachedAtMillis = now - 2 * 24 * 60 * 60 * 1000L,
                 expiresAtMillis = now - 1000L // Stale cache
