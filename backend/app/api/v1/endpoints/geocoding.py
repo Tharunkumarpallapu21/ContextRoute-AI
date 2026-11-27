@@ -3,7 +3,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
-from app.api.dependencies import get_db_session
+from app.api.dependencies import get_db
 from app.schemas.geocoding import (
     GeocodingSearchResponse,
     GeocodingSuggestionsResponse,
@@ -17,11 +17,11 @@ logger = logging.getLogger(__name__)
 @router.get("/search", response_model=GeocodingSearchResponse, summary="Search Places in India")
 async def search_places(
     query: str = Query(..., min_length=2, description="Location search query string"),
-    db: Session = Depends(get_db_session),
+    db: Session = Depends(get_db),
 ):
     return await GeocodingService.search_places(db=db, query=query)
 
-@router.get("/suggestions", response_model=GeocodingSuggestionsResponse, summary="Typeahead Search Suggestions")
+@router.get("/suggestions", response_model=GeocodingSuggestionsResponse, summary="Cached Search Suggestions (no outbound autocomplete)")
 async def get_suggestions(
     query: str = Query(..., min_length=2),
     limit: int = Query(5, ge=1, le=10),
