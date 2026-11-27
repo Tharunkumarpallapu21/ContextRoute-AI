@@ -902,7 +902,7 @@ class RoutePlannerViewModel(
         }
     }
 
-    fun findRoutes(preferences: TravelPreferencesState) {
+    fun findRoutes(preferences: TravelPreferencesState, forceRefresh: Boolean = false) {
         val state = _uiState.value
         val startCoords = state.startSelection.coordinates
         val destCoords = state.destinationSelection.coordinates
@@ -952,7 +952,7 @@ class RoutePlannerViewModel(
 
             if (repo != null) {
                 val profileId = preferences.selectedProfileId ?: "default_profile"
-                when (val cacheRes = repo.getRoute(startCoords, destCoords, preferences, profileId)) {
+                when (val cacheRes = repo.getRoute(startCoords, destCoords, preferences, profileId, forceRefresh = forceRefresh)) {
                     is com.example.data.cache.RouteResult.LiveNetwork -> {
                         if (!isActive) return@launch
                         _uiState.update {

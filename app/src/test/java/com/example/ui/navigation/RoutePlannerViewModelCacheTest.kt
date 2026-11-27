@@ -348,4 +348,66 @@ class RoutePlannerViewModelCacheTest {
         assertEquals(simulatedTime, updatedEntity?.cachedAtMillis)
         assertTrue(updatedEntity?.routeJson?.contains("Expressway V2 Updated") == true)
     }
+
+    @Test
+    fun `triggering forceRefresh on ViewModel resets stale badge and state to LiveNetwork`() = runTest {
+        val viewModel = RoutePlannerViewModel()
+        val p1 = GeoPoint(13.0827, 80.2707)
+        val p2 = GeoPoint(13.6288, 79.4192)
+
+        viewModel.selectGeocodedPlace(LocationSearchTarget.STARTING_LOCATION, GeocodedPlace("1", "P1", "", p1, DataSourceProvenance.ACTUAL_PROVIDER))
+        viewModel.selectGeocodedPlace(LocationSearchTarget.DESTINATION, GeocodedPlace("2", "P2", "", p2, DataSourceProvenance.ACTUAL_PROVIDER))
+
+        val mockRoute = RouteAlternative(
+            routeId = "r1", routeLabel = "R1", geometry = listOf(p1, p2),
+            distanceKm = 10.0, durationMinutes = 10, characteristics = emptyList(),
+            highwayNames = emptyList(), tollNote = null, roadConditionNote = null,
+            suitabilityReasons = emptyList(), preferenceCaveats = emptyList(),
+            nearbyHazards = emptyList(), steps = emptyList(), provenance = DataSourceProvenance.ACTUAL_PROVIDER
+        )
+
+        val moshi = Moshi.Builder().addLast(KotlinJsonAdapterFactory()).build()
+        val adapter = moshi.adapter<List<RouteAlternative>>(Types.newParameterizedType(List::class.java, RouteAlternative::class.java))
+        val json = adapter.toJson(listOf(mockRoute))
+
+        val mockDao = MockDao()
+        val normO = com.example.data.cache.CacheKeyNormalizer.normalize(p1)
+        val normD = com.example.data.cache.CacheKeyNormalizer.normalize(p2)
+        val now = System.currentTimeMillis()
+
+        mockDao.upsert(
+            CachedRouteEntity(
+                originLatKey = normO.first, originLonKey = normO.second,
+                destLatKey = normD.first, destLonKey = normD.second,
+                costingMode = "auto", profileId = "senior_profile",
+                routeJson = json, schemaVersion = 1,
+                cachedAtMillis = now - 2 * 24 * 60 * 60 * 1000L,
+                expiresAtMillis = now - 1000L // Stale cache
+            )
+        )
+
+        val mockProvider = MockRoutingProvider(RoutingResult.Unavailable("Error", "Offline"))
+        val repo = CachedRouteRepository(mockDao, mockProvider, moshi)
+        val repoField = RoutePlannerViewModel::class.java.getDeclaredField("cachedRouteRepository")
+        repoField.isAccessible = true
+        repoField.set(viewModel, repo)
+
+        val prefs = TravelPreferencesState(selectedProfileId = "senior_profile")
+
+        // First call resolves StaleCache (populating non-null cacheStatusMessage and cachedRouteAgeMillis)
+        viewModel.findRoutes(prefs)
+
+        assertEquals(RouteSource.STALE_CACHE, viewModel.uiState.value.cachedRouteSource)
+        assertNotNull(viewModel.uiState.value.cacheStatusMessage)
+        assertNotNull(viewModel.uiState.value.cachedRouteAgeMillis)
+
+        // Now mock provider succeeds and trigger forceRefresh = true
+        mockProvider.result = RoutingResult.Success(listOf(mockRoute), "OSRM", "driving")
+        viewModel.findRoutes(prefs, forceRefresh = true)
+
+        // Assert state reset
+        assertEquals(RouteSource.LIVE_NETWORK, viewModel.uiState.value.cachedRouteSource)
+        assertNull(viewModel.uiState.value.cacheStatusMessage)
+        assertNull(viewModel.uiState.value.cachedRouteAgeMillis)
+    }
 }
