@@ -181,6 +181,11 @@ python -c 'from app.main import app; app.openapi()'
 
 Tests use fake database sessions and mocked OSRM responses; they do not claim a live Supabase, PostGIS server or OSRM service was exercised. The health readiness endpoint must be checked against the configured database before deployment.
 
+
+### Provider reliability and cache correctness
+
+Both OSRM and Valhalla calls use the configured per-request timeout and at most three attempts with bounded exponential backoff for transient network, rate-limit and gateway/server failures. Non-transient provider responses are not retried. OSRM's short-lived process-local cache keys include the normalized provider endpoint, six-decimal coordinates and alternatives settings. Valhalla's short-lived process-local cache keys include the normalized endpoint, canonical request payload and the complete canonical preference set, including context that is recorded but not supported by the active costing profile. Cache hits are reported in response metadata. These in-memory caches are per backend process; they are not a distributed cache or cross-instance invalidation mechanism.
+
 ## Current integration limits
 
 - The Android application routes end-to-end via the FastAPI backend endpoint `/api/v1/routing/routes`, which proxies and validates calls to OSRM. Release builds enforce HTTPS.

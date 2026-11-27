@@ -8,7 +8,9 @@ from app.services.osrm import (
     RoutingProviderUnavailable,
     calculate_routes,
     clear_osrm_cache,
+    OSRMCache,
 )
+from app.schemas.routing import RouteResponse
 
 
 @pytest.fixture(autouse=True)
@@ -155,3 +157,13 @@ def test_calculate_routes_invalid_geometry(monkeypatch):
                 transport=transport,
             )
         )
+
+
+
+def test_osrm_cache_key_includes_endpoint_and_six_decimal_coordinates():
+    cache = OSRMCache()
+    response = RouteResponse(routes=[], provider="OSRM")
+    cache.put(12.971611, 77.594611, 12.980011, 77.600011, True, 2, response, "https://one.example")
+    assert cache.get(12.971611, 77.594611, 12.980011, 77.600011, True, 2, "https://one.example") is response
+    assert cache.get(12.971611, 77.594611, 12.980011, 77.600011, True, 2, "https://two.example") is None
+    assert cache.get(12.971612, 77.594611, 12.980011, 77.600011, True, 2, "https://one.example") is None

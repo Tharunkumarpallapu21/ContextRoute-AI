@@ -25,8 +25,8 @@ class OSRMCache:
     MAX_CACHE_SIZE: ClassVar[int] = 100
 
     def __init__(self) -> None:
-        self._cache: dict[tuple[float, float, float, float, bool, int], tuple[float, RouteResponse]] = {}
-        self._in_flight: dict[tuple[float, float, float, float, bool, int], asyncio.Future[RouteResponse]] = {}
+        self._cache: dict[tuple[str, float, float, float, float, bool, int], tuple[float, RouteResponse]] = {}
+        self._in_flight: dict[tuple[str, float, float, float, float, bool, int], asyncio.Future[RouteResponse]] = {}
         self._lock = asyncio.Lock()
 
     def _make_key(
@@ -37,12 +37,14 @@ class OSRMCache:
         dest_lon: float,
         alternatives: bool,
         max_alternatives: int,
-    ) -> tuple[float, float, float, float, bool, int]:
+        base_url: str,
+    ) -> tuple[str, float, float, float, float, bool, int]:
         return (
-            round(orig_lat, 4),
-            round(orig_lon, 4),
-            round(dest_lat, 4),
-            round(dest_lon, 4),
+            base_url.rstrip("/"),
+            round(orig_lat, 6),
+            round(orig_lon, 6),
+            round(dest_lat, 6),
+            round(dest_lon, 6),
             alternatives,
             max_alternatives,
         )
@@ -55,8 +57,9 @@ class OSRMCache:
         dest_lon: float,
         alternatives: bool,
         max_alternatives: int,
+        base_url: str,
     ) -> RouteResponse | None:
-        key = self._make_key(orig_lat, orig_lon, dest_lat, dest_lon, alternatives, max_alternatives)
+        key = self._make_key(orig_lat, orig_lon, dest_lat, dest_lon, alternatives, max_alternatives, base_url)
         if key in self._cache:
             timestamp, cached_res = self._cache[key]
             if time.monotonic() - timestamp < self.CACHE_TTL_SECONDS:
@@ -73,8 +76,9 @@ class OSRMCache:
         alternatives: bool,
         max_alternatives: int,
         response: RouteResponse,
+        base_url: str,
     ) -> None:
-        key = self._make_key(orig_lat, orig_lon, dest_lat, dest_lon, alternatives, max_alternatives)
+        key = self._make_key(orig_lat, orig_lon, dest_lat, dest_lon, alternatives, max_alternatives, base_url)
         if len(self._cache) >= self.MAX_CACHE_SIZE:
             oldest_key = min(self._cache.keys(), key=lambda k: self._cache[k][0])
             del self._cache[oldest_key]
@@ -133,13 +137,13 @@ async def calculate_routes(
     # Check short-lived cache (only when no custom transport is injected for tests)
     if transport is None:
         cached = _osrm_cache.get(
-            origin_latitude, origin_longitude, destination_latitude, destination_longitude, alternatives, max_alternatives
+            origin_latitude, origin_longitude, destination_latitude, destination_longitude, alternatives, max_alternatives, base_url
         )
         if cached is not None:
             return cached
 
     key = _osrm_cache._make_key(
-        origin_latitude, origin_longitude, destination_latitude, destination_longitude, alternatives, max_alternatives
+        origin_latitude, origin_longitude, destination_latitude, destination_longitude, alternatives, max_alternatives, base_url
     )
 
     async with _osrm_cache._lock:
@@ -164,7 +168,7 @@ async def calculate_routes(
         )
         if transport is None:
             _osrm_cache.put(
-                origin_latitude, origin_longitude, destination_latitude, destination_longitude, alternatives, max_alternatives, res
+                origin_latitude, origin_longitude, destination_latitude, destination_longitude, alternatives, max_alternatives, res, base_url
             )
         if not fut.done():
             fut.set_result(res)

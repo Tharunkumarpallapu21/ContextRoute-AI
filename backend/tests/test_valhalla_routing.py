@@ -129,3 +129,24 @@ def test_valhalla_retries_transient_gateway_errors_with_bounded_backoff(monkeypa
     result = asyncio.run(run())
     assert calls["count"] == 3
     assert result.provider == "Valhalla"
+
+
+
+def test_valhalla_cache_key_includes_canonical_full_preferences_and_endpoint():
+    from app.services.valhalla import _valhalla_cache_key, build_valhalla_request
+    payload, _, _, _ = build_valhalla_request(12.9716,77.5946,12.98,77.6,True,2,{})
+    first = _valhalla_cache_key("https://valhalla.example.test", payload, {
+        "selected_purpose":"family_trip", "travelling_with":["children","seniors"],
+        "route_preferences":["avoid_tolls","avoid_highways"]})
+    reordered = _valhalla_cache_key("https://valhalla.example.test/", payload, {
+        "route_preferences":["avoid_highways","avoid_tolls"], "travelling_with":["seniors","children"],
+        "selected_purpose":"family_trip"})
+    different_context = _valhalla_cache_key("https://valhalla.example.test", payload, {
+        "selected_purpose":"tourism", "travelling_with":["children","seniors"],
+        "route_preferences":["avoid_tolls","avoid_highways"]})
+    different_endpoint = _valhalla_cache_key("https://other.example.test", payload, {
+        "selected_purpose":"family_trip", "travelling_with":["children","seniors"],
+        "route_preferences":["avoid_tolls","avoid_highways"]})
+    assert first == reordered
+    assert first != different_context
+    assert first != different_endpoint

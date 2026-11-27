@@ -130,6 +130,26 @@ def build_valhalla_request(origin_latitude: float, origin_longitude: float,
     return payload, costing, sorted(set(applied)), notes
 
 
+def _canonical_preferences(preferences: dict[str, Any] | None) -> dict[str, Any]:
+    prefs = preferences or {}
+    return {
+        "selected_vehicle": prefs.get("selected_vehicle"),
+        "selected_purpose": prefs.get("selected_purpose"),
+        "route_preferences": sorted(set(prefs.get("route_preferences") or [])),
+        "travelling_with": sorted(set(prefs.get("travelling_with") or [])),
+        "assistance_requirements": sorted(set(prefs.get("assistance_requirements") or [])),
+    }
+
+
+def _valhalla_cache_key(base_url: str, request_payload: dict[str, Any], preferences: dict[str, Any] | None) -> str:
+    cache_material = json.dumps(
+        {"url": base_url.rstrip("/"), "request": request_payload, "preferences": _canonical_preferences(preferences)},
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+    return hashlib.sha256(cache_material.encode()).hexdigest()
+
+
 def decode_polyline6(encoded: str) -> list[tuple[float, float]]:
     if not encoded or len(encoded) > 2_000_000:
         raise ValueError("Valhalla returned an empty or oversized route shape.")
@@ -253,8 +273,7 @@ async def calculate_valhalla_routes(origin_latitude: float, origin_longitude: fl
     request_payload, costing, applied, notes = build_valhalla_request(
         origin_latitude, origin_longitude, destination_latitude, destination_longitude,
         alternatives, max_alternatives, preferences)
-    cache_material = json.dumps({"url": base_url, "request": request_payload}, sort_keys=True, separators=(",", ":"))
-    cache_key = hashlib.sha256(cache_material.encode()).hexdigest()
+    cache_key = _valhalla_cache_key(base_url, request_payload, preferences)
     if transport is None:
         async with _cache_lock:
             cached = _cache.get(cache_key)
