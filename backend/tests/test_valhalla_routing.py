@@ -286,3 +286,25 @@ def test_concurrent_identical_route_requests_share_one_provider_call(monkeypatch
     first, second = asyncio.run(run())
     assert calls["count"] == 1
     assert {first.is_cached, second.is_cached} == {False, True}
+
+
+def test_valhalla_road_quality_preference_excludes_mapped_unpaved_roads_for_motorized_profiles():
+    payload, costing, applied, notes = build_valhalla_request(
+        12.9716, 77.5946, 12.98, 77.6, True, 2,
+        {"selected_vehicle": "car", "route_preferences": ["better_road_quality"]},
+    )
+    assert costing == "auto"
+    assert payload["costing_options"]["auto"]["exclude_unpaved"] is True
+    assert "better_road_quality" in applied
+    assert any("OSM-tagged unpaved" in note for note in notes)
+
+
+def test_valhalla_does_not_apply_unpaved_vehicle_option_to_pedestrian_costing():
+    payload, costing, applied, notes = build_valhalla_request(
+        12.9716, 77.5946, 12.98, 77.6, True, 2,
+        {"selected_vehicle": "walking", "route_preferences": ["better_road_quality"]},
+    )
+    assert costing == "pedestrian"
+    assert "better_road_quality" not in applied
+    assert "costing_options" not in payload
+    assert any("not a pedestrian costing option" in note for note in notes)
