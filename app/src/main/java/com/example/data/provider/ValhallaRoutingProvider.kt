@@ -15,7 +15,6 @@ import com.example.data.model.ValhallaLocationDto
 import com.example.data.model.ValhallaResponseDto
 import com.example.data.model.ValhallaRouteRequestDto
 import com.example.data.model.ValhallaTripDto
-import com.example.data.remote.BackendUrlValidator
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.Dispatchers
@@ -38,34 +37,33 @@ class ValhallaRoutingProvider(
         preferences: TravelPreferencesState,
         localHazards: List<HazardReport>
     ): RoutingResult = withContext(Dispatchers.IO) {
-        if (preferences.selectedVehicle == com.example.data.model.VehicleType.WALKING) {
-            return@withContext RoutingResult.Unavailable(
-                title = "Walking routes unavailable",
-                reason = "The configured Valhalla request currently uses automobile costing; a walking profile is not configured."
+        val configuredUrl = valhallaUrlOverride?.trim()?.takeIf { it.isNotBlank() }
+            ?: return@withContext RoutingResult.Unavailable(
+                title = "Valhalla provider not configured",
+                reason = "Valhalla is an optional provider and requires an explicitly approved endpoint. The public FOSSGIS demo follows fair-use limits and asks app publishers to contact maintainers and identify the client."
             )
-        }
-        val baseUrlResult = BackendUrlValidator.validateBaseUrl()
-        if (baseUrlResult.isFailure && valhallaUrlOverride == null) {
-            val err = baseUrlResult.exceptionOrNull()
-            return@withContext RoutingResult.Unavailable(
-                title = "Valhalla configuration error",
-                reason = err?.message ?: "Valhalla URL is not configured."
-            )
-        }
-
-        val baseUrl = (valhallaUrlOverride ?: baseUrlResult.getOrNull() ?: "").trimEnd('/')
+        val baseUrl = configuredUrl.trimEnd('/')
         val endpointUrl = if (baseUrl.endsWith("/route")) baseUrl else "$baseUrl/route"
 
-        val avoidBadSurfaces = if (preferences.routePreferences.contains(RoutePreferenceOption.BETTER_ROAD_QUALITY)) {
-            0.95
-        } else {
-            0.85
+        val vehicle = preferences.selectedVehicle ?: com.example.data.model.VehicleType.CAR
+        val costing = when (vehicle) {
+            com.example.data.model.VehicleType.TWO_WHEELER -> "motor_scooter"
+            com.example.data.model.VehicleType.TAXI -> "taxi"
+            com.example.data.model.VehicleType.BUS -> "bus"
+            com.example.data.model.VehicleType.HEAVY_VEHICLE -> "truck"
+            com.example.data.model.VehicleType.WALKING -> "pedestrian"
+            else -> "auto"
         }
-
-        val useHighways = if (preferences.routePreferences.contains(RoutePreferenceOption.AVOID_HIGHWAYS)) {
-            0.10
-        } else {
-            0.50
+        val useHighways = if (preferences.routePreferences.contains(RoutePreferenceOption.AVOID_HIGHWAYS)) 0.0 else 0.5
+        val useTolls = if (preferences.routePreferences.contains(RoutePreferenceOption.AVOID_TOLLS)) 0.0 else 0.5
+        val vehicleCosting = ValhallaAutoCostingDto(useHighways = useHighways, useTolls = useTolls)
+        val costingOptions = when (costing) {
+            "auto" -> ValhallaCostingOptionsDto(auto = vehicleCosting)
+            "bus" -> ValhallaCostingOptionsDto(bus = vehicleCosting)
+            "taxi" -> ValhallaCostingOptionsDto(taxi = vehicleCosting)
+            "truck" -> ValhallaCostingOptionsDto(truck = vehicleCosting)
+            "motor_scooter" -> ValhallaCostingOptionsDto(motorScooter = vehicleCosting)
+            else -> null
         }
 
         val requestDto = ValhallaRouteRequestDto(
@@ -73,13 +71,8 @@ class ValhallaRoutingProvider(
                 ValhallaLocationDto(lat = start.latitude, lon = start.longitude),
                 ValhallaLocationDto(lat = destination.latitude, lon = destination.longitude)
             ),
-            costing = "auto",
-            costingOptions = ValhallaCostingOptionsDto(
-                auto = ValhallaAutoCostingDto(
-                    useHighways = useHighways,
-                    avoidBadSurfaces = avoidBadSurfaces
-                )
-            ),
+            costing = costing,
+            costingOptions = costingOptions,
             directionsType = "instructions",
             units = "km",
             alternates = 2
@@ -91,6 +84,7 @@ class ValhallaRoutingProvider(
         val request = Request.Builder()
             .url(endpointUrl)
             .header("User-Agent", NominatimOsmGeocodingProvider.USER_AGENT)
+            .header("X-Client-Id", "ContextRouteAI-Android")
             .header("Content-Type", "application/json")
             .post(jsonPayload.toRequestBody("application/json".toMediaType()))
             .build()
@@ -113,7 +107,7 @@ class ValhallaRoutingProvider(
                         reason = "Could not parse Valhalla JSON payload."
                     )
 
-                parseValhallaTripResponse(responseDto, preferences, localHazards)
+                parseValhallaTripResponse(responseDto, preferences, localHazards, profileUsed = costing)
             }
         }.getOrElse { err ->
             RoutingResult.Unavailable(
@@ -142,7 +136,8 @@ class ValhallaRoutingProvider(
         fun parseValhallaTripResponse(
             responseDto: ValhallaResponseDto,
             preferences: TravelPreferencesState,
-            localHazards: List<HazardReport>
+            localHazards: List<HazardReport>,
+            profileUsed: String = "auto"
         ): RoutingResult {
             val mainTrip = responseDto.trip
             val alternates = responseDto.alternates.orEmpty().mapNotNull { it.trip }
@@ -202,23 +197,30 @@ class ValhallaRoutingProvider(
                 }
 
                 val characteristics = buildList {
-                    add(if (i == 0) "Valhalla Valhalla Primary Comfort Route" else "Valhalla Alternative ${i + 1}")
-                    add("Pavement quality optimized (avoid_bad_surfaces)")
+                    add(if (i == 0) "Valhalla provider primary route" else "Valhalla provider alternative ${i + 1}")
+                    if (RoutePreferenceOption.AVOID_HIGHWAYS in preferences.routePreferences) add("Highway avoidance preference sent to Valhalla")
+                    if (RoutePreferenceOption.AVOID_TOLLS in preferences.routePreferences) add("Toll avoidance preference sent to Valhalla")
                     if (nearbyHazards.isNotEmpty()) {
                         add("${nearbyHazards.size} hazard(s) along path")
                     }
                 }
 
                 val suitability = listOf(
-                    "Estimated travel time: $durMins mins over ${String.format(Locale.ENGLISH, "%.1f", distKm)} km",
-                    "Surface quality & comfort costing enabled (avoid_bad_surfaces = 0.85)",
-                    "${nearbyHazards.size} community hazard(s) near route"
+                    "Provider estimate: $durMins mins over ${String.format(Locale.ENGLISH, "%.1f", distKm)} km",
+                    "Valhalla costing profile: $costing",
+                    "${nearbyHazards.size} community report(s) near route; reports are unverified"
                 )
 
-                val caveats = listOf(
-                    "Valhalla route costing is provider-estimated and is not verified road-quality data.",
-                    "Live traffic, toll-free status, lighting and accessibility are not verified by this response."
-                ) + preferences.unsupportedSelections
+                val caveats = buildList {
+                    add("Valhalla estimates are based on OpenStreetMap tags and provider costing; they are not verified road-condition or safety data.")
+                    add("Live traffic, road lighting and accessibility audits are not supplied by this route response.")
+                    if (vehicle == com.example.data.model.VehicleType.AUTO) add("Valhalla has no dedicated three-wheeler profile; generic auto costing is used.")
+                    if (vehicle == com.example.data.model.VehicleType.HEAVY_VEHICLE) add("Truck costing uses provider default dimensions; actual vehicle height, width and weight are not collected.")
+                    if (vehicle == com.example.data.model.VehicleType.TWO_WHEELER) add("Motor-scooter costing is used; motorcycle-specific restrictions may differ.")
+                    if (RoutePreferenceOption.AVOID_HEAVY_TRAFFIC in preferences.routePreferences) add("No live traffic feed is configured; traffic avoidance did not affect route costing.")
+                    if (RoutePreferenceOption.BETTER_ROAD_QUALITY in preferences.routePreferences) add("Verified road-surface quality is unavailable; no road-quality preference was applied.")
+                    addAll(preferences.unsupportedSelections)
+                }
 
                 parsedRoutes.add(
                     RouteAlternative(
@@ -229,8 +231,12 @@ class ValhallaRoutingProvider(
                         durationMinutes = durMins,
                         characteristics = characteristics,
                         highwayNames = highwayNames.distinct(),
-                        tollNote = "Toll estimations managed via Valhalla highway attributes",
-                        roadConditionNote = "Surface quality optimized using Valhalla bad surface avoidance",
+                        tollNote = if (RoutePreferenceOption.AVOID_TOLLS in preferences.routePreferences) {
+                            "Valhalla was asked to prefer roads without mapped tolls; OSM toll tags may be incomplete and no toll amount is returned."
+                        } else {
+                            "Toll status and amount may be incomplete in OpenStreetMap data."
+                        },
+                        roadConditionNote = "Verified road quality is not supplied; this route is not safety-certified.",
                         suitabilityReasons = suitability,
                         preferenceCaveats = caveats,
                         nearbyHazards = nearbyHazards,
@@ -241,9 +247,14 @@ class ValhallaRoutingProvider(
             }
 
             return RoutingResult.Success(
-                routes = RouteRankingEngine.rank(parsedRoutes, preferences),
-                providerName = "Valhalla Comfort Routing Engine",
-                profileUsed = "auto"
+                routes = RouteRankingEngine.rank(
+                    parsedRoutes,
+                    preferences,
+                    providerAppliedPreferences = setOf(RoutePreferenceOption.AVOID_HIGHWAYS, RoutePreferenceOption.AVOID_TOLLS)
+                        .intersect(preferences.routePreferences)
+                ),
+                providerName = "Valhalla Routing Engine",
+                profileUsed = profileUsed
             )
         }
     }
