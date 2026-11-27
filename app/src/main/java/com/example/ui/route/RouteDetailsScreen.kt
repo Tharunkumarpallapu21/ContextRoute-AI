@@ -237,7 +237,7 @@ fun RouteDetailsScreen(
                                 )
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Text(
-                                    text = "No locally saved community hazards match within 2 km of this route. Live traffic and official road-closure feeds are unavailable.",
+                                    text = "No active community reports were found within 500 m of this route. Feed coverage may be limited to the searched endpoint areas; absence of reports is not evidence of road safety.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -413,6 +413,26 @@ private fun CommunityHazardRow(hazard: HazardReport) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Text(
+                    text = when (hazard.verificationStatus?.lowercase()) {
+                        "verified" -> "Platform verified · not an official road-authority confirmation"
+                        "pending_review" -> "Awaiting platform review"
+                        "resolved" -> "Marked resolved by the platform"
+                        "rejected" -> "Rejected by the platform"
+                        "expired" -> "Expired report"
+                        null -> "Unverified community report"
+                        else -> "Platform status: ${hazard.verificationStatus}"
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                hazard.source?.let { source ->
+                    Text(
+                        text = "Source: ${source.replace('_', ' ')}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 if (hazard.description.isNotBlank()) {
                     Text(
                         text = hazard.description,
