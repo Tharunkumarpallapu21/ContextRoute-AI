@@ -19,6 +19,7 @@ import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
@@ -179,19 +180,20 @@ class HazardReportStore(private val context: Context) {
                     category = category,
                     description = description,
                     latitude = latitude,
-                    longitude = longitude
+                    longitude = longitude,
+                    idempotencyKey = report.idempotencyKey
                 )
             }
             val finalReport = if (submitted.isSuccess) {
                 report.copy(
-                    reportId = submitted.getOrThrow(),
+                    backendReportId = submitted.getOrThrow(),
                     localStatus = HazardLocalStatus.SAVED_LOCALLY,
-                    syncStatusLabel = "Submitted to ContextRoute backend"
+                    syncStatusLabel = "Submitted to backend; awaiting review. Not verified."
                 )
             } else {
                 report.copy(
                     localStatus = HazardLocalStatus.FAILED,
-                    syncStatusLabel = "Saved locally; backend submission failed"
+                    syncStatusLabel = "Saved locally; backend submission failed. Retry available."
                 )
             }
             context.hazardReportsDataStore.edit { prefs ->
@@ -202,6 +204,49 @@ class HazardReportStore(private val context: Context) {
                 prefs[reportsKey] = HazardReportJsonCodec.encode(updated)
             }
             finalReport
+        }
+    }
+
+    suspend fun retryFailedReport(reportId: String): Result<HazardReport> = runCatching {
+        val report = reportsFlow.first().firstOrNull { it.reportId == reportId }
+            ?: throw IllegalArgumentException("Hazard report not found.")
+        if (report.localStatus != HazardLocalStatus.FAILED) {
+            throw IllegalStateException("Only failed hazard reports can be retried.")
+        }
+        val pending = report.copy(
+            localStatus = HazardLocalStatus.PENDING_SYNC,
+            syncStatusLabel = "Retrying submission..."
+        )
+        persistReport(pending)
+        val backendId = BackendApiClient(context).submitHazard(
+            category = report.hazardType,
+            description = report.description,
+            latitude = report.latitude,
+            longitude = report.longitude,
+            idempotencyKey = report.idempotencyKey
+        )
+        pending.copy(
+            backendReportId = backendId,
+            localStatus = HazardLocalStatus.SAVED_LOCALLY,
+            syncStatusLabel = "Submitted to backend; awaiting review. Not verified."
+        ).also { persistReport(it) }
+    }.recoverCatching { error ->
+        val current = reportsFlow.first().firstOrNull { it.reportId == reportId }
+        if (current != null) {
+            persistReport(current.copy(
+                localStatus = HazardLocalStatus.FAILED,
+                syncStatusLabel = "Retry failed: ${error.message ?: "backend unavailable"}"
+            ))
+        }
+        throw error
+    }
+
+    private suspend fun persistReport(report: HazardReport) {
+        context.hazardReportsDataStore.edit { prefs ->
+            val current = HazardReportJsonCodec.decode(prefs[reportsKey])
+            prefs[reportsKey] = HazardReportJsonCodec.encode(
+                current.map { if (it.reportId == report.reportId) report else it }
+            )
         }
     }
 
