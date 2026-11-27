@@ -21,7 +21,7 @@ from app.main import app
 from app.schemas.hazards import HazardCreate
 from app.schemas.routing import RouteGeometryOut, RouteOut, RouteResponse
 from app.schemas.sync import SyncEventIn
-from app.services.osrm import RoutingProviderUnavailable, calculate_routes
+from app.services.routing_errors import RoutingProviderUnavailable
 
 
 class FakeResult:
@@ -499,121 +499,38 @@ def test_coordinate_validation_rejects_out_of_range_values(client):
     assert not session.statements
 
 
-def test_route_endpoint_explicitly_reports_unconfigured_osrm(client, monkeypatch):
-    monkeypatch.setattr(settings, "osrm_base_url", None)
-
-    response = client.post(
-        "/api/v1/routing/routes",
-        json={
-            "origin": {"latitude": 12.5, "longitude": 77.5},
-            "destination": {"latitude": 12.6, "longitude": 77.6},
-        },
-    )
-
+def test_route_endpoint_explicitly_reports_unconfigured_valhalla(client, monkeypatch):
+    monkeypatch.setattr(settings, "valhalla_base_url", None)
+    response = client.post("/api/v1/routing/routes", json={
+        "origin": {"latitude": 12.5, "longitude": 77.5},
+        "destination": {"latitude": 12.6, "longitude": 77.6},
+    })
     assert response.status_code == 503
-    assert response.json()["error"]["message"].startswith("Routing provider is unavailable")
+    assert "Valhalla" in response.json()["error"]["message"]
 
 
-def test_osrm_response_is_mapped_to_static_route_estimate(monkeypatch):
-    monkeypatch.setattr(settings, "osrm_base_url", "https://routing.example")
-    response_payload = {
-        "code": "Ok",
-        "routes": [
-            {
-                "distance": 1500,
-                "duration": 200,
-                "geometry": {"type": "LineString", "coordinates": [[77.5, 12.5], [77.6, 12.6]]},
-                "legs": [
-                    {
-                        "steps": [
-                            {
-                                "distance": 1500,
-                                "duration": 200,
-                                "name": "Main Road",
-                                "maneuver": {"type": "turn", "modifier": "right"},
-                            }
-                        ]
-                    }
-                ],
-            }
-        ],
-    }
-
-    async def handler(request):
-        assert request.url.host == "routing.example"
-        assert request.url.path.startswith("/route/v1/driving/")
-        return httpx.Response(200, json=response_payload)
-
-    result = asyncio.run(
-        calculate_routes(
-            12.5,
-            77.5,
-            12.6,
-            77.6,
-            alternatives=False,
-            max_alternatives=0,
-            transport=httpx.MockTransport(handler),
-        )
-    )
-
-    assert result.provider == "OSRM"
-    assert result.traffic_aware is False
-    assert result.routes[0].steps[0].instruction == "Turn right"
-
-
-def test_osrm_http_failure_is_explicitly_unavailable(monkeypatch):
-    monkeypatch.setattr(settings, "osrm_base_url", "https://routing.example")
-
-    async def handler(_):
-        return httpx.Response(503, text="provider internals must not be surfaced")
-
-    with pytest.raises(RoutingProviderUnavailable):
-        asyncio.run(
-            calculate_routes(
-                12.5,
-                77.5,
-                12.6,
-                77.6,
-                alternatives=False,
-                max_alternatives=0,
-                transport=httpx.MockTransport(handler),
-            )
-        )
-
-
-def test_route_endpoint_returns_standard_response_envelope(client, monkeypatch):
+def test_route_endpoint_returns_valhalla_response_envelope(client, monkeypatch):
     result = RouteResponse(
-        routes=[
-            RouteOut(
-                distance_meters=1000,
-                duration_seconds=120,
-                geometry=RouteGeometryOut(
-                    type="LineString",
-                    coordinates=[(77.5, 12.5), (77.6, 12.6)],
-                ),
-                steps=[],
-            )
-        ],
-        provider="OSRM",
+        routes=[RouteOut(
+            distance_meters=1000,
+            duration_seconds=120,
+            geometry=RouteGeometryOut(type="LineString", coordinates=[(77.5, 12.5), (77.6, 12.6)]),
+            steps=[],
+        )],
+        provider="Valhalla",
+        traffic_aware=False,
     )
 
-    async def fake_calculate_routes(**_):
+    async def fake_calculate_valhalla_routes(**_):
         return result
 
-    monkeypatch.setattr(
-        "app.api.v1.endpoints.routing.calculate_routes",
-        fake_calculate_routes,
-    )
-    response = client.post(
-        "/api/v1/routing/routes",
-        json={
-            "origin": {"latitude": 12.5, "longitude": 77.5},
-            "destination": {"latitude": 12.6, "longitude": 77.6},
-        },
-    )
-
+    monkeypatch.setattr("app.api.v1.endpoints.routing.calculate_valhalla_routes", fake_calculate_valhalla_routes)
+    response = client.post("/api/v1/routing/routes", json={
+        "origin": {"latitude": 12.5, "longitude": 77.5},
+        "destination": {"latitude": 12.6, "longitude": 77.6},
+    })
     assert response.status_code == 200
-    assert response.json()["data"]["provider"] == "OSRM"
+    assert response.json()["data"]["provider"] == "Valhalla"
     assert response.json()["meta"]["freshness"] == "recently_refreshed"
 
 
