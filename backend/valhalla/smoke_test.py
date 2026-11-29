@@ -3,12 +3,20 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Callable
 from typing import Any
+
+def _authorized_target(url: str, api_token: str | None) -> str | urllib.request.Request:
+    """Attach the proxy bearer token without logging or exposing it in CLI arguments."""
+    if not api_token:
+        return url
+    return urllib.request.Request(url, headers={"Authorization": f"Bearer {api_token}"})
+
 
 SOUTHERN_ZONE_ROUTES = (
     ("Bengaluru-Chennai", (12.9716, 77.5946), (13.0827, 80.2707)),
@@ -22,13 +30,16 @@ def wait_for_ready(
     timeout_seconds: int = 1800,
     poll_seconds: int = 5,
     opener: Callable[..., Any] = urllib.request.urlopen,
+    api_token: str | None = None,
 ) -> dict[str, Any]:
     """Wait for /status; an explicit has_tiles=false is never considered ready."""
     deadline = time.monotonic() + timeout_seconds
     last_error = "not started"
     while time.monotonic() < deadline:
         try:
-            with opener(f"{base_url.rstrip('/')}/status", timeout=5) as response:
+            status_url = f"{base_url.rstrip('/')}/status"
+            target = _authorized_target(status_url, api_token)
+            with opener(target, timeout=5) as response:
                 body = json.loads(response.read().decode("utf-8"))
             if not isinstance(body, dict):
                 raise ValueError("/status returned a non-object JSON response")
@@ -58,15 +69,19 @@ def _route_payload(origin: tuple[float, float], destination: tuple[float, float]
 def run_route_smoke_tests(
     base_url: str,
     opener: Callable[..., Any] = urllib.request.urlopen,
+    api_token: str | None = None,
 ) -> list[dict[str, Any]]:
     """Call Valhalla for three real corridors and validate route metrics and geometry."""
     results: list[dict[str, Any]] = []
     for name, origin, destination in SOUTHERN_ZONE_ROUTES:
         payload = _route_payload(origin, destination)
         query = urllib.parse.urlencode({"json": json.dumps(payload, separators=(",", ":"))})
+        headers = {"User-Agent": "ContextRouteAI-Valhalla-SmokeTest/1.0"}
+        if api_token:
+            headers["Authorization"] = f"Bearer {api_token}"
         request = urllib.request.Request(
             f"{base_url.rstrip('/')}/route?{query}",
-            headers={"User-Agent": "ContextRouteAI-Valhalla-SmokeTest/1.0"},
+            headers=headers,
         )
         with opener(request, timeout=90) as response:
             body = json.loads(response.read().decode("utf-8"))
@@ -115,10 +130,15 @@ def main() -> int:
     parser.add_argument("--base-url", default="http://127.0.0.1:8002")
     parser.add_argument("--startup-timeout-seconds", type=int, default=1800)
     args = parser.parse_args()
-    status = wait_for_ready(args.base_url, timeout_seconds=args.startup_timeout_seconds)
+    api_token = os.environ.get("VALHALLA_API_TOKEN")
+    status = wait_for_ready(
+        args.base_url,
+        timeout_seconds=args.startup_timeout_seconds,
+        api_token=api_token,
+    )
     print("Valhalla /status is reachable:")
     print(json.dumps(status, indent=2))
-    run_route_smoke_tests(args.base_url)
+    run_route_smoke_tests(args.base_url, api_token=api_token)
     print("All three live Valhalla route smoke tests passed.")
     return 0
 

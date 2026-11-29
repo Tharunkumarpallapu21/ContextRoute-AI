@@ -5,15 +5,21 @@
 ## Runtime topology
 
 ```text
-Native Android --HTTPS--> Render FastAPI backend --HTTPS + backend-only bearer token--> Caddy TLS/auth proxy
-                                                                                         |
-                                                                                      loopback
-                                                                                         v
-                                                                             Valhalla + persistent OSM graph
+Native Android --HTTPS--> Render FastAPI backend --HTTPS + bearer token--> Codespaces forwarded HTTPS URL
+                                                                                 |
+                                                                  TLS terminates at GitHub edge
+                                                                                 |
+                                                                     HTTP to loopback :8080
+                                                                                 v
+                                                                       Caddy bearer-token gate
+                                                                                 |
+                                                                   private Compose bridge network
+                                                                                 v
+                                                                        Valhalla :8002
 Render FastAPI backend --TLS--> Supabase PostgreSQL/PostGIS (guest data, saved places, hazards, cache)
 ```
 
-Android calls only `POST /api/v1/routing/routes`; it must never contain the Valhalla URL or token. Valhalla port 8002 binds to loopback in the compose file and is protected by `backend/valhalla/Caddyfile`. Supabase stores application records and route-cache metadata, not graph tiles.
+Android calls only `POST /api/v1/routing/routes`; it must never contain the Valhalla URL or token. Compose does not publish Valhalla port 8002 to the Codespace host. Caddy and Valhalla share a private Compose bridge network; only Caddy binds loopback port 8080. Forward only 8080 through Codespaces. GitHub's public forwarded URL is open to anyone who knows it, so Caddy validates the backend bearer token. Supabase stores application records and route-cache metadata, not graph tiles.
 
 ## Graph strategy and coverage
 
@@ -29,14 +35,17 @@ Render Free web services provide 0.1 CPU / 512 MB RAM and do not support persist
 
 Render lists 4 CPU / 16 GB as a paid web-service tier; persistent storage costs extra. No paid plan is activated. See [Render pricing](https://render.com/pricing). The existing compose resource profile is a regional starting point only, not a measured guarantee. Full-India memory, tile-size, build-time and serving requirements have not been measured.
 
-Do not build the graph on the user's Windows laptop. A separate Linux host with persistent disk, DNS/TLS and adequate compute is required.
+GitHub Codespaces is a temporary evaluation path, not an always-on service. Its default idle timeout is 30 minutes and its maximum lifetime is 12 hours; a four-core Codespace consumes four core-hours for each active wall-clock hour. Personal included quotas are plan-specific, and usage beyond them is blocked only when no payment method is available. See [GitHub Codespaces billing](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces). Do not add a payment method or enable paid overage under the $0 constraint.
+
+Do not build the graph on the user's Windows laptop or Render Free. The reported 19 GB of free Codespaces disk is not a measured peak-space requirement for the PBF, graph tiles and build scratch. Persistent production serving still requires a dedicated Linux host/VM with adequate storage, DNS and TLS.
 
 ## Deployment security and reproducibility
 
 - The pinned Valhalla image, persistent tile volume, restart policy, health probe and route smoke-test script are under `backend/valhalla/`.
-- Bind Valhalla to loopback/private networking only.
-- Put Caddy/TLS and a bearer-token gate in front; set the same random 32+ character token in the proxy and backend secret manager.
-- Set `CONTEXTROUTE_VALHALLA_BASE_URL` to the HTTPS proxy URL.
+- Keep Valhalla port 8002 off the host; Caddy and Valhalla communicate over their private Compose bridge.
+- Publish only Caddy's loopback HTTP port 8080, then forward 8080 through Codespaces. GitHub terminates external HTTPS; Caddy does not request a certificate for a placeholder hostname.
+- Keep the random 32+ character bearer token in the Codespace environment and backend secret manager; never commit it.
+- Set `CONTEXTROUTE_VALHALLA_BASE_URL` to the current Codespaces HTTPS URL.
 - Set a unique `CONTEXTROUTE_VALHALLA_GRAPH_VERSION` for each exact graph snapshot.
 - Keep source PBF and generated tiles on persistent storage; do not rebuild on each backend restart.
 - Build a new graph release separately, smoke-test it, then switch the proxy.
@@ -53,4 +62,4 @@ The persistent cache key includes coordinates, Valhalla costing request, alterna
 
 ## Manual blockers
 
-No dedicated Linux host, persistent graph disk, DNS/TLS proxy, Valhalla endpoint, shared token or Render deployment access was provisioned in this task. The code and deployment configuration are prepared, but real graph generation and live route smoke tests require those external resources.
+No graph has been built or deployed, and no live Valhalla endpoint is active. Codespaces still requires manual public forwarding for port 8080 and backend URL/token wiring. A persistent production host and storage remain unprovisioned; real graph generation and route smoke tests require a deliberate, quota-aware deployment.

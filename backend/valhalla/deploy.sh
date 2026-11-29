@@ -20,7 +20,6 @@ set +a
 : "${VALHALLA_SOURCE_PBF_VERSION:?Set the dated source PBF version}"
 : "${VALHALLA_GRAPH_VERSION:?Set a unique graph version}"
 : "${VALHALLA_COVERAGE_DESCRIPTION:?Describe the graph coverage}"
-: "${VALHALLA_PUBLIC_HOST:?Set the public HTTPS hostname for Caddy}"
 : "${VALHALLA_API_TOKEN:?Set a backend/proxy shared token}"
 if [[ "${VALHALLA_OSM_PBF_URL}" != https://*.osm.pbf ]]; then
   echo "VALHALLA_OSM_PBF_URL must be an HTTPS URL ending in .osm.pbf" >&2
@@ -38,17 +37,17 @@ command -v docker >/dev/null || { echo "Docker is required." >&2; exit 2; }
 command -v python3 >/dev/null || { echo "Python 3 is required." >&2; exit 2; }
 docker compose version >/dev/null
 
+PROXY_URL="http://127.0.0.1:8080"
 BUILD_STARTED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 echo "Starting Valhalla. First boot downloads the pinned regional PBF and builds graph tiles."
 docker compose --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" up -d
 
-PORT="${VALHALLA_PORT:-8002}"
 python3 "${ROOT}/smoke_test.py" \
-  --base-url "http://127.0.0.1:${PORT}" \
+  --base-url "${PROXY_URL}" \
   --startup-timeout-seconds "${VALHALLA_STARTUP_TIMEOUT_SECONDS:-1800}"
 
 # Persist build provenance beside the deployment files after the real route smoke tests pass.
-BUILD_STARTED_AT="${BUILD_STARTED_AT}" python3 - "${METADATA_FILE}" <<'PY'
+PROXY_URL="${PROXY_URL}" BUILD_STARTED_AT="${BUILD_STARTED_AT}" python3 - "${METADATA_FILE}" <<'PY'
 import json
 import os
 import sys
@@ -56,8 +55,12 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
-status_url = f"http://127.0.0.1:{os.getenv('VALHALLA_PORT', '8002')}/status"
-with urllib.request.urlopen(status_url, timeout=10) as response:
+status_url = f"{os.environ['PROXY_URL'].rstrip('/')}/status"
+status_request = urllib.request.Request(
+    status_url,
+    headers={"Authorization": f"Bearer {os.environ['VALHALLA_API_TOKEN']}"},
+)
+with urllib.request.urlopen(status_request, timeout=10) as response:
     status = json.load(response)
 metadata = {
     "region": os.environ["VALHALLA_REGION"],

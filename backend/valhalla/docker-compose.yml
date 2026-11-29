@@ -10,8 +10,10 @@ services:
       build_time_zones: "True"
       build_tar: "True"
       serve_tiles: "True"
-    ports:
-      - "127.0.0.1:${VALHALLA_PORT:-8002}:8002"
+    expose:
+      - "8002"
+    networks:
+      - valhalla_private
     volumes:
       - valhalla_tiles:/custom_files
     restart: unless-stopped
@@ -21,6 +23,26 @@ services:
         limits:
           cpus: "${VALHALLA_CPU_LIMIT:-4.0}"
           memory: ${VALHALLA_MEMORY_LIMIT:-12G}
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: contextroute-caddy
+    environment:
+      VALHALLA_API_TOKEN: "${VALHALLA_API_TOKEN:?Set VALHALLA_API_TOKEN before starting Caddy}"
+    ports:
+      # GitHub provides the HTTPS endpoint; the Codespace connects to this HTTP listener.
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      - valhalla
+    restart: unless-stopped
+    networks:
+      - valhalla_private
+
+networks:
+  valhalla_private:
+    driver: bridge
 
 volumes:
   valhalla_tiles:
