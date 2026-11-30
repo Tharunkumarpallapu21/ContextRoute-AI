@@ -206,8 +206,8 @@ data class RouteWizardState(
             selectedVehicle = vehicle,
             routePreferences = routePrefs,
             unsupportedSelections = buildSet {
-                if (vehicle != VehicleType.CAR && vehicle != VehicleType.WALKING) add("The current OSRM service uses a generic driving profile; ${vehicle.label} restrictions are not validated.")
-                if (vehicle == VehicleType.WALKING) add("The current configured OSRM service does not provide a walking profile.")
+                if (vehicle != VehicleType.CAR && vehicle != VehicleType.WALKING) add("The current Valhalla service uses a generic driving profile; ${vehicle.label} restrictions are not validated.")
+                if (vehicle == VehicleType.WALKING) add("The current configured Valhalla service does not provide a walking profile.")
                 if (routePriorities.contains(WizardRoutePriority.AVOID_HEAVY_TRAFFIC)) add("Live traffic data unavailable; traffic avoidance cannot currently change route ranking.")
                 if (routePriorities.contains(WizardRoutePriority.AVOID_TOLLS)) add("Current routing provider cannot guarantee toll-free roads.")
                 if (routePriorities.contains(WizardRoutePriority.SAFEST_ROUTE)) add("No verified safety ranking is available; community reports are unverified context only.")
