@@ -283,7 +283,8 @@ class ContextRouteFullTest {
                 start: GeoPoint,
                 destination: GeoPoint,
                 preferences: TravelPreferencesState,
-                localHazards: List<HazardReport>
+                localHazards: List<HazardReport>,
+                forceRefresh: Boolean
             ): RoutingResult = RoutingResult.Unavailable("Offline", "No network")
         }
 
@@ -339,7 +340,8 @@ class ContextRouteFullTest {
                 start: GeoPoint,
                 destination: GeoPoint,
                 preferences: TravelPreferencesState,
-                localHazards: List<HazardReport>
+                localHazards: List<HazardReport>,
+                forceRefresh: Boolean
             ): RoutingResult = RoutingResult.Unavailable("Offline", "No network")
         }
 
