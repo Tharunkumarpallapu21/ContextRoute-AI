@@ -359,7 +359,7 @@ async def calculate_valhalla_routes(origin_latitude: float, origin_longitude: fl
                     except Exception:
                         db.rollback()
                         logger.exception("Persistent Valhalla route cache write failed; returning provider result")
-                async with _cache_lock:
+                with _cache_lock:
                     if len(_cache) >= _CACHE_MAX_ITEMS:
                         oldest = min(_cache, key=lambda key: _cache[key][0])
                         _cache.pop(oldest, None)
