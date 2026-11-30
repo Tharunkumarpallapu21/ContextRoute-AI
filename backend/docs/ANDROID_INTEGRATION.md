@@ -1,79 +1,21 @@
-# ContextRoute AI — Android Backend Integration Guide
+# ContextRoute AI — Android integration
 
-This guide explains how to connect the existing **ContextRoute AI** Android application to the deployed FastAPI backend service.
+**Current routing contract:** the native Android app calls only the ContextRoute FastAPI backend at `POST /api/v1/routing/routes`. It must not contain a Valhalla URL, bearer token, database URL or Supabase service-role key. Valhalla is the exclusive backend provider; there is no OSRM fallback.
 
----
+The active Android route adapter is `BackendRoutingProvider`. It sends origin/destination and travel context to the backend, receives provider-returned alternatives, maps geometry/maneuvers and passes explicit force-refresh requests through the API. `CachedRouteRepository` retains local route-cache behavior.
 
-## 1. API Base URL Configuration
+## Error handling
 
-1. In the Android project's `app/build.gradle.kts`, configure the backend API Base URL:
-   ```kotlin
-   buildTypes {
-       debug {
-           // Local emulator testing (10.0.2.2 maps to host localhost)
-           buildConfigField("String", "BACKEND_BASE_URL", "\"http://10.0.2.2:8000/api/v1/\"")
-       }
-       release {
-           // Production Render Web Service URL
-           buildConfigField("String", "BACKEND_BASE_URL", "\"https://contextroute-backend.onrender.com/api/v1/\"")
-       }
-   }
-   ```
+- HTTP 503 / timeout / offline: show a recoverable route-unavailable state and retry action; do not switch provider or fabricate a route.
+- HTTP 400: display the no-route result.
+- HTTP 422: surface request validation.
+- No live traffic status or traffic-adjusted ETA is displayed.
+- A cached route is labelled cached and keyed by route-affecting inputs; graph version is enforced by backend cache identity.
 
----
+## Local configuration
 
-## 2. Guest Session Initialization (`DeviceTokenStore`)
+Use `CONTEXTROUTE_BACKEND_BASE_URL=http://10.0.2.2:8000` for the Android emulator and an HTTPS backend URL for release. Release builds enforce HTTPS. Never configure a direct Valhalla endpoint in Gradle or BuildConfig.
 
-Implement a `DeviceTokenStore` in Android to generate and persist the guest installation identifier and token:
+## Guest-first and offline behavior
 
-```kotlin
-class DeviceTokenStore(private val context: Context) {
-    suspend fun getOrCreateGuestToken(): String {
-        // Reads stored guest_token from DataStore; if missing, calls POST /api/v1/auth/guest-session
-        // with UUID installation_id and stores returned guest_token and recovery_secret
-    }
-}
-```
-
-Attach `X-Guest-Token: <gt_...>` to OkHttp interceptor:
-```kotlin
-val authInterceptor = Interceptor { chain ->
-    val token = runBlocking { deviceTokenStore.getOrCreateGuestToken() }
-    val request = chain.request().newBuilder()
-        .header("X-Guest-Token", token)
-        .build()
-    chain.proceed(request)
-}
-```
-
----
-
-## 3. Remote Retrofit Service Interface
-
-Map Retrofit interfaces to backend REST endpoints:
-
-```kotlin
-interface ContextRouteApiService {
-    @POST("routing/calculate")
-    suspend fun calculateRoute(@Body request: RouteCalculateRequest): Response<RouteCalculateResponse>
-
-    @GET("geocoding/search")
-    suspend fun searchPlaces(@Query("query") query: String): Response<GeocodingSearchResponse>
-
-    @POST("hazards")
-    suspend fun submitHazard(@Body report: HazardSubmitRequest): Response<HazardSubmitResponse>
-
-    @POST("hazards/sync")
-    suspend fun syncBatchHazards(@Body batch: HazardSyncBatchRequest): Response<HazardSyncBatchResponse>
-}
-```
-
----
-
-## 4. Fallback Architecture & Offline Resilience
-
-- **Cold Start Handling:** Handle initial HTTP timeout during Render free-tier cold starts (up to 30s) by retrying gracefully or displaying a non-blocking loading state.
-- **Offline Mode:** If network is unavailable or backend is unreachable, the Android app seamlessly falls back to its existing local implementations (`LocalExploreRepository`, `LocalNearbyRepository`, `LocalEmergencyRepository`, and local OSRM/Nominatim calls).
-
----
-*End of Android Integration Guide.*
+Local preferences, saved destinations and reports remain available without compulsory login. Offline route calculation is not fabricated: without a valid matching cached route or reachable backend, the app shows a clear unavailable state. Explore/report local persistence remains separate from routing availability.

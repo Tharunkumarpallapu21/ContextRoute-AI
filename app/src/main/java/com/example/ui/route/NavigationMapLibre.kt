@@ -30,6 +30,8 @@ import com.example.data.model.GeoPoint
 import com.example.data.model.HazardReport
 import com.example.ui.report.HazardBadgeIcon
 import com.example.ui.report.ReportCategory
+import com.example.ui.map.MapLibreNetworkConfig
+import com.example.ui.map.MapProviderConfig
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -59,11 +61,14 @@ import org.maplibre.android.style.layers.PropertyFactory.lineWidth
 import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.sources.GeoJsonOptions
 import org.maplibre.geojson.Feature
+import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
 import kotlin.math.roundToInt
 
 private const val ROUTE_SOURCE_ID = "navigation-route-source"
+private const val ALTERNATE_ROUTES_SOURCE_ID = "navigation-alternate-routes-source"
+private const val ALTERNATE_ROUTES_LAYER_ID = "navigation-alternate-routes-layer"
 private const val PUCK_SOURCE_ID = "navigation-puck-source"
 private const val HALO_SOURCE_ID = "navigation-halo-source"
 private const val PUCK_IMAGE_ID = "navigation-puck-image"
@@ -72,48 +77,10 @@ private const val ROUTE_CORE_LAYER_ID = "navigation-route-core"
 private const val PUCK_HALO_LAYER_ID = "navigation-puck-halo"
 private const val PUCK_LAYER_ID = "navigation-puck"
 
-private const val NAVIGATION_STYLE = """
-{
-  "version": 8,
-  "sources": {
-    "openstreetmap": {
-      "type": "raster",
-      "tiles": ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
-      "tileSize": 256,
-      "maxzoom": 19,
-      "attribution": "© OpenStreetMap contributors"
-    },
-    "esri-satellite": {
-      "type": "raster",
-      "tiles": ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
-      "tileSize": 256,
-      "maxzoom": 19,
-      "attribution": "Tiles © Esri and its suppliers"
-    }
-  },
-  "layers": [
-    {
-    "id": "esri-satellite-raster",
-    "type": "raster",
-    "source": "esri-satellite",
-    "layout": { "visibility": "none" },
-    "minzoom": 0,
-    "maxzoom": 22
-    },
-    {
-      "id": "openstreetmap-raster",
-      "type": "raster",
-      "source": "openstreetmap",
-      "minzoom": 0,
-      "maxzoom": 22
-    }
-  ]
-}
-"""
-
 @Composable
 internal fun NavigationMapLibre(
     route: List<GeoPoint>,
+    alternativeRoutes: List<List<GeoPoint>> = emptyList(),
     location: GeoPoint?,
     puckBearingDegrees: Double,
     isFollowingUser: Boolean,
@@ -123,7 +90,6 @@ internal fun NavigationMapLibre(
     routeCasingColor: Color,
     puckColor: Color,
     puckSurfaceColor: Color,
-    satelliteEnabled: Boolean,
     onGestureDetected: () -> Unit,
     onViewportChanged: (GeoPoint, Float) -> Unit,
     modifier: Modifier = Modifier
@@ -132,6 +98,7 @@ internal fun NavigationMapLibre(
     val markerHalfSizePx = with(LocalDensity.current) { 18.dp.roundToPx() }
     val lifecycleOwner = LocalLifecycleOwner.current
     val mapView = remember(context) {
+        MapLibreNetworkConfig.initialize(context)
         MapLibre.getInstance(context)
         MapView(context).also { it.onCreate(null) }
     }
@@ -178,6 +145,7 @@ internal fun NavigationMapLibre(
         mapView.getMapAsync { map ->
             mapLibreMap = map
             map.uiSettings.isCompassEnabled = false
+            map.uiSettings.isAttributionEnabled = true
             map.addOnCameraMoveStartedListener { reason ->
                 if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) {
                     onGestureDetected()
@@ -191,13 +159,23 @@ internal fun NavigationMapLibre(
                     map.cameraPosition.zoom.toFloat()
                 )
             }
-            map.setStyle(org.maplibre.android.maps.Style.Builder().fromJson(NAVIGATION_STYLE)) { style ->
+            map.setStyle(org.maplibre.android.maps.Style.Builder().fromUri(MapProviderConfig.VECTOR_STYLE_URL)) { style ->
+                val alternateRoutesSource = GeoJsonSource(ALTERNATE_ROUTES_SOURCE_ID, GeoJsonOptions())
                 val routeSource = GeoJsonSource(ROUTE_SOURCE_ID, GeoJsonOptions())
                 val puckSource = GeoJsonSource(PUCK_SOURCE_ID, Feature.fromGeometry(Point.fromLngLat(0.0, 0.0)))
                 val haloSource = GeoJsonSource(HALO_SOURCE_ID, Feature.fromGeometry(Point.fromLngLat(0.0, 0.0)))
+                style.addSource(alternateRoutesSource)
                 style.addSource(routeSource)
                 style.addSource(puckSource)
                 style.addSource(haloSource)
+                style.addLayer(
+                    LineLayer(ALTERNATE_ROUTES_LAYER_ID, ALTERNATE_ROUTES_SOURCE_ID).withProperties(
+                        lineColor("#91A4B8"),
+                        lineWidth(5f),
+                        lineCap(Property.LINE_CAP_ROUND),
+                        lineJoin(Property.LINE_JOIN_ROUND)
+                    )
+                )
                 style.addLayer(
                     LineLayer(ROUTE_CASING_LAYER_ID, ROUTE_SOURCE_ID).withProperties(
                         lineColor(routeCasingColor.toMapLibreHex()),
@@ -236,6 +214,19 @@ internal fun NavigationMapLibre(
                 styleIsReady = true
             }
         }
+    }
+
+    LaunchedEffect(mapLibreMap, styleIsReady, alternativeRoutes) {
+        val style = mapLibreMap?.style ?: return@LaunchedEffect
+        if (!styleIsReady) return@LaunchedEffect
+        val features = alternativeRoutes.mapNotNull { points ->
+            if (points.size < 2) return@mapNotNull null
+            Feature.fromGeometry(
+                LineString.fromLngLats(points.map { Point.fromLngLat(it.longitude, it.latitude) })
+            )
+        }
+        (style.getSource(ALTERNATE_ROUTES_SOURCE_ID) as? GeoJsonSource)
+            ?.setGeoJson(FeatureCollection.fromFeatures(features))
     }
 
     LaunchedEffect(mapLibreMap, styleIsReady, route) {
@@ -281,21 +272,6 @@ internal fun NavigationMapLibre(
         }
     }
 
-    LaunchedEffect(mapLibreMap, styleIsReady, satelliteEnabled) {
-        val style = mapLibreMap?.style ?: return@LaunchedEffect
-        if (!styleIsReady) return@LaunchedEffect
-        style.getLayer("openstreetmap-raster")?.setProperties(
-            org.maplibre.android.style.layers.PropertyFactory.visibility(
-                if (satelliteEnabled) Property.NONE else Property.VISIBLE
-            )
-        )
-        style.getLayer("esri-satellite-raster")?.setProperties(
-            org.maplibre.android.style.layers.PropertyFactory.visibility(
-                if (satelliteEnabled) Property.VISIBLE else Property.NONE
-            )
-        )
-    }
-
     LaunchedEffect(mapLibreMap, styleIsReady, isFollowingUser, location, puckBearingDegrees) {
         val map = mapLibreMap ?: return@LaunchedEffect
         if (!styleIsReady || !isFollowingUser || location == null) return@LaunchedEffect
@@ -316,10 +292,11 @@ internal fun NavigationMapLibre(
         animateRouteOverview(map, route, context.resources.displayMetrics.density)
     }
 
-    LaunchedEffect(mapLibreMap, styleIsReady, routeOverviewRequest, route) {
+    LaunchedEffect(mapLibreMap, styleIsReady, routeOverviewRequest, route, alternativeRoutes) {
         val map = mapLibreMap ?: return@LaunchedEffect
-        if (!styleIsReady || routeOverviewRequest == 0 || route.isEmpty()) return@LaunchedEffect
-        animateRouteOverview(map, route, context.resources.displayMetrics.density)
+        val overviewPoints = (listOf(route) + alternativeRoutes).flatten()
+        if (!styleIsReady || routeOverviewRequest == 0 || overviewPoints.isEmpty()) return@LaunchedEffect
+        animateRouteOverview(map, overviewPoints, context.resources.displayMetrics.density)
     }
 }
 

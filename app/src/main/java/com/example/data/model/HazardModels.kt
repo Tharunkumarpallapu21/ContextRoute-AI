@@ -1,5 +1,7 @@
 package com.example.data.model
 
+import java.util.UUID
+
 enum class HazardCategory(
     val id: String,
     val label: String,
@@ -21,6 +23,7 @@ enum class HazardCategory(
 }
 
 enum class HazardLocalStatus(val label: String) {
+    SUBMITTED("Submitted"),
     SAVED_LOCALLY("Saved Locally"),
     PENDING_SYNC("Pending Sync"),
     FAILED("Failed")
@@ -36,5 +39,12 @@ data class HazardReport(
     val photoPath: String?,
     val createdAtMillis: Long,
     val localStatus: HazardLocalStatus,
-    val syncStatusLabel: String
+    val syncStatusLabel: String,
+    val backendReportId: String? = null,
+    val idempotencyKey: String = UUID.nameUUIDFromBytes(reportId.toByteArray()).toString(),
+    val verificationStatus: String? = null,
+    val source: String? = null,
+    val distanceMeters: Double? = null,
+    val expiresAtMillis: Long? = null,
+    val feedFreshness: String? = null
 )

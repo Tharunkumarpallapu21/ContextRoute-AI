@@ -26,7 +26,7 @@ import com.example.data.model.VehicleType
 import com.example.data.provider.GeocodingProvider
 import com.example.data.provider.LocalIndiaDirectorySearch
 import com.example.data.provider.NominatimOsmGeocodingProvider
-import com.example.data.provider.OsrmRoutingProvider
+import com.example.data.provider.BackendRoutingProvider
 import com.example.data.model.WizardRoadPreference
 import com.example.data.model.WizardRoutePriority
 import com.example.data.model.WizardTravelContext
@@ -102,8 +102,8 @@ class ContextRouteFullTest {
     }
 
     @Test
-    fun `osrm routing parser caps at 3 routes, extracts highways, matches nearby hazards, and never invents on error`() {
-        val sampleOsrmJson = """
+    fun `Valhalla routing parser caps at 3 routes, extracts highways, matches nearby hazards, and never invents on error`() {
+        val sampleBackendRouteJson = """
             {
               "code": "Ok",
               "routes": [
@@ -178,8 +178,8 @@ class ContextRouteFullTest {
             routePreferences = setOf(RoutePreferenceOption.AVOID_TOLLS, RoutePreferenceOption.BETTER_ROAD_QUALITY)
         )
 
-        val result = OsrmRoutingProvider.parseOsrmRouteJson(
-            rawJson = sampleOsrmJson,
+        val result = BackendRoutingProvider.parseBackendRouteJson(
+            rawJson = sampleBackendRouteJson,
             preferences = prefs,
             localHazards = listOf(nearbyHazard),
             profileUsed = "driving"
@@ -195,7 +195,7 @@ class ContextRouteFullTest {
         assertEquals(1, firstRoute.nearbyHazards.size)
         assertTrue(firstRoute.preferenceCaveats.any { it.contains("toll-free", ignoreCase = true) })
 
-        val unavailable = OsrmRoutingProvider.parseOsrmRouteJson(
+        val unavailable = BackendRoutingProvider.parseBackendRouteJson(
             rawJson = """{"code":"NoRoute","message":"Impossible route"}""",
             preferences = prefs,
             localHazards = emptyList(),
@@ -268,20 +268,8 @@ class ContextRouteFullTest {
     }
 
     @Test
-    fun `emergency repository covers all facility types with honest phone metadata`() {
-        val facilities = LocalEmergencyRepository().getAllEmergencyFacilities()
-        val types = facilities.map { it.type }.toSet()
-        assertTrue(types.contains(EmergencyFacilityType.HOSPITALS))
-        assertTrue(types.contains(EmergencyFacilityType.EMERGENCY_MEDICAL))
-        assertTrue(types.contains(EmergencyFacilityType.POLICE_STATIONS))
-        assertTrue(types.contains(EmergencyFacilityType.OTHER))
-        assertTrue(facilities.all { it.isDemoData })
-        // Hospitals with unverified direct numbers must stay null rather than invented
-        val hospitals = facilities.filter { it.type == EmergencyFacilityType.HOSPITALS }
-        assertTrue(hospitals.all { it.phoneNumber == null })
-        // Police stations reference official 112
-        val police = facilities.filter { it.type == EmergencyFacilityType.POLICE_STATIONS }
-        assertTrue(police.all { it.phoneNumber == "112" })
+    fun `emergency repository does not expose synthetic facilities`() {
+        assertTrue(LocalEmergencyRepository().getAllEmergencyFacilities().isEmpty())
     }
 
     @Test
@@ -295,7 +283,8 @@ class ContextRouteFullTest {
                 start: GeoPoint,
                 destination: GeoPoint,
                 preferences: TravelPreferencesState,
-                localHazards: List<HazardReport>
+                localHazards: List<HazardReport>,
+                forceRefresh: Boolean
             ): RoutingResult = RoutingResult.Unavailable("Offline", "No network")
         }
 
@@ -351,7 +340,8 @@ class ContextRouteFullTest {
                 start: GeoPoint,
                 destination: GeoPoint,
                 preferences: TravelPreferencesState,
-                localHazards: List<HazardReport>
+                localHazards: List<HazardReport>,
+                forceRefresh: Boolean
             ): RoutingResult = RoutingResult.Unavailable("Offline", "No network")
         }
 
@@ -409,7 +399,7 @@ class ContextRouteFullTest {
         val prefs = vm.uiState.value.wizardState.toTravelPreferencesState()
         assertEquals(TravelPurpose.FAMILY_TRIP, prefs.selectedPurpose)
         assertTrue(prefs.travellingWith.contains(TravellingWithOption.FAMILY))
-        assertEquals(VehicleType.CAR, prefs.selectedVehicle)
+        assertEquals(VehicleType.SUV, prefs.selectedVehicle)
         assertTrue(prefs.routePreferences.contains(RoutePreferenceOption.AVOID_TOLLS))
 
         // Reset to Step 1

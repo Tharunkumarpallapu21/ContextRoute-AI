@@ -57,10 +57,15 @@ enum class WizardVehicleType(
         label = "SUV",
         description = "Compact & full-size SUVs with higher ground clearance"
     ),
-    AUTO_CAB(
-        id = "auto_cab",
-        label = "Auto / Cab",
-        description = "Three-wheeler autos and booked city taxis"
+    AUTO(
+        id = "auto",
+        label = "Auto Rickshaw",
+        description = "Three-wheeler passenger auto"
+    ),
+    TAXI(
+        id = "taxi",
+        label = "Taxi / Cab",
+        description = "Passenger car taxi"
     ),
     BUS(
         id = "bus",
@@ -94,6 +99,11 @@ enum class WizardRoadPreference(
         label = "Avoid Narrow / Broken Roads",
         description = "Bypass narrow congested lanes and damaged shoulders"
     ),
+    LOW_CLEARANCE_ROADS(
+        id = "low_clearance",
+        label = "Avoid Low-Clearance Roads",
+        description = "Avoid bridges and underpasses with insufficient vehicle clearance where verified data exists"
+    ),
     AVOID_STEEP_GHATS(
         id = "avoid_ghats",
         label = "Avoid Steep Ghats",
@@ -113,7 +123,7 @@ enum class WizardRoutePriority(
 ) {
     SAFEST_ROUTE(
         id = "safest",
-        label = "Safest Route",
+        label = "Consider Community Reports",
         description = "Considers community reports, surface quality & road width"
     ),
     FASTEST_ROUTE(
@@ -142,7 +152,7 @@ data class RouteWizardState(
     val step: Int = 1,
     val selectedContext: WizardTravelContext = WizardTravelContext.DAILY_COMMUTE,
     val selectedVehicle: WizardVehicleType = WizardVehicleType.CAR,
-    val roadPreferences: Set<WizardRoadPreference> = setOf(WizardRoadPreference.SMOOTH_PAVED),
+    val roadPreferences: Set<WizardRoadPreference> = emptySet(),
     val routePriorities: Set<WizardRoutePriority> = setOf(WizardRoutePriority.FASTEST_ROUTE)
 ) {
     fun toTravelPreferencesState(): TravelPreferencesState {
@@ -151,7 +161,7 @@ data class RouteWizardState(
             WizardTravelContext.FAMILY_TRIP -> TravelPurpose.FAMILY_TRIP
             WizardTravelContext.SOLO_TRAVEL -> TravelPurpose.TOURISM
             WizardTravelContext.EMERGENCY_URGENT -> TravelPurpose.URGENT_TRAVEL
-            WizardTravelContext.NIGHT_TRAVEL -> TravelPurpose.DAILY_COMMUTE
+            WizardTravelContext.NIGHT_TRAVEL -> TravelPurpose.NIGHT_TRAVEL
             WizardTravelContext.SIGHTSEEING -> TravelPurpose.TOURISM
         }
 
@@ -163,8 +173,11 @@ data class RouteWizardState(
 
         val vehicle = when (selectedVehicle) {
             WizardVehicleType.TWO_WHEELER -> VehicleType.TWO_WHEELER
-            WizardVehicleType.CAR, WizardVehicleType.SUV, WizardVehicleType.HEAVY_VEHICLE -> VehicleType.CAR
-            WizardVehicleType.AUTO_CAB -> VehicleType.AUTO
+            WizardVehicleType.CAR -> VehicleType.CAR
+            WizardVehicleType.SUV -> VehicleType.SUV
+            WizardVehicleType.HEAVY_VEHICLE -> VehicleType.HEAVY_VEHICLE
+            WizardVehicleType.AUTO -> VehicleType.AUTO
+            WizardVehicleType.TAXI -> VehicleType.TAXI
             WizardVehicleType.BUS -> VehicleType.BUS
         }
 
@@ -173,20 +186,40 @@ data class RouteWizardState(
             routePrefs.add(RoutePreferenceOption.AVOID_TOLLS)
         }
         if (roadPreferences.contains(WizardRoadPreference.SMOOTH_PAVED) ||
-            roadPreferences.contains(WizardRoadPreference.AVOID_NARROW_BROKEN) ||
-            routePriorities.contains(WizardRoutePriority.SAFEST_ROUTE)
+            roadPreferences.contains(WizardRoadPreference.AVOID_NARROW_BROKEN)
         ) {
             routePrefs.add(RoutePreferenceOption.BETTER_ROAD_QUALITY)
         }
+        if (routePriorities.contains(WizardRoutePriority.SAFEST_ROUTE)) {
+            routePrefs.add(RoutePreferenceOption.CONSIDER_COMMUNITY_REPORTS)
+        }
         if (routePriorities.contains(WizardRoutePriority.AVOID_HEAVY_TRAFFIC)) {
-            routePrefs.add(RoutePreferenceOption.AVOID_HIGHWAYS)
+            routePrefs.add(RoutePreferenceOption.AVOID_HEAVY_TRAFFIC)
+        }
+        if (roadPreferences.contains(WizardRoadPreference.LOW_CLEARANCE_ROADS)) {
+            routePrefs.add(RoutePreferenceOption.AVOID_LOW_CLEARANCE_ROADS)
         }
 
         return TravelPreferencesState(
             selectedPurpose = purpose,
             travellingWith = companions,
             selectedVehicle = vehicle,
-            routePreferences = routePrefs
+            routePreferences = routePrefs,
+            unsupportedSelections = buildSet {
+                if (vehicle != VehicleType.CAR && vehicle != VehicleType.WALKING) add("The current Valhalla service uses a generic driving profile; ${vehicle.label} restrictions are not validated.")
+                if (vehicle == VehicleType.WALKING) add("The current configured Valhalla service does not provide a walking profile.")
+                if (routePriorities.contains(WizardRoutePriority.AVOID_HEAVY_TRAFFIC)) add("Live traffic data unavailable; traffic avoidance cannot currently change route ranking.")
+                if (routePriorities.contains(WizardRoutePriority.AVOID_TOLLS)) add("Current routing provider cannot guarantee toll-free roads.")
+                if (routePriorities.contains(WizardRoutePriority.SAFEST_ROUTE)) add("No verified safety ranking is available; community reports are unverified context only.")
+                if (routePriorities.contains(WizardRoutePriority.FUEL_EFFICIENT)) add("Fuel-efficiency and stop-and-go data are unavailable.")
+                if (selectedContext == WizardTravelContext.NIGHT_TRAVEL) add("Night travel is recorded, but verified road-lighting and open-facility data are unavailable.")
+                if (selectedContext == WizardTravelContext.EMERGENCY_URGENT) add("Urgent travel uses a static route estimate; emergency dispatch and verified emergency-facility prioritization are not integrated.")
+                if (roadPreferences.contains(WizardRoadPreference.NATIONAL_HIGHWAYS)) add("National-highway prioritization is not supported by the current route provider.")
+                if (roadPreferences.contains(WizardRoadPreference.SMOOTH_PAVED) || roadPreferences.contains(WizardRoadPreference.AVOID_NARROW_BROKEN)) add("Verified road-surface and road-width data are unavailable.")
+                if (roadPreferences.contains(WizardRoadPreference.LOW_CLEARANCE_ROADS)) add("Verified bridge and road clearance data are unavailable.")
+                if (roadPreferences.contains(WizardRoadPreference.AVOID_STEEP_GHATS)) add("Verified gradient and ghat restriction data are unavailable.")
+                if (roadPreferences.contains(WizardRoadPreference.WELL_LIT_ROADS)) add("Verified road-lighting data are unavailable.")
+            }
         )
     }
 }

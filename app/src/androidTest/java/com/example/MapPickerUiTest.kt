@@ -288,7 +288,7 @@ class MapPickerUiTest {
         val uiState = RoutePlannerUiState(
             startingLocation = "Start City",
             destinationLocation = "End City",
-            routingResult = RoutingResult.Success(routes = listOf(route), providerName = "OSRM", profileUsed = "driving")
+            routingResult = RoutingResult.Success(routes = listOf(route), providerName = "Valhalla", profileUsed = "driving")
         )
 
         composeTestRule.setContent {
@@ -332,7 +332,7 @@ class MapPickerUiTest {
         val uiState = RoutePlannerUiState(
             startingLocation = "Start City",
             destinationLocation = "End City",
-            routingResult = RoutingResult.Success(routes = listOf(route), providerName = "OSRM", profileUsed = "driving")
+            routingResult = RoutingResult.Success(routes = listOf(route), providerName = "Valhalla", profileUsed = "driving")
         )
 
         composeTestRule.setContent {
@@ -428,7 +428,7 @@ class MapPickerUiTest {
         val uiState = RoutePlannerUiState(
             destinationLocation = "End City",
             isNavigating = true,
-            routingResult = RoutingResult.Success(routes = listOf(route), providerName = "OSRM", profileUsed = "driving")
+            routingResult = RoutingResult.Success(routes = listOf(route), providerName = "Valhalla", profileUsed = "driving")
         )
 
         composeTestRule.setContent {

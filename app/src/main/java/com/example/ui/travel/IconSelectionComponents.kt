@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Accessible
 import androidx.compose.material.icons.outlined.AccountBalance
+import androidx.compose.material.icons.outlined.AccessTime
 import androidx.compose.material.icons.outlined.AddRoad
 import androidx.compose.material.icons.outlined.AltRoute
 import androidx.compose.material.icons.outlined.Apartment
@@ -419,6 +420,13 @@ fun AssistanceOptionsSection(
                 clarification = AssistanceRequirement.CHILD_ASSISTANCE.clarification
             ),
             IconSelectionItem(
+                value = AssistanceRequirement.PREGNANCY_SUPPORT,
+                label = AssistanceRequirement.PREGNANCY_SUPPORT.label,
+                icon = Icons.Outlined.Accessible,
+                testTag = "assistance_pregnancy",
+                clarification = AssistanceRequirement.PREGNANCY_SUPPORT.clarification
+            ),
+            IconSelectionItem(
                 value = AssistanceRequirement.OTHER_SUPPORT,
                 label = AssistanceRequirement.OTHER_SUPPORT.label,
                 icon = Icons.Outlined.HelpOutline,
@@ -463,6 +471,18 @@ fun VehicleSelectionGrid(
                 label = VehicleType.CAR.label,
                 icon = Icons.Outlined.DirectionsCar,
                 testTag = "vehicle_car"
+            ),
+            IconSelectionItem(
+                value = VehicleType.SUV,
+                label = VehicleType.SUV.label,
+                icon = Icons.Outlined.DirectionsCar,
+                testTag = "vehicle_suv"
+            ),
+            IconSelectionItem(
+                value = VehicleType.HEAVY_VEHICLE,
+                label = VehicleType.HEAVY_VEHICLE.label,
+                icon = Icons.Outlined.DirectionsBus,
+                testTag = "vehicle_heavy"
             ),
             IconSelectionItem(
                 value = VehicleType.AUTO,
@@ -572,6 +592,8 @@ fun vehicleIconFor(vehicle: VehicleType?): ImageVector {
     return when (vehicle) {
         VehicleType.TWO_WHEELER -> Icons.Outlined.TwoWheeler
         VehicleType.CAR -> Icons.Outlined.DirectionsCar
+        VehicleType.SUV -> Icons.Outlined.DirectionsCar
+        VehicleType.HEAVY_VEHICLE -> Icons.Outlined.DirectionsBus
         VehicleType.AUTO -> Icons.Outlined.ElectricRickshaw
         VehicleType.TAXI -> Icons.Outlined.LocalTaxi
         VehicleType.BUS -> Icons.Outlined.DirectionsBus
@@ -588,6 +610,7 @@ fun purposeIconFor(purpose: TravelPurpose?): ImageVector {
         TravelPurpose.FAMILY_TRIP -> Icons.Outlined.Groups
         TravelPurpose.WORK -> Icons.Outlined.Apartment
         TravelPurpose.URGENT_TRAVEL -> Icons.Outlined.ErrorOutline
+        TravelPurpose.NIGHT_TRAVEL -> Icons.Outlined.AccessTime
         null -> Icons.Outlined.Explore
     }
 }

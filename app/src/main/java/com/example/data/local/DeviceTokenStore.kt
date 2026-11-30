@@ -20,6 +20,7 @@ data class GuestCredentials(
     val recoverySecret: String?
 )
 
+@Deprecated("Superseded by GuestIdentityStore and BackendApiClient; do not use the legacy X-Guest-Token flow.")
 class DeviceTokenStore(private val context: Context) {
 
     private val installationIdKey = stringPreferencesKey("guest_installation_id")
@@ -35,7 +36,7 @@ class DeviceTokenStore(private val context: Context) {
             return current
         }
 
-        val generated = "inst_${UUID.randomUUID().toString().replace("-", "")}"
+        val generated = UUID.randomUUID().toString()
         context.guestAuthDataStore.edit { prefs ->
             prefs[installationIdKey] = generated
         }

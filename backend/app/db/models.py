@@ -268,6 +268,23 @@ class RoadConditionReport(Base):
     properties: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
 
 
+class ProviderCacheEntry(Base):
+    __tablename__ = "provider_cache_entries"
+    __table_args__ = (
+        Index("ix_provider_cache_entries_cache_key", "cache_key", unique=True),
+        Index("ix_provider_cache_entries_provider_name", "provider_name"),
+        Index("ix_provider_cache_entries_expires_at", "expires_at"),
+    )
+
+    id: Mapped[UUID] = mapped_column(PostgreSQLUUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()"))
+    cache_key: Mapped[str] = mapped_column(String(255))
+    provider_name: Mapped[str] = mapped_column(String(50))
+    endpoint_type: Mapped[str] = mapped_column(String(50))
+    response_payload: Mapped[Any] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=text("NOW()"))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class SyncEvent(Base):
     __tablename__ = "sync_events"
     __table_args__ = (

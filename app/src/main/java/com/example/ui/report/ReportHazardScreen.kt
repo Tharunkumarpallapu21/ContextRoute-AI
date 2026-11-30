@@ -213,6 +213,11 @@ fun ReportHazardScreen(
                         style = MaterialTheme.typography.bodySmall
                     )
                     Text(
+                        text = report.syncStatusLabel,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
                         text = "Location: ${report.locationName}",
                         style = MaterialTheme.typography.bodyMedium
                     )
@@ -234,6 +239,14 @@ fun ReportHazardScreen(
                 }
             },
             confirmButton = {
+                if (report.localStatus == com.example.data.model.HazardLocalStatus.FAILED) {
+                    TextButton(
+                        onClick = { viewModel.retryFailedReport(report.reportId) },
+                        enabled = uiState.retryingReportId == null
+                    ) {
+                        Text(if (uiState.retryingReportId == report.reportId) "Retrying..." else "Retry sync")
+                    }
+                }
                 TextButton(onClick = viewModel::closeReportDetails) {
                     Text("Close")
                 }

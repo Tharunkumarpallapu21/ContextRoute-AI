@@ -81,11 +81,7 @@ class CategoryResultsViewModel(
         repository.getCategoryById(categoryId) ?: ExploreCategoryType.TOURIST_PLACES
 
     private val rawCategoryDestinations: List<Destination> =
-        if (category == ExploreCategoryType.NEARBY_PLACES) {
-            repository.getAllDestinations()
-        } else {
-            repository.getDestinationsByCategory(category)
-        }
+        repository.getDestinationsByCategory(category)
 
     private val _uiState = MutableStateFlow(
         CategoryResultsUiState(

@@ -496,12 +496,12 @@ fun EmergencyAssistanceScreen(
                                 modifier = Modifier.weight(1f)
                             )
                             HelplineCard(
-                                number = "108",
-                                title = "Ambulance",
-                                subtitle = "24x7 Medical dispatch",
+                                number = "102",
+                                title = "National Ambulance Service",
+                                subtitle = "Ambulance helpline; local availability may vary",
                                 icon = Icons.Outlined.MedicalServices,
                                 isRed = true,
-                                onClick = { openDialer("108") },
+                                onClick = { openDialer("102") },
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -520,8 +520,8 @@ fun EmergencyAssistanceScreen(
                             )
                             HelplineCard(
                                 number = "1073",
-                                title = "Highway Helpline",
-                                subtitle = "NHAI Roadside assistance",
+                                title = "Road Accident Helpline",
+                                subtitle = "Road accident assistance",
                                 icon = Icons.Outlined.Shield,
                                 isRed = false,
                                 onClick = { openDialer("1073") },
@@ -616,7 +616,7 @@ fun EmergencyAssistanceScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Nearest 24x7 Hospitals & Trauma Centers",
+                            text = "Nearby hospitals and emergency facilities",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onBackground
@@ -631,7 +631,23 @@ fun EmergencyAssistanceScreen(
                     it.facility.type == EmergencyFacilityType.HOSPITALS || it.facility.type == EmergencyFacilityType.EMERGENCY_MEDICAL
                 }.take(3)
 
-                if (nearbyHospitals.isNotEmpty()) {
+                if (nearbyHospitals.isEmpty()) {
+                    item(key = "emergency_facilities_unavailable") {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                        ) {
+                            Text(
+                                text = "A verified nearby emergency-facility directory is not connected. Facility availability cannot be confirmed here. Use the emergency dialer actions above if needed.",
+                                modifier = Modifier.padding(16.dp),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                } else {
                     items(nearbyHospitals, key = { it.facility.facilityId }) { item ->
                         val facility = item.facility
                         Surface(

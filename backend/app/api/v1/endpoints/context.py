@@ -112,7 +112,7 @@ def nearby_traffic(
                 key=("unavailable", "stale", "cached", "recently_refreshed", "live").index,
             ),
             is_cached=bool(rows),
-            attribution="OSRM estimates are not traffic-aware; values here are provider observations only.",
+            attribution="Static route estimates are not traffic-aware; values here are provider observations only.",
         ),
     )
 

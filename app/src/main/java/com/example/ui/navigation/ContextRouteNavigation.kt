@@ -283,6 +283,7 @@ fun ContextRouteApp(
                                 onOpenTargetSearch = routePlannerViewModel::openLocationSearch,
                                 onCloseSubmode = routePlannerViewModel::closeLocationSearchSubmode,
                                 onSearchQueryChange = routePlannerViewModel::onLocationSearchQueryChange,
+                                onSearchOnline = routePlannerViewModel::searchLocationProvider,
                                 onSelectPlace = routePlannerViewModel::selectGeocodedPlace,
                                 onUseCurrentGps = {
                                     routePlannerViewModel.useCurrentGpsForStartingLocation()
@@ -325,6 +326,7 @@ fun ContextRouteApp(
                                 onOpenTargetSearch = routePlannerViewModel::openLocationSearch,
                                 onCloseSubmode = routePlannerViewModel::closeLocationSearchSubmode,
                                 onSearchQueryChange = routePlannerViewModel::onLocationSearchQueryChange,
+                                onSearchOnline = routePlannerViewModel::searchLocationProvider,
                                 onSelectPlace = routePlannerViewModel::selectGeocodedPlace,
                                 onUseCurrentGps = {},
                                 onOpenMapPicker = routePlannerViewModel::openMapPicker,
@@ -617,7 +619,6 @@ fun ContextRouteApp(
                                 uiState = profileUiState,
                                 onBackClick = { homeNavController.popBackStack() },
                                 onAppearanceModeSelected = profileViewModel::setAppearanceMode,
-                                onToggleOsmTiles = profileViewModel::setShowOsmTiles,
                                 onToggleZoomControls = profileViewModel::setShowMapZoomControls,
                                 onOpenVehiclePreferences = {
                                     homeNavController.navigate(HomeRoutes.VEHICLE_PREFERENCES)

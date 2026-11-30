@@ -244,7 +244,7 @@ fun HomeMapScreen(
             if (!uiState.isNetworkAvailable) {
                 MapStatusBanner(
                     icon = Icons.Outlined.WifiOff,
-                    message = "Offline mode: showing local vector map base. Live tiles & online routing need internet.",
+                    message = "Offline: previously cached map content may appear. Online search and route calculation need internet.",
                     actionLabel = null,
                     onActionClick = {}
                 )

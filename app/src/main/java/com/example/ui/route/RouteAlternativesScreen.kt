@@ -56,7 +56,6 @@ import com.example.data.model.AppSettingsState
 import com.example.data.model.GeoPoint
 import com.example.data.model.RouteAlternative
 import com.example.data.model.RoutingResult
-import com.example.ui.map.InteractiveVectorMap
 import com.example.ui.navigation.RoutePlannerUiState
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -132,19 +131,22 @@ fun RouteAlternativesScreen(
                         .weight(0.42f)
                         .background(MaterialTheme.colorScheme.surfaceVariant)
                 ) {
-                    InteractiveVectorMap(
-                        centerPoint = uiState.mapCenter,
-                        zoomLevel = uiState.mapZoom,
-                        onViewportChanged = onViewportChanged,
-                        userGpsLocation = uiState.userGpsLocation,
-                        startLocation = uiState.startSelection.coordinates,
-                        destinationLocation = uiState.destinationSelection.coordinates,
-                        routes = routes,
-                        selectedRouteIndex = uiState.selectedRouteIndex,
+                    NavigationMapLibre(
+                        route = routes.getOrNull(uiState.selectedRouteIndex)?.geometry.orEmpty(),
+                        alternativeRoutes = routes.mapIndexedNotNull { index, candidate ->
+                            candidate.geometry.takeIf { index != uiState.selectedRouteIndex && it.size > 1 }
+                        },
+                        location = uiState.userGpsLocation,
+                        puckBearingDegrees = 0.0,
+                        isFollowingUser = false,
+                        routeOverviewRequest = 1,
                         hazards = uiState.localHazards,
-                        showOsmTiles = settings.showOsmTiles,
-                        allowNetworkTiles = uiState.isNetworkAvailable,
-                        attributionBottomPaddingDp = 8
+                        routeColor = MaterialTheme.colorScheme.primary,
+                        routeCasingColor = MaterialTheme.colorScheme.surface,
+                        puckColor = MaterialTheme.colorScheme.primary,
+                        puckSurfaceColor = MaterialTheme.colorScheme.surface,
+                        onGestureDetected = {},
+                        onViewportChanged = onViewportChanged
                     )
                 }
 
@@ -170,7 +172,7 @@ fun RouteAlternativesScreen(
                                 ) {
                                     CircularProgressIndicator()
                                     Text(
-                                        text = "Requesting real routes from OSRM...",
+                                        text = "Requesting real routes from Valhalla...",
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )

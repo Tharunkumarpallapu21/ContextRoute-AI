@@ -10,9 +10,9 @@ logger = logging.getLogger(__name__)
 
 class NominatimClient:
     def __init__(self):
-        self.base_url = settings.NOMINATIM_BASE_URL.rstrip("/")
-        self.timeout = settings.EXTERNAL_PROVIDER_TIMEOUT_SECONDS
-        self.user_agent = settings.EXTERNAL_PROVIDER_USER_AGENT
+        self.base_url = settings.nominatim_base_url.rstrip("/")
+        self.timeout = settings.external_provider_timeout_seconds
+        self.user_agent = settings.external_provider_user_agent
         self._lock = asyncio.Lock()
         self._last_request_time = 0.0
 

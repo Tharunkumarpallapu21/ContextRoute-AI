@@ -27,6 +27,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -39,6 +41,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MyLocation
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.AddRoad
 import androidx.compose.material.icons.outlined.AltRoute
 import androidx.compose.material.icons.outlined.BusinessCenter
@@ -46,6 +49,7 @@ import androidx.compose.material.icons.outlined.Construction
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.DirectionsBus
 import androidx.compose.material.icons.outlined.DirectionsCar
+import androidx.compose.material.icons.outlined.ElectricRickshaw
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Groups
@@ -89,7 +93,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -103,6 +106,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
@@ -135,6 +139,7 @@ fun LocationSearchScreen(
     onOpenTargetSearch: (LocationSearchTarget) -> Unit,
     onCloseSubmode: () -> Unit,
     onSearchQueryChange: (String) -> Unit,
+    onSearchOnline: () -> Unit,
     onSelectPlace: (LocationSearchTarget, GeocodedPlace) -> Unit,
     onUseCurrentGps: () -> Unit,
     onOpenMapPicker: (LocationSearchTarget) -> Unit,
@@ -189,6 +194,7 @@ fun LocationSearchScreen(
                     onCloseSubmode()
                 },
                 onQueryChange = onSearchQueryChange,
+                onSearchOnline = onSearchOnline,
                 onSelectPlace = { place ->
                     keyboardController?.hide()
                     onSelectPlace(uiState.activeSearchTarget, place)
@@ -219,6 +225,7 @@ fun LocationSearchScreen(
                     onBackClick()
                 },
                 onQueryChange = onSearchQueryChange,
+                onSearchOnline = onSearchOnline,
                 onSelectPlace = { place ->
                     keyboardController?.hide()
                     onSelectPlace(LocationSearchTarget.DESTINATION, place)
@@ -390,6 +397,7 @@ private fun FocusedLocationSearchView(
     uiState: RoutePlannerUiState,
     onBackClick: () -> Unit,
     onQueryChange: (String) -> Unit,
+    onSearchOnline: () -> Unit,
     onSelectPlace: (GeocodedPlace) -> Unit,
     onUseCurrentGps: () -> Unit,
     onChooseFromMap: () -> Unit,
@@ -466,11 +474,21 @@ private fun FocusedLocationSearchView(
                 onValueChange = onQueryChange,
                 placeholder = { Text(placeholderText) },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = {
+                    keyboardController?.hide()
+                    onSearchOnline()
+                }),
                 shape = RoundedCornerShape(14.dp),
                 trailingIcon = {
-                    if (uiState.searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { onQueryChange("") }) {
-                            Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.clear_search))
+                    Row {
+                        IconButton(onClick = onSearchOnline, enabled = uiState.searchQuery.trim().length >= 2) {
+                            Icon(Icons.Filled.Search, contentDescription = "Search OpenStreetMap")
+                        }
+                        if (uiState.searchQuery.isNotEmpty()) {
+                            IconButton(onClick = { onQueryChange("") }) {
+                                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.clear_search))
+                            }
                         }
                     }
                 },
@@ -484,7 +502,17 @@ private fun FocusedLocationSearchView(
                     .testTag("focused_location_search_input")
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
+            TextButton(
+                onClick = onSearchOnline,
+                enabled = uiState.searchQuery.trim().length >= 2,
+                modifier = Modifier.align(Alignment.End)
+            ) {
+                Icon(Icons.Filled.Search, contentDescription = null)
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("Search OpenStreetMap")
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
 
             // Mandatory action items immediately below input
             if (isStart) {
@@ -621,7 +649,7 @@ private fun FocusedLocationSearchView(
                 if (uiState.providerPlaces.isNotEmpty()) {
                     item(key = "osm_header") {
                         Text(
-                            text = "OpenStreetMap Results",
+                            text = if (uiState.providerSearchMessage?.contains("Local", ignoreCase = true) == true) "Local Directory Results" else "OpenStreetMap Results",
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.padding(vertical = 4.dp)
@@ -1164,7 +1192,8 @@ private fun Step3VehicleSelectionContent(
                     WizardVehicleType.TWO_WHEELER -> Icons.Outlined.TwoWheeler
                     WizardVehicleType.CAR -> Icons.Outlined.DirectionsCar
                     WizardVehicleType.SUV -> Icons.Outlined.DirectionsCar
-                    WizardVehicleType.AUTO_CAB -> Icons.Outlined.LocalTaxi
+                    WizardVehicleType.AUTO -> Icons.Outlined.ElectricRickshaw
+                    WizardVehicleType.TAXI -> Icons.Outlined.LocalTaxi
                     WizardVehicleType.BUS -> Icons.Outlined.DirectionsBus
                     WizardVehicleType.HEAVY_VEHICLE -> Icons.Outlined.LocalShipping
                 }
@@ -1208,6 +1237,7 @@ private fun Step4RoadPreferencesContent(
                     WizardRoadPreference.NATIONAL_HIGHWAYS -> Icons.Outlined.AltRoute
                     WizardRoadPreference.SMOOTH_PAVED -> Icons.Outlined.AddRoad
                     WizardRoadPreference.AVOID_NARROW_BROKEN -> Icons.Outlined.Construction
+                    WizardRoadPreference.LOW_CLEARANCE_ROADS -> Icons.Outlined.ErrorOutline
                     WizardRoadPreference.AVOID_STEEP_GHATS -> Icons.Outlined.Terrain
                     WizardRoadPreference.WELL_LIT_ROADS -> Icons.Outlined.Lightbulb
                 }

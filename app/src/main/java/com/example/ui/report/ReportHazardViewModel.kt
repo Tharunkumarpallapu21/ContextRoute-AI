@@ -2,6 +2,7 @@ package com.example.ui.report
 
 import android.app.Application
 import android.net.Uri
+import com.example.ContextRouteApplication
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.local.HazardReportStore
@@ -45,6 +46,7 @@ data class ReportHazardUiState(
     val lastSavedReport: HazardReport? = null,
     val reportHistory: List<HazardReport> = emptyList(),
     val viewingReport: HazardReport? = null,
+    val retryingReportId: String? = null,
     val showHistoryTab: Boolean = false,
     val showMapPickerDialog: Boolean = false,
     val pickerCenter: GeoPoint = GeoPoint(22.5937, 78.9629),
@@ -65,7 +67,17 @@ class ReportHazardViewModel(application: Application) : AndroidViewModel(applica
     init {
         viewModelScope.launch {
             store.reportsFlow.collect { history ->
-                _uiState.update { it.copy(reportHistory = history) }
+                _uiState.update { current ->
+                    current.copy(
+                        reportHistory = history,
+                        lastSavedReport = current.lastSavedReport?.let { saved ->
+                            history.firstOrNull { it.reportId == saved.reportId } ?: saved
+                        },
+                        viewingReport = current.viewingReport?.let { selected ->
+                            history.firstOrNull { it.reportId == selected.reportId }
+                        }
+                    )
+                }
             }
         }
     }
@@ -269,6 +281,7 @@ class ReportHazardViewModel(application: Application) : AndroidViewModel(applica
                         step = ReportFlowStep.CONFIRMATION
                     )
                 }
+                (getApplication<Application>() as? ContextRouteApplication)?.requestHazardSync()
             }.onFailure { err ->
                 _uiState.update {
                     it.copy(
@@ -283,8 +296,8 @@ class ReportHazardViewModel(application: Application) : AndroidViewModel(applica
     suspend fun submitQuickReport(
         category: HazardCategory,
         location: GeoPoint?
-    ): Result<HazardReport> =
-        store.saveReport(
+    ): Result<HazardReport> {
+        val result = store.saveReport(
             category = category,
             description = "",
             latitude = location?.latitude,
@@ -294,6 +307,11 @@ class ReportHazardViewModel(application: Application) : AndroidViewModel(applica
             } ?: "Location not specified",
             photoPath = null
         )
+        if (result.isSuccess) {
+            (getApplication<Application>() as? ContextRouteApplication)?.requestHazardSync()
+        }
+        return result
+    }
 
     fun startNewReport() {
         _uiState.update {
@@ -320,6 +338,18 @@ class ReportHazardViewModel(application: Application) : AndroidViewModel(applica
 
     fun closeReportDetails() {
         _uiState.update { it.copy(viewingReport = null) }
+    }
+
+    fun retryFailedReport(reportId: String) {
+        if (_uiState.value.retryingReportId != null) return
+        _uiState.update { it.copy(retryingReportId = reportId) }
+        viewModelScope.launch {
+            val result = store.retryFailedReport(reportId)
+            if (result.isSuccess) {
+                (getApplication<Application>() as? ContextRouteApplication)?.requestHazardSync()
+            }
+            _uiState.update { it.copy(retryingReportId = null) }
+        }
     }
 
     fun deleteReport(reportId: String) {

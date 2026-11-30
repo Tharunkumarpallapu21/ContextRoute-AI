@@ -29,7 +29,7 @@ class ExploreHomeTest {
     private val nearbyRepository = LocalNearbyRepository()
 
     @Test
-    fun `all 12 approved categories are present and populated`() {
+    fun `all 12 approved categories are present and Nearby remains empty without a provider`() {
         val categories = exploreRepository.getCategories()
         assertEquals(12, categories.size)
         assertEquals(
@@ -52,7 +52,28 @@ class ExploreHomeTest {
         categories.forEach { category ->
             assertNotNull(exploreRepository.getCategoryById(category.id))
             val items = exploreRepository.getDestinationsByCategory(category)
-            assertTrue("Category ${category.title} should have destinations", items.isNotEmpty())
+            if (category == ExploreCategoryType.NEARBY_PLACES) {
+                assertTrue("Nearby Places must remain empty until a real nearby provider is connected", items.isEmpty())
+            } else {
+                assertTrue("Category ${category.title} should have curated destinations", items.isNotEmpty())
+            }
+        }
+    }
+
+    @Test
+    fun `destination galleries contain only destination-specific photos`() {
+        val genuineDestinationPhotos = setOf(
+            R.drawable.img_dest_taj_mahal,
+            R.drawable.img_dest_munnar,
+            R.drawable.img_dest_hampi,
+            R.drawable.img_dest_jaipur,
+            R.drawable.img_dest_varanasi
+        )
+        exploreRepository.getAllDestinations().forEach { destination ->
+            assertTrue(
+                "Gallery for ${destination.destinationName} must not use generic category art",
+                destination.images.all { it in genuineDestinationPhotos }
+            )
         }
     }
 
@@ -166,30 +187,15 @@ class ExploreHomeTest {
     }
 
     @Test
-    fun `nearby repository covers all required facility categories, manual cities, and plan route`() {
-        val places = nearbyRepository.getAllNearbyPlaces()
-        val categories = places.map { it.category }.toSet()
-
-        assertTrue(categories.contains(NearbyFacilityCategory.TOURIST_ATTRACTIONS))
-        assertTrue(categories.contains(NearbyFacilityCategory.RESTAURANTS_FOOD))
-        assertTrue(categories.contains(NearbyFacilityCategory.HOSPITALS))
-        assertTrue(categories.contains(NearbyFacilityCategory.FUEL_STATIONS))
-        assertTrue(categories.contains(NearbyFacilityCategory.PARKING))
-        assertTrue(categories.contains(NearbyFacilityCategory.OTHER_FACILITIES))
+    fun `nearby repository does not return fabricated places without a verified provider`() {
+        assertTrue(nearbyRepository.getAllNearbyPlaces().isEmpty())
         assertTrue(nearbyRepository.getManualCities().size >= 10)
-        assertTrue(places.all { it.isDemoData })
-
-        val routeVm = RoutePlannerViewModel()
-        routeVm.onStartingLocationChange("Agra Cantt")
-        routeVm.planRouteToNearbyPlace(places.first())
-        assertEquals("Agra Cantt", routeVm.uiState.value.startingLocation)
-        assertTrue(routeVm.uiState.value.destinationLocation.contains(places.first().name))
     }
 
     @Test
     fun `travel context, travelling with, assistance, vehicle, and route preference options match spec`() {
         assertEquals(
-            listOf("Daily Commute", "Tourism", "Pilgrimage", "Family Trip", "Work", "Urgent Travel"),
+            listOf("Daily Commute", "Tourism", "Pilgrimage", "Family Trip", "Work", "Urgent Travel", "Night Travel"),
             TravelPurpose.entries.map { it.label }
         )
         assertEquals(
@@ -197,21 +203,21 @@ class ExploreHomeTest {
             TravellingWithOption.entries.map { it.label }
         )
         assertEquals(
-            listOf("Accessibility", "Mobility Support", "Senior Support", "Child Assistance", "Other Support"),
+            listOf("Accessibility", "Mobility Support", "Senior Support", "Child Assistance", "Pregnancy Support", "Other Support"),
             AssistanceRequirement.entries.map { it.label }
         )
         assertEquals(
-            listOf("Two-Wheeler", "Car", "Auto", "Taxi", "Bus", "Walking"),
+            listOf("Two-Wheeler", "Car", "Auto", "Taxi", "Bus", "SUV", "Heavy Vehicle", "Walking"),
             VehicleType.entries.map { it.label }
         )
         assertEquals(
-            listOf("Avoid Tolls", "Avoid Highways", "Better Road Quality", "Accessibility Support"),
+            listOf("Avoid Tolls", "Avoid Highways", "Avoid Low-Clearance Roads", "Avoid Heavy Traffic", "Consider Community Reports", "Better Road Quality", "Accessibility Support"),
             RoutePreferenceOption.entries.map { it.label }
         )
 
         val walkingRelevant = RoutePreferenceOption.entries.filterNot { it.requiresMotorVehicle }
         assertEquals(
-            listOf(RoutePreferenceOption.BETTER_ROAD_QUALITY, RoutePreferenceOption.ACCESSIBILITY_SUPPORT),
+            listOf(RoutePreferenceOption.CONSIDER_COMMUNITY_REPORTS, RoutePreferenceOption.BETTER_ROAD_QUALITY, RoutePreferenceOption.ACCESSIBILITY_SUPPORT),
             walkingRelevant
         )
     }

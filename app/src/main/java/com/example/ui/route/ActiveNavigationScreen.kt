@@ -1,7 +1,6 @@
 package com.example.ui.route
 
 import android.content.Intent
-import android.speech.tts.TextToSpeech
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,16 +23,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.VolumeOff
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.outlined.Emergency
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.AddAlert
 import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.ShareLocation
-import androidx.compose.material.icons.rounded.SatelliteAlt
-import androidx.compose.material.icons.rounded.Traffic
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Navigation
 import androidx.compose.material.icons.rounded.ArrowUpward
@@ -53,14 +48,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.material3.rememberStandardBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
@@ -111,12 +103,9 @@ fun LiveNavigationScreen(
     val context = LocalContext.current
     var isFollowingUser by remember { mutableStateOf(true) }
     var routeOverviewRequest by remember { mutableStateOf(0) }
-    var voiceMuted by remember { mutableStateOf(false) }
     var reportSheetVisible by remember { mutableStateOf(false) }
     var sheetMode by remember { mutableStateOf(NavigationSheetMode.MENU) }
     var directionsQuery by remember { mutableStateOf("") }
-    var trafficEnabled by remember { mutableStateOf(false) }
-    var satelliteEnabled by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
     val NavigationBlue = colors.primary
     val NavigationDarkBlue = colors.secondary
@@ -124,30 +113,6 @@ fun LiveNavigationScreen(
     val NavigationText = colors.onSurface
     val NavigationSecondaryText = colors.onSurfaceVariant
     var stableBearing by remember(route?.routeId) { mutableDoubleStateOf(0.0) }
-    var textToSpeechReady by remember { mutableStateOf(false) }
-    val textToSpeech = remember(context) {
-        TextToSpeech(context) { status ->
-            textToSpeechReady = status == TextToSpeech.SUCCESS
-        }
-    }
-    LaunchedEffect(textToSpeech, textToSpeechReady) {
-        if (textToSpeechReady) {
-            textToSpeech.setLanguage(Locale.Builder().setLanguage("en").setRegion("IN").build())
-        }
-    }
-
-    DisposableEffect(textToSpeech) {
-        onDispose {
-            textToSpeech.stop()
-            textToSpeech.shutdown()
-        }
-    }
-    LaunchedEffect(currentStep?.instruction, voiceMuted, textToSpeechReady) {
-        val instruction = currentStep?.instruction
-        if (!voiceMuted && textToSpeechReady && !instruction.isNullOrBlank()) {
-            textToSpeech.speak(instruction, TextToSpeech.QUEUE_FLUSH, null, "route-step")
-        }
-    }
 
     val snapped = remember(uiState.liveUserLocation, route?.geometry) {
         uiState.liveUserLocation?.let { point ->
@@ -201,10 +166,6 @@ fun LiveNavigationScreen(
                 onModeChange = { sheetMode = it },
                 directionsQuery = directionsQuery,
                 onDirectionsQueryChange = { directionsQuery = it },
-                trafficEnabled = trafficEnabled,
-                onTrafficChanged = { trafficEnabled = it },
-                satelliteEnabled = satelliteEnabled,
-                onSatelliteChanged = { satelliteEnabled = it },
                 contextLabel = "${uiState.wizardContext.label} • ${uiState.wizardVehicle.label}",
                 onTravelContext = onOpenTravelContext,
                 onSettings = onOpenSettings,
@@ -224,7 +185,6 @@ fun LiveNavigationScreen(
             routeCasingColor = colors.secondary,
             puckColor = colors.primary,
             puckSurfaceColor = colors.surface,
-            satelliteEnabled = satelliteEnabled,
             onGestureDetected = { isFollowingUser = false },
             onViewportChanged = onViewportChanged,
             modifier = Modifier.fillMaxSize()
@@ -349,12 +309,6 @@ fun LiveNavigationScreen(
                 contentDescription = "Re-center and follow route",
                 tint = NavigationBlue,
                 onClick = { isFollowingUser = true }
-            )
-            NavigationFloatingButton(
-                icon = if (voiceMuted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
-                contentDescription = if (voiceMuted) "Unmute voice guidance" else "Mute voice guidance",
-                tint = NavigationText,
-                onClick = { voiceMuted = !voiceMuted }
             )
             NavigationFloatingButton(
                 icon = Icons.AutoMirrored.Rounded.AltRoute,
@@ -504,10 +458,6 @@ private fun NavigationExpandedSheet(
     onModeChange: (NavigationSheetMode) -> Unit,
     directionsQuery: String,
     onDirectionsQueryChange: (String) -> Unit,
-    trafficEnabled: Boolean,
-    onTrafficChanged: (Boolean) -> Unit,
-    satelliteEnabled: Boolean,
-    onSatelliteChanged: (Boolean) -> Unit,
     contextLabel: String,
     onTravelContext: () -> Unit,
     onSettings: () -> Unit,
@@ -630,22 +580,6 @@ private fun NavigationExpandedSheet(
                         label = "Directions",
                         onClick = { onModeChange(NavigationSheetMode.DIRECTIONS) },
                         testTag = "expanded_directions"
-                    )
-                }
-                item {
-                    NavigationSwitchRow(
-                        icon = Icons.Rounded.Traffic,
-                        label = "Show traffic on map",
-                        checked = trafficEnabled,
-                        onCheckedChange = onTrafficChanged
-                    )
-                }
-                item {
-                    NavigationSwitchRow(
-                        icon = Icons.Rounded.SatelliteAlt,
-                        label = "Show satellite map",
-                        checked = satelliteEnabled,
-                        onCheckedChange = onSatelliteChanged
                     )
                 }
                 item {
@@ -912,45 +846,6 @@ private fun NavigationActionRow(
     }
 }
 
-@Composable
-private fun NavigationSwitchRow(
-    icon: ImageVector,
-    label: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    Column {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Icon(
-                icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(24.dp)
-            )
-            Text(
-                label,
-                modifier = Modifier.weight(1f),
-                color = MaterialTheme.colorScheme.onSurface,
-                style = MaterialTheme.typography.bodyLarge
-            )
-            Switch(
-                checked = checked,
-                onCheckedChange = onCheckedChange,
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-                    checkedTrackColor = MaterialTheme.colorScheme.primary,
-                    uncheckedThumbColor = MaterialTheme.colorScheme.outline,
-                    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant
-                )
-            )
-        }
-        HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
-    }
-}
 
 @Composable
 private fun NavigationFloatingButton(

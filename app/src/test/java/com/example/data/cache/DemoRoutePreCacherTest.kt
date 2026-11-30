@@ -31,7 +31,8 @@ private class PreCacheTestRoutingProvider(
         start: GeoPoint,
         destination: GeoPoint,
         preferences: TravelPreferencesState,
-        localHazards: List<HazardReport>
+        localHazards: List<HazardReport>,
+        forceRefresh: Boolean
     ): RoutingResult {
         callCount++
         val route = RouteAlternative(

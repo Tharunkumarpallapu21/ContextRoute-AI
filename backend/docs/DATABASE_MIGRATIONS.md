@@ -69,3 +69,10 @@ Our `migrations/env.py` automatically ignores PostGIS system tables (`spatial_re
 
 ---
 *End of Database Migrations Guide.*
+
+
+## Current project migration state (2026-11-28)
+
+The local Alembic graph is linear through `0007_runtime_model_compatibility`. The two active Supabase projects currently inspected both report PostgreSQL 17.12 / PostGIS 3.3.7 and live Alembic revision `0005_device_recovery_hash`. Therefore 0006 (`provider_cache_entries`) and 0007 (runtime guest/hazard/search compatibility) are pending on both. The repository environment example references `idtcbgpujqiyimdvtpgg`, but another active ContextRoute project `bwjvewoprbebaaeoeozn` also exists. Both currently use `postgres` with `BYPASSRLS` and there are no public RLS policies. No live migration was applied. Resolve project identity and least-privilege runtime/migration roles before applying either migration. See [Phase 3 Supabase reconciliation](PHASE3_SUPABASE_RECONCILIATION.md).
+
+Migration 0006 and 0007 are forward-only in the current repository; their downgrade handlers intentionally raise. Treat any rollback as a separately reviewed forward correction, not an automatic downgrade.

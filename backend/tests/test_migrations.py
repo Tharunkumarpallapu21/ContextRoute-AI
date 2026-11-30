@@ -16,8 +16,8 @@ def test_migration_graph_has_a_follow_up_to_initial_schema():
     scripts = ScriptDirectory.from_config(config)
 
     head = scripts.get_current_head()
-    assert head == "0005_device_recovery_hash"
-    assert scripts.get_revision(head).down_revision == "0004_device_token_lifecycle"
+    assert head == "0007_runtime_model_compatibility"
+    assert scripts.get_revision(head).down_revision == "0006_provider_cache_entries"
 
     rev1 = scripts.get_revision("0001_initial_schema")
     assert rev1 is not None
@@ -88,6 +88,23 @@ def test_forward_migration_adds_recovery_and_payload_hashes_without_guessing_leg
     assert "raise RuntimeError" in source
 
 
+def test_provider_cache_migration_adds_cache_table_and_expiry_indexes():
+    migration_file = (
+        Path(__file__).resolve().parents[1]
+        / "migrations/versions/0006_provider_cache_entries.py"
+    )
+    source = migration_file.read_text()
+
+    assert 'revision = "0006_provider_cache_entries"' in source
+    assert 'down_revision = "0005_device_recovery_hash"' in source
+    assert '"provider_cache_entries"' in source
+    assert '"ix_provider_cache_entries_cache_key"' in source
+    assert '"ix_provider_cache_entries_provider_name"' in source
+    assert '"ix_provider_cache_entries_expires_at"' in source
+    assert "DROP TABLE" not in source.upper()
+    assert "raise RuntimeError" in source
+
+
 def test_orm_mappings_match_the_existing_database_tables():
     expected_tables = {
         "place_categories",
@@ -103,6 +120,7 @@ def test_orm_mappings_match_the_existing_database_tables():
         "traffic_observations",
         "road_condition_reports",
         "sync_events",
+        "provider_cache_entries",
     }
 
     configure_mappers()
@@ -154,3 +172,8 @@ def test_orm_metadata_includes_existing_integrity_constraints():
     assert {
         "ix_hazard_status_history_hazard_id"
     } <= {index.name for index in Base.metadata.tables["hazard_status_history"].indexes}
+    assert {
+        "ix_provider_cache_entries_cache_key",
+        "ix_provider_cache_entries_provider_name",
+        "ix_provider_cache_entries_expires_at",
+    } <= {index.name for index in Base.metadata.tables["provider_cache_entries"].indexes}

@@ -1,10 +1,13 @@
 from datetime import timedelta
 from typing import Any, Optional
+
 from sqlalchemy import delete, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
-from app.models.provider_cache import ProviderCacheEntry
+from app.db.models import ProviderCacheEntry
 from app.models.utils import utc_now
+
 
 class ProviderCacheRepository:
     @staticmethod
@@ -26,26 +29,27 @@ class ProviderCacheRepository:
         payload: Any,
         ttl_seconds: int = 3600,
     ) -> None:
+        """Atomically upsert a cache entry so concurrent route requests cannot race on the unique key."""
         now = utc_now()
-        expires_at = now + timedelta(seconds=ttl_seconds)
-
-        stmt = select(ProviderCacheEntry).where(ProviderCacheEntry.cache_key == cache_key)
-        existing = db.execute(stmt).scalar_one_or_none()
-
-        if existing:
-            existing.response_payload = payload
-            existing.expires_at = expires_at
-        else:
-            entry = ProviderCacheEntry(
-                cache_key=cache_key,
-                provider_name=provider_name,
-                endpoint_type=endpoint_type,
-                response_payload=payload,
-                created_at=now,
-                expires_at=expires_at,
-            )
-            db.add(entry)
-
+        stmt = pg_insert(ProviderCacheEntry).values(
+            cache_key=cache_key,
+            provider_name=provider_name,
+            endpoint_type=endpoint_type,
+            response_payload=payload,
+            created_at=now,
+            expires_at=now + timedelta(seconds=ttl_seconds),
+        )
+        stmt = stmt.on_conflict_do_update(
+            index_elements=[ProviderCacheEntry.cache_key],
+            set_={
+                "provider_name": provider_name,
+                "endpoint_type": endpoint_type,
+                "response_payload": payload,
+                "created_at": now,
+                "expires_at": now + timedelta(seconds=ttl_seconds),
+            },
+        )
+        db.execute(stmt)
         db.commit()
 
     @staticmethod
@@ -54,4 +58,4 @@ class ProviderCacheRepository:
         stmt = delete(ProviderCacheEntry).where(ProviderCacheEntry.expires_at <= now)
         result = db.execute(stmt)
         db.commit()
-        return result.rowcount
+        return result.rowcount or 0

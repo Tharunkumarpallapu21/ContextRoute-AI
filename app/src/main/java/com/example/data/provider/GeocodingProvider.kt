@@ -48,6 +48,7 @@ internal data class NominatimPlaceDto(
     val error: String? = null
 )
 
+@Deprecated("Use BackendGeocodingProvider; public Nominatim requires application-wide throttling and does not permit autocomplete.")
 class NominatimOsmGeocodingProvider(
     private val client: OkHttpClient = defaultOkHttpClient()
 ) : GeocodingProvider {
@@ -124,7 +125,7 @@ class NominatimOsmGeocodingProvider(
     }
 
     companion object {
-        const val USER_AGENT = "ContextRouteAI-Android/1.0 (https://contextroute.local)"
+        const val USER_AGENT = "ContextRouteAI-Android/1.0 (+https://github.com/Tharunkumarpallapu21/New-context-Ai-App)"
 
         private val moshi: Moshi = Moshi.Builder()
             .addLast(KotlinJsonAdapterFactory())
@@ -309,4 +310,18 @@ class LocalIndiaDirectorySearch(
                 place.copy(subtitle = "$formattedDist • ${place.subtitle}")
             }
     }
+}
+
+
+class LocalDirectoryGeocodingProvider(
+    private val directory: LocalIndiaDirectorySearch = LocalIndiaDirectorySearch()
+) : GeocodingProvider {
+    override suspend fun searchIndia(query: String): GeocodingResult =
+        GeocodingResult.Success(
+            places = directory.searchLocalPlaces(query),
+            note = "Local Indian directory fallback; entries may be demo data and are not live provider results."
+        )
+
+    override suspend fun reverseGeocode(point: GeoPoint): ReverseGeocodeResult =
+        ReverseGeocodeResult.Unavailable("Live reverse geocoding is unavailable; local directory fallback has no address lookup.")
 }

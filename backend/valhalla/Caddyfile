@@ -1,0 +1,8 @@
+# GitHub Codespaces terminates TLS at its forwarded HTTPS endpoint.
+# Caddy accepts HTTP on the loopback-published port 8080 and checks the bearer token.
+# Valhalla port 8002 stays on the private Compose network.
+:8080 {
+    @unauthorized not header Authorization "Bearer {$VALHALLA_API_TOKEN}"
+    respond @unauthorized 401
+    reverse_proxy valhalla:8002
+}

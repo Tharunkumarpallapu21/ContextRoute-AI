@@ -121,6 +121,13 @@ fun CategoryResultsScreen(
                 onSearchToggle = onToggleSearch
             )
 
+            Text(
+                text = "Curated offline catalogue — details are not live-verified.",
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
             AnimatedVisibility(visible = uiState.isSearchExpanded) {
                 CategoryInlineSearchBar(
                     query = uiState.searchQuery,

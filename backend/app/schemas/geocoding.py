@@ -1,12 +1,12 @@
 from typing import List, Optional
 from pydantic import BaseModel, Field
-from app.schemas.routing import GeoPointSchema
+from app.schemas.geo import Coordinates
 
 class GeocodedPlaceSchema(BaseModel):
     id: str
     title: str
     subtitle: str
-    coordinates: GeoPointSchema
+    coordinates: Coordinates
     provenance: str = "ACTUAL_PROVIDER"
     linked_destination_id: Optional[str] = None
 

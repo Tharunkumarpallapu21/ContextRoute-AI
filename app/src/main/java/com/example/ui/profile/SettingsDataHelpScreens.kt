@@ -62,6 +62,7 @@ import com.example.BuildConfig
 import com.example.R
 import com.example.data.local.IndiaFormatters
 import com.example.data.model.AppearanceMode
+import com.example.diagnostics.StartupDiagnostics
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,7 +70,6 @@ fun SettingsScreen(
     uiState: ProfileUiState,
     onBackClick: () -> Unit,
     onAppearanceModeSelected: (AppearanceMode) -> Unit,
-    onToggleOsmTiles: (Boolean) -> Unit,
     onToggleZoomControls: (Boolean) -> Unit,
     onOpenVehiclePreferences: () -> Unit,
     onOpenTravelPreferences: () -> Unit,
@@ -169,24 +169,6 @@ fun SettingsScreen(
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onBackground
                             )
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text("OpenStreetMap raster tiles", style = MaterialTheme.typography.bodyLarge)
-                                    Text(
-                                        text = "Overlay live OSM map tiles when online (vector base remains active offline).",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                Switch(
-                                    checked = uiState.settings.showOsmTiles,
-                                    onCheckedChange = onToggleOsmTiles
-                                )
-                            }
-
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically
@@ -400,7 +382,7 @@ fun OfflineDataScreen(
                                 color = MaterialTheme.colorScheme.onBackground
                             )
                             Text(
-                                text = "• Works offline: Explore 27 Indian demo destinations, 34 nearby demo facilities, local emergency directory, saved places, recent searches, local hazard reports, vector base map, and previously cached tiles.\n• Requires internet: Live OpenStreetMap search, reverse geocoding, OSRM routing, and uncached map tiles.",
+                                text = "• Works offline: the bundled Explore demo catalogue, local profile and preferences, saved places, recent searches, and locally saved hazard reports. Previously cached route results and map tiles may be available, but there is no offline route calculation or downloadable offline map package. Nearby-place and emergency-facility directories are not connected.\n• Requires internet: explicit location search, Valhalla route calculation, community hazard feed retrieval, and loading uncached vector map tiles.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -501,6 +483,7 @@ fun HelpAboutScreen(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
@@ -555,7 +538,7 @@ fun HelpAboutScreen(
                     InfoCard(
                         icon = Icons.Outlined.Info,
                         title = "Help Topics",
-                        body = "1. Route Planning: Search your starting point and destination or pin either on the interactive map, then compare OSRM routes alongside your Travel Context, Vehicle, and Route Preferences.\n2. Road Hazard Reporting: Log hazards locally with optional GPS/map pin and Photo Picker images. Saved reports appear in your history and along nearby routes.\n3. Emergency Assistance: Tap Call 112 to open your phone dialer with India's national emergency helpline."
+                        body = "1. Route Planning: Search your starting point and destination or pin either on the interactive map, then compare Valhalla routes alongside your Travel Context, Vehicle, and Route Preferences.\n2. Road Hazard Reporting: Log hazards locally with optional GPS/map pin and Photo Picker images. Saved reports appear in your history and along nearby routes.\n3. Emergency Assistance: Tap Call 112 to open your phone dialer with India's national emergency helpline."
                     )
                 }
 
@@ -563,7 +546,7 @@ fun HelpAboutScreen(
                     InfoCard(
                         icon = Icons.Outlined.Info,
                         title = "Data Classification & Limitations",
-                        body = "• Provider data: Real OpenStreetMap Nominatim search/reverse geocoding and OSRM route geometry/ETA when online.\n• Community-reported data: Road hazards saved locally on this device by you.\n• Local demo data: Bundled Pan-India destinations, nearby facilities, and emergency facility directory (operating hours & unverified local numbers are not claimed).\n• Unavailable: Live traffic congestion, official road-surface quality ratings, real-time toll fee ₹ calculations, and server-verified hazard sync are not active in this local-first release."
+                        body = "• Provider data: OpenStreetMap Nominatim search/reverse geocoding, OpenFreeMap vector basemap on Home, and Valhalla road geometry with static duration estimates when online.\n• Community reports: User-submitted hazards are unverified unless the backend explicitly returns a verified status. Failed or offline submissions remain on this device for retry.\n• Local sample content: Bundled Pan-India destination examples are labelled as sample/demo content.\n• Unavailable: Nearby business/facility listings and emergency-facility directory are withheld until a verified source is connected. Live traffic, official road-surface ratings, real-time toll costs, and emergency dispatch are not provided."
                     )
                 }
 
@@ -571,8 +554,44 @@ fun HelpAboutScreen(
                     InfoCard(
                         icon = Icons.Outlined.Info,
                         title = "Map & Routing Attribution",
-                        body = "Map tiles & geographic data: © OpenStreetMap contributors (openstreetmap.org/copyright).\nRouting engine interface: OSRM (router.project-osrm.org) subject to public demo service limits.\nGeocoding interface: OpenStreetMap Nominatim."
+                        body = "Map rendering: MapLibre Native with the OpenFreeMap Positron public vector style; review OpenFreeMap terms and attribution before release. Geographic data: © OpenStreetMap contributors (openstreetmap.org/copyright).\nRouting: Valhalla public demo endpoint; static ETA only, not live-traffic-aware, subject to fair-use limits and no uptime guarantee.\nGeocoding: OpenStreetMap Nominatim public service, used only for explicit user searches under its usage policy.\nExplore: bundled destinations are labelled local demo content. Nearby businesses and emergency facilities are unavailable until a verified directory is connected."
                     )
+                }
+
+                item(key = "startup_diagnostics") {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "Startup diagnostics",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "The log contains the last startup stage and any saved fatal exception. It is stored on this device and shared only when you tap the button.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Button(onClick = {
+                                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_TEXT, StartupDiagnostics.export(context))
+                                }
+                                context.startActivity(
+                                    Intent.createChooser(shareIntent, "Share ContextRoute diagnostics")
+                                )
+                            }) {
+                                Text("Share diagnostic log")
+                            }
+                        }
+                    }
                 }
 
                 item(key = "privacy") {

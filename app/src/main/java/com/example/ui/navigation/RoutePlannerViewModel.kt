@@ -29,16 +29,19 @@ import com.example.data.model.WizardRoutePriority
 import com.example.data.model.WizardTravelContext
 import com.example.data.model.WizardVehicleType
 import com.example.data.provider.BackendGeocodingProvider
-import com.example.data.provider.BackendRoutingProvider
 import com.example.data.provider.GeocodingProvider
+import com.example.data.provider.LocalDirectoryGeocodingProvider
 import com.example.data.provider.LocalIndiaDirectorySearch
-import com.example.data.provider.NominatimOsmGeocodingProvider
-import com.example.data.provider.OsrmRoutingProvider
+import com.example.data.provider.BackendRoutingProvider
 import com.example.data.provider.RoutingProvider
+import com.example.data.remote.BackendApiClient
 import com.example.data.remote.BackendClientProvider
 import com.example.data.remote.OfflineSyncManager
 import com.example.data.repository.LocalExploreRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -97,7 +100,6 @@ data class RoutePlannerUiState(
     val currentStepIndex: Int = 0,
     val remainingDistanceKm: Double? = null,
     val remainingMinutes: Int? = null,
-    val useValhallaRouting: Boolean = false,
     val cachedRouteSource: com.example.data.cache.RouteSource? = null,
     val cachedRouteAgeMillis: Long? = null,
     val cacheStatusMessage: String? = null,
@@ -126,8 +128,8 @@ data class RoutePlannerUiState(
 }
 
 class RoutePlannerViewModel(
-    private val geocodingProvider: GeocodingProvider = NominatimOsmGeocodingProvider(),
-    private val routingProvider: RoutingProvider = OsrmRoutingProvider(),
+    private val geocodingProvider: GeocodingProvider = LocalDirectoryGeocodingProvider(),
+    private val routingProvider: RoutingProvider = BackendRoutingProvider(),
     private val localSearchIndex: LocalIndiaDirectorySearch = LocalIndiaDirectorySearch()
 ) : ViewModel() {
 
@@ -150,6 +152,7 @@ class RoutePlannerViewModel(
     private var activeGeocodingProvider: GeocodingProvider = geocodingProvider
     private var activeRoutingProvider: RoutingProvider = routingProvider
     private var offlineSyncManager: OfflineSyncManager? = null
+    private var backendApiClient: BackendApiClient? = null
     private var cachedRouteRepository: com.example.data.cache.CachedRouteRepository? = null
 
     fun attachContext(context: Context) {
@@ -167,11 +170,8 @@ class RoutePlannerViewModel(
         clientProv.attachContext(appCtx)
 
         activeGeocodingProvider = BackendGeocodingProvider(clientProv, geocodingProvider)
-        activeRoutingProvider = if (_uiState.value.useValhallaRouting) {
-            com.example.data.provider.ValhallaRoutingProvider()
-        } else {
-            BackendRoutingProvider(clientProv, routingProvider)
-        }
+        // Android always calls the ContextRoute backend; Valhalla is selected server-side.
+        activeRoutingProvider = routingProvider
 
         val routeDb = com.example.data.cache.CachedRouteDatabase.getInstance(appCtx)
         cachedRouteRepository = com.example.data.cache.CachedRouteRepository(
@@ -179,7 +179,9 @@ class RoutePlannerViewModel(
             routingProvider = activeRoutingProvider
         )
 
-        val syncMgr = OfflineSyncManager(clientProv, hStore)
+        val apiClient = BackendApiClient(appCtx)
+        backendApiClient = apiClient
+        val syncMgr = OfflineSyncManager(apiClient, hStore)
         offlineSyncManager = syncMgr
 
         refreshConnectivityState()
@@ -202,19 +204,60 @@ class RoutePlannerViewModel(
         }
     }
 
+    private suspend fun fetchCommunityHazards(
+        origin: GeoPoint,
+        destination: GeoPoint
+    ): Pair<List<HazardReport>, String> {
+        val client = backendApiClient
+            ?: return emptyList<HazardReport>() to "Community hazard feed is not configured; only device-saved reports are considered."
+        if (!_uiState.value.isNetworkAvailable) {
+            return emptyList<HazardReport>() to "Offline: community hazard feed unavailable; only device-saved reports are considered."
+        }
+
+        return coroutineScope {
+            val originRequest = async {
+                try {
+                    Result.success(client.getNearbyHazards(origin.latitude, origin.longitude, radiusMeters = 10_000))
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    Result.failure(error)
+                }
+            }
+            val destinationRequest = async {
+                try {
+                    Result.success(client.getNearbyHazards(destination.latitude, destination.longitude, radiusMeters = 10_000))
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    Result.failure(error)
+                }
+            }
+            val originResult = originRequest.await()
+            val destinationResult = destinationRequest.await()
+            val reports = (
+                originResult.getOrDefault(emptyList()) +
+                    destinationResult.getOrDefault(emptyList())
+                ).distinctBy { it.backendReportId ?: it.reportId }
+
+            val message = when {
+                originResult.isSuccess && destinationResult.isSuccess && reports.isEmpty() ->
+                    "No active community reports were returned within 10 km of the origin and destination. Intermediate route segments were not exhaustively queried; absence of reports is not evidence of clear roads."
+                originResult.isSuccess && destinationResult.isSuccess ->
+                    "${reports.size} active community report(s) returned from 10 km searches around the origin and destination. Intermediate route segments were not exhaustively queried."
+                originResult.isSuccess || destinationResult.isSuccess ->
+                    "Community feed was available for only one endpoint area. Intermediate route segments and the unavailable endpoint area were not checked."
+                else ->
+                    "Community hazard feed unavailable; only reports saved on this device are considered."
+            }
+            reports to message
+        }
+    }
+
     fun refreshConnectivityState() {
         val ctx = appContext ?: return
         _uiState.update {
             it.copy(isNetworkAvailable = LocationHelper.isNetworkAvailable(ctx))
-        }
-    }
-
-    fun setUseValhallaRouting(enabled: Boolean, valhallaUrlOverride: String? = null) {
-        _uiState.update { it.copy(useValhallaRouting = enabled) }
-        activeRoutingProvider = if (enabled) {
-            com.example.data.provider.ValhallaRoutingProvider(valhallaUrlOverride = valhallaUrlOverride)
-        } else {
-            routingProvider
         }
     }
 
@@ -398,35 +441,37 @@ class RoutePlannerViewModel(
 
     fun onLocationSearchQueryChange(query: String) {
         val localMatches = localSearchIndex.searchLocalPlaces(query)
+        searchJob?.cancel()
         _uiState.update {
             it.copy(
                 searchQuery = query,
                 localSuggestions = localMatches,
-                providerSearchMessage = null
+                providerPlaces = emptyList(),
+                isSearchingProvider = false,
+                providerSearchMessage = if (query.trim().length >= 2) {
+                    "Local results update as you type. Press Search OpenStreetMap for online results."
+                } else null
             )
         }
+    }
+
+    /**
+     * Nominatim public policy does not permit client-side autocomplete.
+     * This method is called only after an explicit user action (button or keyboard Search).
+     */
+    fun searchLocationProvider() {
+        val query = _uiState.value.searchQuery.trim()
+        if (query.length < 2) return
 
         searchJob?.cancel()
-        if (query.trim().length < 2) {
-            _uiState.update {
-                it.copy(
-                    isSearchingProvider = false,
-                    providerPlaces = emptyList(),
-                    providerSearchMessage = null
-                )
-            }
-            return
-        }
-
         searchJob = viewModelScope.launch {
-            delay(380L)
             val ctx = appContext
             if (ctx != null && !LocationHelper.isNetworkAvailable(ctx)) {
                 _uiState.update {
                     it.copy(
                         isSearchingProvider = false,
                         providerPlaces = emptyList(),
-                        providerSearchMessage = "Offline: showing local Indian places directory. Connect to internet for OpenStreetMap search."
+                        providerSearchMessage = "Offline: showing local Indian places only. Online search is unavailable."
                     )
                 }
                 return@launch
@@ -439,10 +484,10 @@ class RoutePlannerViewModel(
                         it.copy(
                             isSearchingProvider = false,
                             providerPlaces = res.places,
-                            providerSearchMessage = if (res.places.isEmpty()) {
-                                "No OpenStreetMap matches for \"$query\"."
-                            } else {
-                                null
+                            providerSearchMessage = when {
+                                res.places.isEmpty() -> "No matching places found for \"$query\"."
+                                res.note?.contains("Local", ignoreCase = true) == true -> res.note
+                                else -> null
                             }
                         )
                     }
@@ -944,6 +989,10 @@ class RoutePlannerViewModel(
                 destinationId = state.destinationSelection.linkedDestinationId
             )
 
+            val (communityHazards, communityFeedMessage) = fetchCommunityHazards(startCoords, destCoords)
+            val routeHazards = (state.localHazards + communityHazards)
+                .distinctBy { it.backendReportId ?: it.reportId }
+
             val repo = cachedRouteRepository
             val focusCenter = GeoPoint(
                 (startCoords.latitude + destCoords.latitude) / 2.0,
@@ -952,13 +1001,22 @@ class RoutePlannerViewModel(
 
             if (repo != null) {
                 val profileId = preferences.selectedProfileId ?: "default_profile"
-                when (val cacheRes = repo.getRoute(startCoords, destCoords, preferences, profileId, forceRefresh = forceRefresh)) {
+                when (val cacheRes = repo.getRoute(
+                    startCoords,
+                    destCoords,
+                    preferences,
+                    profileId,
+                    forceRefresh = forceRefresh,
+                    costingMode = "valhalla",
+                    localHazards = routeHazards,
+                    communityFeedMessage = communityFeedMessage
+                )) {
                     is com.example.data.cache.RouteResult.LiveNetwork -> {
                         if (!isActive) return@launch
                         _uiState.update {
                             it.copy(
                                 isLoadingRoutes = false,
-                                routingResult = RoutingResult.Success(cacheRes.routes, "ContextRoute API", "auto"),
+                                routingResult = RoutingResult.Success(cacheRes.routes, cacheRes.providerName, cacheRes.profileUsed ?: profileId),
                                 selectedRouteIndex = 0,
                                 mapCenter = focusCenter,
                                 cachedRouteSource = com.example.data.cache.RouteSource.LIVE_NETWORK,
@@ -1020,7 +1078,7 @@ class RoutePlannerViewModel(
                             isLoadingRoutes = false,
                             routingResult = RoutingResult.Unavailable(
                                 title = "Internet connection unavailable",
-                                reason = "Real route calculation via OSRM requires an active internet connection. Connect to the internet and tap Retry."
+                                reason = "Real route calculation via Valhalla requires an active internet connection. Connect to the internet and tap Retry."
                             )
                         )
                     }
@@ -1031,7 +1089,8 @@ class RoutePlannerViewModel(
                     start = startCoords,
                     destination = destCoords,
                     preferences = preferences,
-                    localHazards = _uiState.value.localHazards
+                    localHazards = _uiState.value.localHazards,
+                    forceRefresh = forceRefresh
                 )
 
                 if (!isActive) return@launch
