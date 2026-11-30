@@ -35,7 +35,8 @@ private class FakeRoutingProvider(
         start: GeoPoint,
         destination: GeoPoint,
         preferences: TravelPreferencesState,
-        localHazards: List<HazardReport>
+        localHazards: List<HazardReport>,
+        forceRefresh: Boolean
     ): RoutingResult {
         callCount++
         return resultToReturn
