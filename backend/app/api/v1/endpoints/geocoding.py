@@ -3,7 +3,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
-from app.api.dependencies import get_db_session
+from app.api.dependencies import get_db
 from app.schemas.geocoding import (
     GeocodingSearchResponse,
     GeocodingSuggestionsResponse,
@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 @router.get("/search", response_model=GeocodingSearchResponse, summary="Search Places in India")
 async def search_places(
     query: str = Query(..., min_length=2, description="Location search query string"),
-    db: Session = Depends(get_db_session),
+    db: Session = Depends(get_db),
 ):
     return await GeocodingService.search_places(db=db, query=query)
 
@@ -27,7 +27,7 @@ async def get_suggestions(
     limit: int = Query(5, ge=1, le=10),
     lat: Optional[float] = Query(None, ge=-90.0, le=90.0),
     lon: Optional[float] = Query(None, ge=-180.0, le=180.0),
-    db: Session = Depends(get_db_session),
+    db: Session = Depends(get_db),
 ):
     return await GeocodingService.get_suggestions(db=db, query=query, limit=limit, lat=lat, lon=lon)
 
@@ -35,6 +35,6 @@ async def get_suggestions(
 async def reverse_geocode(
     lat: float = Query(..., ge=-90.0, le=90.0),
     lon: float = Query(..., ge=-180.0, le=180.0),
-    db: Session = Depends(get_db_session),
+    db: Session = Depends(get_db),
 ):
     return await GeocodingService.reverse_geocode(db=db, lat=lat, lon=lon)

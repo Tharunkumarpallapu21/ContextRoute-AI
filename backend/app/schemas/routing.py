@@ -5,6 +5,8 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.schemas.geo import Coordinates
 
+GeoPointSchema = Coordinates
+
 
 class RouteRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")

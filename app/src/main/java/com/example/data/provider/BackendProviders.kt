@@ -1,6 +1,7 @@
 package com.example.data.provider
 
 import com.example.data.local.IndiaFormatters
+import com.example.data.model.AssistanceRequirement
 import com.example.data.model.DataSourceProvenance
 import com.example.data.model.GeoPoint
 import com.example.data.model.GeocodedPlace
@@ -10,6 +11,7 @@ import com.example.data.model.HazardLocalStatus
 import com.example.data.model.HazardReport
 import com.example.data.model.ReverseGeocodeResult
 import com.example.data.model.RouteAlternative
+import com.example.data.model.RoutePreferenceOption
 import com.example.data.model.RouteStep
 import com.example.data.model.RoutingResult
 import com.example.data.model.TravelPreferencesState
@@ -80,6 +82,16 @@ class BackendRoutingProvider(
                         )
                     }
 
+                    val hasAccessibilityReq = preferences.assistanceRequirements.any {
+                        it == AssistanceRequirement.ACCESSIBILITY || it == AssistanceRequirement.MOBILITY_SUPPORT
+                    } || preferences.routePreferences.contains(RoutePreferenceOption.ACCESSIBILITY_SUPPORT)
+
+                    val mergedCaveats = buildBackendPreferenceCaveats(preferences, routeDto.preference_caveats)
+
+                    val filteredSuitability = routeDto.suitability_reasons.filterNot { reason ->
+                        hasAccessibilityReq && reason.contains("tailored for accessibility", ignoreCase = true)
+                    }
+
                     RouteAlternative(
                         routeId = routeDto.route_id,
                         routeLabel = routeDto.route_label,
@@ -90,8 +102,8 @@ class BackendRoutingProvider(
                         highwayNames = routeDto.highway_names,
                         tollNote = routeDto.toll_note,
                         roadConditionNote = routeDto.road_condition_note,
-                        suitabilityReasons = routeDto.suitability_reasons,
-                        preferenceCaveats = routeDto.preference_caveats,
+                        suitabilityReasons = filteredSuitability,
+                        preferenceCaveats = mergedCaveats,
                         nearbyHazards = mergedHazards,
                         steps = steps,
                         provenance = DataSourceProvenance.ACTUAL_PROVIDER
@@ -114,6 +126,54 @@ class BackendRoutingProvider(
 
         // Fallback to direct OSRM provider if remote backend call fails or times out
         fallbackProvider.findRoutes(start, destination, preferences, localHazards)
+    }
+
+    private fun buildBackendPreferenceCaveats(
+        preferences: TravelPreferencesState,
+        existingCaveats: List<String>
+    ): List<String> {
+        val caveats = existingCaveats.toMutableList()
+
+        val hasAccessibilityReq = preferences.assistanceRequirements.any {
+            it == AssistanceRequirement.ACCESSIBILITY || it == AssistanceRequirement.MOBILITY_SUPPORT
+        } || preferences.routePreferences.contains(RoutePreferenceOption.ACCESSIBILITY_SUPPORT)
+
+        if (hasAccessibilityReq) {
+            val possessesAccessibilityCaveat = caveats.any {
+                it.contains("accessibility", ignoreCase = true) ||
+                it.contains("step-free", ignoreCase = true) ||
+                it.contains("curb-ramp", ignoreCase = true)
+            }
+            if (!possessesAccessibilityCaveat) {
+                caveats.add("Step-free sidewalk and curb-ramp accessibility audits are not guaranteed by the routing engine.")
+            }
+        }
+
+        if (preferences.selectedPurpose != null) {
+            val possessesPurposeCaveat = caveats.any {
+                it.contains("journey purpose", ignoreCase = true) ||
+                it.contains("purpose", ignoreCase = true)
+            }
+            if (!possessesPurposeCaveat) {
+                caveats.add("Journey purpose '${preferences.selectedPurpose.label}' is disclosed for context; routing geometry uses standard road network profile.")
+            }
+        }
+
+        if (preferences.routePreferences.contains(RoutePreferenceOption.AVOID_TOLLS)) {
+            val possessesTollCaveat = caveats.any { it.contains("toll", ignoreCase = true) }
+            if (!possessesTollCaveat) {
+                caveats.add("Public routing provider does not guarantee complete toll-free road exclusion.")
+            }
+        }
+
+        if (preferences.routePreferences.contains(RoutePreferenceOption.AVOID_HIGHWAYS)) {
+            val possessesHighwayCaveat = caveats.any { it.contains("highway", ignoreCase = true) }
+            if (!possessesHighwayCaveat) {
+                caveats.add("Highway avoidance is applied as a preference weight; some highway segments may remain.")
+            }
+        }
+
+        return caveats.distinct()
     }
 
     private fun dtoToHazardReport(dto: HazardReportItemDto): HazardReport {

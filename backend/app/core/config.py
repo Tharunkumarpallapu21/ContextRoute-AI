@@ -20,6 +20,26 @@ class Settings(BaseSettings):
     admin_api_token: SecretStr | None = None
     device_registration_rate_limit_per_minute: int = Field(default=10, ge=1, le=1000)
 
+    @property
+    def OSRM_BASE_URL(self) -> str:
+        return self.osrm_base_url or "https://router.project-osrm.org"
+
+    @property
+    def NOMINATIM_BASE_URL(self) -> str:
+        return "https://nominatim.openstreetmap.org"
+
+    @property
+    def RATE_LIMIT_PER_MINUTE(self) -> int:
+        return self.device_registration_rate_limit_per_minute
+
+    @property
+    def EXTERNAL_PROVIDER_TIMEOUT_SECONDS(self) -> float:
+        return self.osrm_timeout_seconds
+
+    @property
+    def EXTERNAL_PROVIDER_USER_AGENT(self) -> str:
+        return f"{self.app_name}/1.0"
+
     @field_validator("osrm_base_url")
     @classmethod
     def normalize_osrm_base_url(cls, value: str | None) -> str | None:

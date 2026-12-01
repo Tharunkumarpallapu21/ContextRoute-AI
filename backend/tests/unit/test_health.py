@@ -1,5 +1,5 @@
 from unittest.mock import MagicMock
-from app.api.dependencies import get_db_session
+from app.api.dependencies import get_db
 from app.main import app
 from tests.conftest import override_get_db
 
@@ -17,7 +17,7 @@ def test_readiness_health_endpoint_success(client):
     mock_db = MagicMock()
     mock_db.execute.return_value.scalar.return_value = "POSTGIS=\"3.4.0\""
 
-    app.dependency_overrides[get_db_session] = lambda: mock_db
+    app.dependency_overrides[get_db] = lambda: mock_db
     try:
         response = client.get("/health/ready")
         assert response.status_code == 200
@@ -27,7 +27,7 @@ def test_readiness_health_endpoint_success(client):
         assert data["postgis"] == "available"
         assert "X-Request-ID" in response.headers
     finally:
-        app.dependency_overrides[get_db_session] = override_get_db
+        app.dependency_overrides[get_db] = override_get_db
 
 def test_readiness_health_endpoint_db_failure(client):
     """Verifies GET /health/ready returns 503 Service Unavailable when DB fails."""
@@ -36,7 +36,7 @@ def test_readiness_health_endpoint_db_failure(client):
         mock_db.execute.side_effect = Exception("Connection refused")
         yield mock_db
 
-    app.dependency_overrides[get_db_session] = mock_failing_db
+    app.dependency_overrides[get_db] = mock_failing_db
     try:
         response = client.get("/health/ready")
         assert response.status_code == 503
@@ -46,7 +46,7 @@ def test_readiness_health_endpoint_db_failure(client):
         assert "Database connectivity check failed" in data["error"]["message"]
         assert "X-Request-ID" in response.headers
     finally:
-        app.dependency_overrides[get_db_session] = override_get_db
+        app.dependency_overrides[get_db] = override_get_db
 
 def test_readiness_health_endpoint_postgis_failure(client):
     """Verifies GET /health/ready returns 503 when PostGIS extension is unavailable."""
@@ -61,7 +61,7 @@ def test_readiness_health_endpoint_postgis_failure(client):
         mock_db.execute.side_effect = mock_execute
         yield mock_db
 
-    app.dependency_overrides[get_db_session] = mock_no_postgis_db
+    app.dependency_overrides[get_db] = mock_no_postgis_db
     try:
         response = client.get("/health/ready")
         assert response.status_code == 503
@@ -70,7 +70,7 @@ def test_readiness_health_endpoint_postgis_failure(client):
         assert data["error"]["code"] == "DATABASE_UNAVAILABLE"
         assert "Database connection failed or PostGIS extension unavailable" in data["error"]["message"]
     finally:
-        app.dependency_overrides[get_db_session] = override_get_db
+        app.dependency_overrides[get_db] = override_get_db
 
 def test_error_envelope_formatting_404(client):
     """Verifies 404 responses conform to the standard error JSON envelope."""
