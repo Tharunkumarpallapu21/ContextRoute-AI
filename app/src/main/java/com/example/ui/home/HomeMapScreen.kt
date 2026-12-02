@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import com.example.ui.map.TrafficLegend
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,7 +30,10 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.outlined.LocationOff
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Traffic
 import androidx.compose.material.icons.outlined.WifiOff
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -53,14 +57,17 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.model.AppSettingsState
 import com.example.data.model.GeoPoint
+import com.example.data.model.UserProfile
 import com.example.ui.map.HomeMapLibre
 import com.example.ui.navigation.GpsBannerStatus
 import com.example.ui.navigation.RoutePlannerUiState
+import com.example.ui.profile.GenderAvatar
 
 @Composable
 fun HomeMapScreen(
     uiState: RoutePlannerUiState,
     settings: AppSettingsState,
+    userProfile: UserProfile = UserProfile(),
     onViewportChanged: (GeoPoint, Float) -> Unit,
     onZoomIn: () -> Unit,
     onZoomOut: () -> Unit,
@@ -93,6 +100,8 @@ fun HomeMapScreen(
             startLocation = uiState.startSelection.coordinates,
             destinationLocation = uiState.destinationSelection.coordinates,
             hazards = uiState.localHazards,
+            showLiveTraffic = uiState.showLiveTraffic,
+            trafficRefreshEpoch = uiState.trafficRefreshEpoch,
             zoomInTrigger = zoomInTrigger,
             zoomOutTrigger = zoomOutTrigger,
             recenterTrigger = recenterTrigger,
@@ -173,22 +182,12 @@ fun HomeMapScreen(
                             .fillMaxSize()
                             .testTag("home_profile_button")
                     ) {
-                        Box(
+                        GenderAvatar(
+                            gender = userProfile.effectiveGender(),
                             modifier = Modifier
                                 .size(40.dp)
-                                .background(
-                                    color = MaterialTheme.colorScheme.primaryContainer,
-                                    shape = CircleShape
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Person,
-                                contentDescription = stringResource(R.string.profile_content_desc),
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
+                                .clip(CircleShape)
+                        )
                     }
                 }
             }
@@ -249,6 +248,16 @@ fun HomeMapScreen(
                     onActionClick = {}
                 )
             }
+        }
+
+        // Persistent Live Traffic Legend Overlay
+        if (uiState.showLiveTraffic) {
+            TrafficLegend(
+                status = uiState.trafficStatus,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = 16.dp, bottom = 20.dp)
+            )
         }
 
         // Map Controls: Zoom In, Zoom Out, Recenter

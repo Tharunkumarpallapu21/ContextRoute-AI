@@ -44,10 +44,16 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.example.data.repository.PlaceImageResolver
+import com.example.data.repository.PlaceImageResult
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -81,11 +87,23 @@ fun ExploreHeader(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = stringResource(R.string.explore_title),
-                style = MaterialTheme.typography.headlineLarge,
-                color = MaterialTheme.colorScheme.onBackground
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.ic_contextroute_logo),
+                    contentDescription = "ContextRoute AI Logo",
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                    text = stringResource(R.string.explore_title),
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+            }
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = stringResource(R.string.explore_subtitle),
@@ -327,14 +345,50 @@ private fun SearchSuggestionsPanel(
     }
 }
 
+private val explorePlaceImageResolver = PlaceImageResolver()
+private val exploreRequestSemaphore = Semaphore(permits = 3)
+
+@Composable
+fun rememberPlaceImage(
+    placeId: String,
+    title: String,
+    subtitle: String = "",
+    @DrawableRes explicitDrawableRes: Int? = null
+): State<PlaceImageResult> {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    return produceState<PlaceImageResult>(
+        initialValue = PlaceImageResult.CategoryBadge("Default"),
+        placeId,
+        explicitDrawableRes
+    ) {
+        exploreRequestSemaphore.withPermit {
+            value = explorePlaceImageResolver.resolveImage(
+                context = context,
+                placeId = placeId,
+                title = title,
+                subtitle = subtitle,
+                explicitDrawableRes = explicitDrawableRes
+            )
+        }
+    }
+}
+
 @Composable
 private fun SearchSuggestionRow(
     @DrawableRes imageRes: Int?,
     title: String,
     subtitle: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    destinationId: String? = null
 ) {
+    val imageResult by rememberPlaceImage(
+        placeId = destinationId ?: title,
+        title = title,
+        subtitle = subtitle,
+        explicitDrawableRes = imageRes
+    )
+
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -346,6 +400,7 @@ private fun SearchSuggestionRow(
         DestinationPhotoBox(
             imageRes = imageRes,
             contentDescription = title,
+            imageResult = imageResult,
             modifier = Modifier
                 .size(44.dp)
                 .clip(RoundedCornerShape(10.dp))
@@ -609,26 +664,46 @@ fun MoreToDiscoverSection(
 fun DestinationPhotoBox(
     @DrawableRes imageRes: Int?,
     contentDescription: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    imageResult: PlaceImageResult? = null
 ) {
-    if (imageRes != null && imageRes != 0) {
-        Image(
-            painter = painterResource(id = imageRes),
-            contentDescription = contentDescription,
-            contentScale = ContentScale.Crop,
-            modifier = modifier
-        )
-    } else {
-        Box(
-            modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.Landscape,
+    when {
+        imageResult is PlaceImageResult.LocalDrawable -> {
+            Image(
+                painter = painterResource(id = imageResult.drawableRes),
                 contentDescription = contentDescription,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(28.dp)
+                contentScale = ContentScale.Crop,
+                modifier = modifier
             )
+        }
+        imageResult is PlaceImageResult.RemoteBitmap -> {
+            Image(
+                bitmap = imageResult.bitmap,
+                contentDescription = contentDescription,
+                contentScale = ContentScale.Crop,
+                modifier = modifier
+            )
+        }
+        imageRes != null && imageRes != 0 -> {
+            Image(
+                painter = painterResource(id = imageRes),
+                contentDescription = contentDescription,
+                contentScale = ContentScale.Crop,
+                modifier = modifier
+            )
+        }
+        else -> {
+            Box(
+                modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Landscape,
+                    contentDescription = contentDescription,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(28.dp)
+                )
+            }
         }
     }
 }

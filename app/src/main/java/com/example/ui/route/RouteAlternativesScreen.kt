@@ -56,7 +56,9 @@ import com.example.data.model.AppSettingsState
 import com.example.data.model.GeoPoint
 import com.example.data.model.RouteAlternative
 import com.example.data.model.RoutingResult
+import com.example.ui.map.HomeMapLibre
 import com.example.ui.map.InteractiveVectorMap
+import com.example.ui.map.TrafficLegend
 import com.example.ui.navigation.RoutePlannerUiState
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -132,7 +134,7 @@ fun RouteAlternativesScreen(
                         .weight(0.42f)
                         .background(MaterialTheme.colorScheme.surfaceVariant)
                 ) {
-                    InteractiveVectorMap(
+                    HomeMapLibre(
                         centerPoint = uiState.mapCenter,
                         zoomLevel = uiState.mapZoom,
                         onViewportChanged = onViewportChanged,
@@ -142,10 +144,19 @@ fun RouteAlternativesScreen(
                         routes = routes,
                         selectedRouteIndex = uiState.selectedRouteIndex,
                         hazards = uiState.localHazards,
-                        showOsmTiles = settings.showOsmTiles,
-                        allowNetworkTiles = uiState.isNetworkAvailable,
-                        attributionBottomPaddingDp = 8
+                        showLiveTraffic = uiState.showLiveTraffic,
+                        trafficRefreshEpoch = uiState.trafficRefreshEpoch
                     )
+
+                    // Persistent Traffic Legend Overlay on Alternative Routes screen
+                    if (uiState.showLiveTraffic) {
+                        TrafficLegend(
+                            status = uiState.trafficStatus,
+                            modifier = Modifier
+                                .align(Alignment.BottomStart)
+                                .padding(start = 12.dp, bottom = 12.dp)
+                        )
+                    }
                 }
 
                 Surface(

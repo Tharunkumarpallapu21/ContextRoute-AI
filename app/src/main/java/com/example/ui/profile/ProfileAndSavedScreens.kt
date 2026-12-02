@@ -117,8 +117,13 @@ fun ProfileScreen(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        listOf("Blue", "Deep Navy", "Slate").forEachIndexed { idx, label ->
+                    Text(
+                        text = "Avatar Mode / Gender Override:",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("Auto (Name)", "Male", "Female").forEachIndexed { idx, label ->
                             OutlinedButton(
                                 onClick = { selectedColorIdx = idx },
                                 border = BorderStroke(
@@ -194,20 +199,6 @@ fun ProfileScreen(
                 // Social Media & Travel App Hero Profile Header
                 item(key = "profile_hero_header") {
                     val displayName = uiState.userProfile.displayName.ifBlank { "Traveller" }
-                    val initials = displayName.trim().split(" ")
-                        .mapNotNull { it.firstOrNull()?.uppercaseChar() }
-                        .take(2)
-                        .joinToString("")
-                        .ifEmpty { "T" }
-                    val avatarBg = when (uiState.userProfile.avatarColorIndex) {
-                        1 -> MaterialTheme.colorScheme.secondary
-                        2 -> MaterialTheme.colorScheme.primaryContainer
-                        else -> MaterialTheme.colorScheme.primary
-                    }
-                    val avatarFg = when (uiState.userProfile.avatarColorIndex) {
-                        2 -> MaterialTheme.colorScheme.primary
-                        else -> MaterialTheme.colorScheme.onPrimary
-                    }
 
                     Column(
                         modifier = Modifier
@@ -223,17 +214,16 @@ fun ProfileScreen(
                             Surface(
                                 modifier = Modifier.size(88.dp),
                                 shape = CircleShape,
-                                color = avatarBg,
-                                shadowElevation = 3.dp
+                                color = MaterialTheme.colorScheme.surface,
+                                shadowElevation = 3.dp,
+                                border = BorderStroke(2.dp, MaterialTheme.colorScheme.outlineVariant)
                             ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Text(
-                                        text = initials,
-                                        style = MaterialTheme.typography.headlineMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = avatarFg
-                                    )
-                                }
+                                GenderAvatar(
+                                    gender = uiState.userProfile.effectiveGender(),
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .clip(CircleShape)
+                                )
                             }
                             Surface(
                                 shape = CircleShape,
@@ -265,11 +255,24 @@ fun ProfileScreen(
 
                         Spacer(modifier = Modifier.height(2.dp))
 
-                        Text(
-                            text = "India Travel Explorer • Local Profile",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Image(
+                                painter = painterResource(id = R.drawable.ic_contextroute_logo),
+                                contentDescription = "ContextRoute AI Logo",
+                                modifier = Modifier
+                                    .size(18.dp)
+                                    .clip(RoundedCornerShape(4.dp))
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "ContextRoute AI • Local Profile",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
 
                         Spacer(modifier = Modifier.height(12.dp))
 

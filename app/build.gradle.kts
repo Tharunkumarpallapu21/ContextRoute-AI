@@ -1,4 +1,5 @@
-import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
+﻿import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
+import java.util.Properties
 
 plugins {
   alias(libs.plugins.android.application)
@@ -6,6 +7,17 @@ plugins {
   alias(libs.plugins.google.devtools.ksp)
   alias(libs.plugins.secrets)
   alias(libs.plugins.google.services)
+}
+
+val localProps = Properties()
+val localPropsFile = rootProject.file("local.properties")
+if (localPropsFile.exists()) {
+  localPropsFile.inputStream().use { localProps.load(it) }
+}
+val tomtomKey: String = localProps.getProperty("TOMTOM_API_KEY", "")
+
+base {
+  archivesName.set("ContextRouteAI")
 }
 
 android {
@@ -50,6 +62,8 @@ android {
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       buildConfigField("String", "BACKEND_BASE_URL", "\"https://contextroute-backend.onrender.com\"")
       buildConfigField("String", "CONTEXTROUTE_BACKEND_BASE_URL", "\"https://contextroute-backend.onrender.com\"")
+      buildConfigField("String", "VALHALLA_BASE_URL", "\"https://reimagined-space-enigma-5g5v54x4xv7r3jqp-8080.app.github.dev/\"")
+      buildConfigField("String", "TOMTOM_API_KEY", "\"$tomtomKey\"")
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("release")
@@ -57,6 +71,8 @@ android {
     debug {
       buildConfigField("String", "BACKEND_BASE_URL", "\"https://contextroute-backend.onrender.com\"")
       buildConfigField("String", "CONTEXTROUTE_BACKEND_BASE_URL", "\"https://contextroute-backend.onrender.com\"")
+      buildConfigField("String", "VALHALLA_BASE_URL", "\"http://10.193.92.178:8002\"")
+      buildConfigField("String", "TOMTOM_API_KEY", "\"$tomtomKey\"")
       if (debugKeystoreFile.exists()) {
         signingConfig = signingConfigs.getByName("debugConfig")
       }
@@ -105,6 +121,7 @@ dependencies {
   implementation(libs.androidx.compose.ui.graphics)
   implementation(libs.androidx.compose.ui.tooling.preview)
   implementation(libs.androidx.core.ktx)
+  implementation(libs.androidx.core.splashscreen)
   implementation(libs.androidx.datastore.preferences)
   implementation(libs.androidx.lifecycle.runtime.compose)
   implementation(libs.androidx.lifecycle.runtime.ktx)

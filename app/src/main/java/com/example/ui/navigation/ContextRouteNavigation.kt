@@ -1,14 +1,30 @@
 package com.example.ui.navigation
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.app.PictureInPictureModeChangedInfo
+import androidx.core.content.ContextCompat
+import androidx.core.util.Consumer
+import com.example.navigation.NavigationForegroundService
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Home
@@ -27,6 +43,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +57,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
@@ -148,11 +168,77 @@ fun ContextRouteApp(
     travelPreferencesViewModel: TravelPreferencesViewModel = viewModel(),
     profileViewModel: ProfileViewModel = viewModel(),
     emergencyViewModel: EmergencyViewModel = viewModel(),
-    reportHazardViewModel: ReportHazardViewModel = viewModel()
+    reportHazardViewModel: ReportHazardViewModel = viewModel(),
+    onNavigatingChanged: (Boolean) -> Unit = {}
 ) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    val activity = context as? ComponentActivity
+    var isInPipMode by remember {
+        mutableStateOf(
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && activity != null) {
+                activity.isInPictureInPictureMode
+            } else false
+        )
+    }
+
+    DisposableEffect(activity) {
+        if (activity == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            return@DisposableEffect onDispose {}
+        }
+        val listener = Consumer<PictureInPictureModeChangedInfo> { info ->
+            isInPipMode = info.isInPictureInPictureMode
+        }
+        activity.addOnPictureInPictureModeChangedListener(listener)
+        onDispose {
+            activity.removeOnPictureInPictureModeChangedListener(listener)
+        }
+    }
+
     LaunchedEffect(context) {
         routePlannerViewModel.attachContext(context)
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START, Lifecycle.Event.ON_RESUME -> {
+                    routePlannerViewModel.startTrafficRefreshLoop()
+                }
+                Lifecycle.Event.ON_STOP, Lifecycle.Event.ON_PAUSE -> {
+                    routePlannerViewModel.pauseTrafficRefreshLoop()
+                }
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            routePlannerViewModel.pauseTrafficRefreshLoop()
+        }
+    }
+
+    DisposableEffect(context) {
+        val receiver = object : android.content.BroadcastReceiver() {
+            override fun onReceive(ctx: android.content.Context?, intent: android.content.Intent?) {
+                routePlannerViewModel.endNavigationSession()
+            }
+        }
+        val filter = android.content.IntentFilter(NavigationForegroundService.ACTION_SESSION_EXIT_REQUESTED)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            context.registerReceiver(receiver, filter, android.content.Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            androidx.core.content.ContextCompat.registerReceiver(
+                context,
+                receiver,
+                filter,
+                androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+        }
+        onDispose {
+            runCatching { context.unregisterReceiver(receiver) }
+        }
     }
 
     var activeTab by rememberSaveable { mutableStateOf(BottomNavTab.HOME) }
@@ -162,6 +248,24 @@ fun ContextRouteApp(
     val homeNavController = rememberNavController()
     val exploreNavController = rememberNavController()
 
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { _ ->
+        routePlannerViewModel.startNavigationSession()
+        homeNavController.navigate(HomeRoutes.LIVE_NAVIGATION)
+    }
+
+    val startNavigationWithPermissionCheck = {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            routePlannerViewModel.startNavigationSession()
+            homeNavController.navigate(HomeRoutes.LIVE_NAVIGATION)
+        }
+    }
+
     val exploreUiState by exploreViewModel.uiState.collectAsStateWithLifecycle()
     val routePlannerUiState by routePlannerViewModel.uiState.collectAsStateWithLifecycle()
     val travelPrefsState by travelPreferencesViewModel.uiState.collectAsStateWithLifecycle()
@@ -169,11 +273,15 @@ fun ContextRouteApp(
     val emergencyUiState by emergencyViewModel.uiState.collectAsStateWithLifecycle()
     val reportUiState by reportHazardViewModel.uiState.collectAsStateWithLifecycle()
 
+    LaunchedEffect(routePlannerUiState.isNavigating) {
+        onNavigatingChanged(routePlannerUiState.isNavigating)
+    }
+
     val homeBackStackEntry by homeNavController.currentBackStackEntryAsState()
     val currentHomeRoute = homeBackStackEntry?.destination?.route
     val exploreBackStackEntry by exploreNavController.currentBackStackEntryAsState()
     val currentExploreRoute = exploreBackStackEntry?.destination?.route
-    val showBottomBar = when (activeTab) {
+    val showBottomBar = !isInPipMode && when (activeTab) {
         BottomNavTab.HOME -> currentHomeRoute == HomeRoutes.HOME_MAP
         BottomNavTab.EXPLORE -> currentExploreRoute == ExploreRoutes.EXPLORE_HOME
         BottomNavTab.REPORT -> true
@@ -189,30 +297,55 @@ fun ContextRouteApp(
         }
     }
 
+    BackHandler(enabled = activeTab != BottomNavTab.HOME || currentHomeRoute != HomeRoutes.HOME_MAP) {
+        if (activeTab == BottomNavTab.EXPLORE) {
+            if (currentExploreRoute != ExploreRoutes.EXPLORE_HOME) {
+                exploreNavController.popBackStack()
+            } else {
+                activeTab = BottomNavTab.HOME
+            }
+        } else if (activeTab == BottomNavTab.HOME) {
+            if (currentHomeRoute != HomeRoutes.HOME_MAP) {
+                homeNavController.popBackStack()
+            }
+        } else {
+            activeTab = BottomNavTab.HOME
+        }
+    }
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets.statusBars,
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         bottomBar = {
-            if (showBottomBar) {
-                ContextRouteBottomBar(
-                    activeTab = activeTab,
-                    onTabSelected = { selectedTab ->
-                        if (selectedTab == BottomNavTab.EXPLORE && activeTab == BottomNavTab.EXPLORE) {
-                            exploreNavController.popBackStack(
-                                route = ExploreRoutes.EXPLORE_HOME,
-                                inclusive = false
-                            )
-                        } else if (selectedTab == BottomNavTab.HOME && activeTab == BottomNavTab.HOME) {
-                            homeNavController.popBackStack(
-                                route = HomeRoutes.HOME_MAP,
-                                inclusive = false
-                            )
-                        }
-                        activeTab = selectedTab
+            if (currentHomeRoute != HomeRoutes.LIVE_NAVIGATION) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surface)
+                ) {
+                    if (showBottomBar) {
+                        ContextRouteBottomBar(
+                            activeTab = activeTab,
+                            onTabSelected = { selectedTab ->
+                                if (selectedTab == BottomNavTab.EXPLORE && activeTab == BottomNavTab.EXPLORE) {
+                                    exploreNavController.popBackStack(
+                                        route = ExploreRoutes.EXPLORE_HOME,
+                                        inclusive = false
+                                    )
+                                } else if (selectedTab == BottomNavTab.HOME && activeTab == BottomNavTab.HOME) {
+                                    homeNavController.popBackStack(
+                                        route = HomeRoutes.HOME_MAP,
+                                        inclusive = false
+                                    )
+                                }
+                                activeTab = selectedTab
+                            }
+                        )
                     }
-                )
+                    TeamAtsFooterBar()
+                }
             }
         }
     ) { innerPadding ->
@@ -248,6 +381,7 @@ fun ContextRouteApp(
                             HomeMapScreen(
                                 uiState = routePlannerUiState,
                                 settings = profileUiState.settings,
+                                userProfile = profileUiState.userProfile,
                                 onViewportChanged = routePlannerViewModel::onMapViewportChanged,
                                 onZoomIn = routePlannerViewModel::zoomIn,
                                 onZoomOut = routePlannerViewModel::zoomOut,
@@ -307,6 +441,7 @@ fun ContextRouteApp(
                                     homeNavController.navigate(HomeRoutes.TRAVEL_PREFERENCES)
                                 },
                                 onLocationPermissionResult = routePlannerViewModel::onLocationPermissionResult,
+                                onSelectCategoryNearby = routePlannerViewModel::searchCategoryNearby,
                                 onWizardStepChange = routePlannerViewModel::setWizardStep,
                                 onSelectWizardContext = routePlannerViewModel::selectWizardContext,
                                 onSelectWizardVehicle = routePlannerViewModel::selectWizardVehicle,
@@ -336,6 +471,7 @@ fun ContextRouteApp(
                                 onOpenVehiclePrefs = {},
                                 onOpenRoutePrefs = {},
                                 onLocationPermissionResult = routePlannerViewModel::onLocationPermissionResult,
+                                onSelectCategoryNearby = routePlannerViewModel::searchCategoryNearby,
                                 isDestinationOnlyMode = true
                             )
                         }
@@ -415,10 +551,7 @@ fun ContextRouteApp(
                                         inclusive = false
                                     )
                                 },
-                                onStartNavigation = {
-                                    routePlannerViewModel.startNavigationSession()
-                                    homeNavController.navigate(HomeRoutes.LIVE_NAVIGATION)
-                                },
+                                onStartNavigation = startNavigationWithPermissionCheck,
                                 onViewportChanged = routePlannerViewModel::onMapViewportChanged
                             )
                         }
@@ -452,7 +585,8 @@ fun ContextRouteApp(
                                         route = HomeRoutes.HOME_MAP,
                                         inclusive = false
                                     )
-                                }
+                                },
+                                isInPipMode = isInPipMode
                             )
                         }
 
@@ -822,13 +956,16 @@ fun ContextRouteBottomBar(
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         HorizontalDivider(
-            thickness = 1.dp,
-            color = MaterialTheme.colorScheme.outline
+            thickness = 0.5.dp,
+            color = MaterialTheme.colorScheme.outlineVariant
         )
         NavigationBar(
             containerColor = MaterialTheme.colorScheme.surface,
             tonalElevation = 0.dp,
-            windowInsets = WindowInsets.navigationBars
+            windowInsets = WindowInsets(0, 0, 0, 0),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(60.dp)
         ) {
             BottomNavTab.entries.forEach { tab ->
                 val isSelected = tab == activeTab
@@ -859,5 +996,28 @@ fun ContextRouteBottomBar(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun TeamAtsFooterBar() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surface)
+            .navigationBarsPadding(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        HorizontalDivider(
+            thickness = 0.5.dp,
+            color = MaterialTheme.colorScheme.outlineVariant
+        )
+        Text(
+            text = "Made by Team ATS",
+            style = MaterialTheme.typography.labelSmall,
+            fontSize = 11.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 2.dp, bottom = 4.dp)
+        )
     }
 }

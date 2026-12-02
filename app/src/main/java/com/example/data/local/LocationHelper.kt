@@ -80,37 +80,66 @@ object LocationHelper {
         return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 
+    private const val PREFS_NAME = "contextroute_location_prefs"
+    private const val KEY_LAT = "last_lat"
+    private const val KEY_LON = "last_lon"
+
+    fun saveLastLocationSync(context: Context, latitude: Double, longitude: Double) {
+        runCatching {
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putFloat(KEY_LAT, latitude.toFloat())
+                .putFloat(KEY_LON, longitude.toFloat())
+                .apply()
+        }
+    }
+
+    fun getLastLocationSync(context: Context): UserCoordinates? {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        if (!prefs.contains(KEY_LAT) || !prefs.contains(KEY_LON)) return null
+        val lat = prefs.getFloat(KEY_LAT, 0f).toDouble()
+        val lon = prefs.getFloat(KEY_LON, 0f).toDouble()
+        return if (lat != 0.0 && lon != 0.0) UserCoordinates(lat, lon) else null
+    }
+
     @SuppressLint("MissingPermission")
     fun getLastKnownLocation(context: Context): UserCoordinates? {
-        if (!hasLocationPermission(context)) return null
+        if (!hasLocationPermission(context)) {
+            return getLastLocationSync(context)
+        }
         val manager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
-            ?: return null
-
-        val providers = listOf(
-            LocationManager.FUSED_PROVIDER,
-            LocationManager.GPS_PROVIDER,
-            LocationManager.NETWORK_PROVIDER,
-            LocationManager.PASSIVE_PROVIDER
-        )
 
         var bestLocation: Location? = null
-        for (provider in providers) {
-            val loc = runCatching {
-                if (manager.isProviderEnabled(provider)) {
-                    manager.getLastKnownLocation(provider)
-                } else {
-                    null
-                }
-            }.getOrNull()
+        if (manager != null) {
+            val fusedProviderName = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) LocationManager.FUSED_PROVIDER else "fused"
+            val providers = listOf(
+                fusedProviderName,
+                LocationManager.GPS_PROVIDER,
+                LocationManager.NETWORK_PROVIDER,
+                LocationManager.PASSIVE_PROVIDER
+            )
 
-            if (loc != null && (bestLocation == null || loc.accuracy < bestLocation.accuracy)) {
-                bestLocation = loc
+            for (provider in providers) {
+                val loc = runCatching {
+                    if (manager.isProviderEnabled(provider)) {
+                        manager.getLastKnownLocation(provider)
+                    } else {
+                        null
+                    }
+                }.getOrNull()
+
+                if (loc != null && (bestLocation == null || loc.accuracy < bestLocation.accuracy)) {
+                    bestLocation = loc
+                }
             }
         }
 
-        return bestLocation?.let {
-            UserCoordinates(latitude = it.latitude, longitude = it.longitude)
+        if (bestLocation != null) {
+            saveLastLocationSync(context, bestLocation.latitude, bestLocation.longitude)
+            return UserCoordinates(latitude = bestLocation.latitude, longitude = bestLocation.longitude)
         }
+
+        return getLastLocationSync(context)
     }
 
     @SuppressLint("MissingPermission")

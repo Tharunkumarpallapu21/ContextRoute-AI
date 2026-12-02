@@ -81,12 +81,24 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
         refreshStorageAndPermissions()
     }
 
+    private fun getMapLibreDatabaseSizeBytes(ctx: android.content.Context): Long {
+        val db = ctx.getDatabasePath("mbgl-offline.db")
+        val wal = ctx.getDatabasePath("mbgl-offline.db-wal")
+        val shm = ctx.getDatabasePath("mbgl-offline.db-shm")
+        var total = 0L
+        if (db != null && db.exists()) total += db.length()
+        if (wal != null && wal.exists()) total += wal.length()
+        if (shm != null && shm.exists()) total += shm.length()
+        return total
+    }
+
     fun refreshStorageAndPermissions() {
         val ctx = getApplication<Application>().applicationContext
+        val totalTileCache = OsmTileCache.getCacheSizeBytes(ctx) + getMapLibreDatabaseSizeBytes(ctx)
         _uiState.update {
             it.copy(
                 photoStorageBytes = PhotoStorageHelper.calculatePhotoStorageBytes(ctx),
-                osmTileCacheBytes = OsmTileCache.getCacheSizeBytes(ctx),
+                osmTileCacheBytes = totalTileCache,
                 hasLocationPermission = LocationHelper.hasLocationPermission(ctx),
                 isLocationEnabled = LocationHelper.isLocationEnabled(ctx)
             )
@@ -139,7 +151,21 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
     fun clearOsmTileCache() {
         val ctx = getApplication<Application>().applicationContext
         OsmTileCache.clearCache(ctx)
-        refreshStorageAndPermissions()
+        runCatching {
+            org.maplibre.android.offline.OfflineManager.getInstance(ctx).clearAmbientCache(
+                object : org.maplibre.android.offline.OfflineManager.FileSourceCallback {
+                    override fun onSuccess() {
+                        refreshStorageAndPermissions()
+                    }
+
+                    override fun onError(message: String) {
+                        refreshStorageAndPermissions()
+                    }
+                }
+            )
+        }.onFailure {
+            refreshStorageAndPermissions()
+        }
     }
 
     fun setAppearanceMode(mode: AppearanceMode) {

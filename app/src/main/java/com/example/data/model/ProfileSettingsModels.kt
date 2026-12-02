@@ -23,10 +23,18 @@ data class EmergencyFacility(
 
 data class UserProfile(
     val displayName: String = "",
-    val avatarColorIndex: Int = 0,
+    val avatarColorIndex: Int = 0, // 0 = Auto (Name-based), 1 = Male, 2 = Female
     val emergencyContactName: String = "",
     val emergencyContactPhone: String = ""
-)
+) {
+    fun effectiveGender(): com.example.ui.profile.AvatarGender {
+        return when (avatarColorIndex) {
+            1 -> com.example.ui.profile.AvatarGender.MALE
+            2 -> com.example.ui.profile.AvatarGender.FEMALE
+            else -> com.example.ui.profile.defaultAvatarGenderForName(displayName)
+        }
+    }
+}
 
 enum class AppearanceMode(val id: String, val label: String) {
     SYSTEM("system", "System default"),

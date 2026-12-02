@@ -8,9 +8,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,6 +21,10 @@ import androidx.compose.ui.unit.dp
 import com.example.data.model.Destination
 import com.example.data.model.ExploreCategoryType
 import com.example.data.model.IndiaRegion
+
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 
 @Composable
 fun ExploreHomeScreen(
@@ -31,6 +37,9 @@ fun ExploreHomeScreen(
     onProfileClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val listState = rememberLazyListState()
+    val coroutineScope = rememberCoroutineScope()
+
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
@@ -40,6 +49,7 @@ fun ExploreHomeScreen(
         val gridColumns = if (maxWidth >= 600.dp) 3 else 2
 
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .widthIn(max = 840.dp)
@@ -84,7 +94,24 @@ fun ExploreHomeScreen(
             item(key = "more_to_discover") {
                 MoreToDiscoverSection(
                     regions = uiState.regions,
-                    onRegionSelected = onRegionClick
+                    onRegionSelected = { region ->
+                        onRegionClick(region)
+                        coroutineScope.launch {
+                            listState.animateScrollToItem(0)
+                        }
+                    }
+                )
+            }
+
+            item(key = "wikimedia_attribution") {
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(
+                    text = "Images: Wikipedia / Wikimedia Commons & Local Media",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
                 )
             }
         }

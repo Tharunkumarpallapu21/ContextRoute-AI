@@ -143,9 +143,15 @@ enum class NearbyFacilityCategory(val label: String) {
     ALL("All"),
     TOURIST_ATTRACTIONS("Tourist Attractions"),
     RESTAURANTS_FOOD("Restaurants & Food"),
+    HOTELS("Hotels"),
     HOSPITALS("Hospitals"),
     FUEL_STATIONS("Fuel Stations"),
     PARKING("Parking"),
+    ATMS("ATMs & Banks"),
+    PHARMACIES("Pharmacies"),
+    TEMPLES("Temples & Worship"),
+    RAILWAY_STATIONS("Railway Stations"),
+    BUS_STATIONS("Bus Stations"),
     OTHER_FACILITIES("Other Facilities")
 }
 

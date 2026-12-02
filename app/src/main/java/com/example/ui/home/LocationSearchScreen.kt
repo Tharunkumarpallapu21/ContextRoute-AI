@@ -25,12 +25,29 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import com.example.data.model.NearbyFacilityCategory
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.runtime.State
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.example.data.repository.PlaceImageResolver
+import com.example.data.repository.PlaceImageResult
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import com.example.ui.map.HomeMapLibre
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -46,18 +63,27 @@ import androidx.compose.material.icons.outlined.Construction
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.DirectionsBus
 import androidx.compose.material.icons.outlined.DirectionsCar
+import androidx.compose.material.icons.outlined.Castle
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.Hotel
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.LocalGasStation
+import androidx.compose.material.icons.outlined.LocalHospital
+import androidx.compose.material.icons.outlined.LocalParking
 import androidx.compose.material.icons.outlined.LocalShipping
 import androidx.compose.material.icons.outlined.LocalTaxi
+import androidx.compose.material.icons.outlined.LocationCity
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.MoneyOff
 import androidx.compose.material.icons.outlined.MyLocation
+import androidx.compose.material.icons.outlined.Park
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material.icons.outlined.Pool
+import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Terrain
 import androidx.compose.material.icons.outlined.Timer
@@ -69,6 +95,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -147,6 +174,7 @@ fun LocationSearchScreen(
     onOpenVehiclePrefs: () -> Unit,
     onOpenRoutePrefs: () -> Unit,
     onLocationPermissionResult: (Boolean) -> Unit,
+    onSelectCategoryNearby: (NearbyFacilityCategory) -> Unit = {},
     modifier: Modifier = Modifier,
     isDestinationOnlyMode: Boolean = false,
     onWizardStepChange: (Int) -> Unit = {},
@@ -202,6 +230,7 @@ fun LocationSearchScreen(
                     onOpenMapPicker(uiState.activeSearchTarget)
                 },
                 onLocationPermissionResult = onLocationPermissionResult,
+                onSelectCategoryNearby = onSelectCategoryNearby,
                 modifier = modifier
             )
         }
@@ -230,6 +259,7 @@ fun LocationSearchScreen(
                     onOpenMapPicker(LocationSearchTarget.DESTINATION)
                 },
                 onLocationPermissionResult = onLocationPermissionResult,
+                onSelectCategoryNearby = onSelectCategoryNearby,
                 modifier = modifier
             )
         }
@@ -394,6 +424,7 @@ private fun FocusedLocationSearchView(
     onUseCurrentGps: () -> Unit,
     onChooseFromMap: () -> Unit,
     onLocationPermissionResult: (Boolean) -> Unit,
+    onSelectCategoryNearby: (NearbyFacilityCategory) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -587,6 +618,41 @@ private fun FocusedLocationSearchView(
                 }
             }
 
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Text(
+                text = "Nearby Categories Discovery",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(bottom = 2.dp)
+            )
+
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(vertical = 4.dp)
+            ) {
+                val categories = listOf(
+                    NearbyFacilityCategory.HOSPITALS,
+                    NearbyFacilityCategory.RESTAURANTS_FOOD,
+                    NearbyFacilityCategory.HOTELS,
+                    NearbyFacilityCategory.FUEL_STATIONS,
+                    NearbyFacilityCategory.PARKING,
+                    NearbyFacilityCategory.ATMS,
+                    NearbyFacilityCategory.PHARMACIES,
+                    NearbyFacilityCategory.TEMPLES,
+                    NearbyFacilityCategory.TOURIST_ATTRACTIONS,
+                    NearbyFacilityCategory.RAILWAY_STATIONS,
+                    NearbyFacilityCategory.BUS_STATIONS
+                )
+                items(categories) { cat ->
+                    FilterChip(
+                        selected = false,
+                        onClick = { onSelectCategoryNearby(cat) },
+                        label = { Text(cat.label, style = MaterialTheme.typography.labelMedium) }
+                    )
+                }
+            }
+
             Spacer(modifier = Modifier.height(12.dp))
 
             if (uiState.isSearchingProvider) {
@@ -616,7 +682,7 @@ private fun FocusedLocationSearchView(
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (uiState.providerPlaces.isNotEmpty()) {
                     item(key = "osm_header") {
@@ -624,11 +690,31 @@ private fun FocusedLocationSearchView(
                             text = "OpenStreetMap Results",
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(vertical = 4.dp)
+                            modifier = Modifier.padding(vertical = 2.dp)
                         )
                     }
-                    items(uiState.providerPlaces, key = { it.id }) { place ->
-                        PlaceSuggestionRow(place = place, onClick = { onSelectPlace(place) })
+                    item(key = "osm_results_card") {
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("osm_results_card"),
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            shadowElevation = 2.dp
+                        ) {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                uiState.providerPlaces.forEachIndexed { index, place ->
+                                    PlaceSuggestionRow(place = place, onClick = { onSelectPlace(place) })
+                                    if (index < uiState.providerPlaces.lastIndex) {
+                                        HorizontalDivider(
+                                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                                            thickness = 0.75.dp
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -642,14 +728,130 @@ private fun FocusedLocationSearchView(
                             },
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 6.dp, bottom = 4.dp)
+                            modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)
                         )
                     }
-                    items(uiState.localSuggestions, key = { "loc_${it.id}" }) { place ->
-                        PlaceSuggestionRow(place = place, onClick = { onSelectPlace(place) })
+                    item(key = "local_results_card") {
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("local_results_card"),
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            shadowElevation = 2.dp
+                        ) {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                uiState.localSuggestions.forEachIndexed { index, place ->
+                                    PlaceSuggestionRow(place = place, onClick = { onSelectPlace(place) })
+                                    if (index < uiState.localSuggestions.lastIndex) {
+                                        HorizontalDivider(
+                                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                                            thickness = 0.75.dp
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
+        }
+    }
+}
+
+fun placeSubtitleAndCategory(subtitle: String, categoryName: String): String {
+    val cleanSubtitle = subtitle.trim()
+    return if (cleanSubtitle.isEmpty()) {
+        categoryName
+    } else {
+        "$cleanSubtitle • $categoryName"
+    }
+}
+
+data class SearchCategoryVisual(
+    val icon: ImageVector,
+    val contentDescription: String,
+    val categoryName: String,
+    @DrawableRes val imageRes: Int? = null
+)
+
+fun categoryVisualFor(place: GeocodedPlace): SearchCategoryVisual {
+    if (place.linkedDestinationId != null) {
+        val dest = com.example.data.repository.LocalExploreRepository().getDestinationById(place.linkedDestinationId)
+        if (dest != null) {
+            val primaryImage = dest.images.firstOrNull()
+            val (icon, label) = when (dest.category) {
+                com.example.data.model.ExploreCategoryType.TEMPLES_PILGRIMAGE -> Icons.Outlined.Place to "Temple"
+                com.example.data.model.ExploreCategoryType.HILL_STATIONS,
+                com.example.data.model.ExploreCategoryType.NATURE_WILDLIFE -> Icons.Outlined.Park to "Nature"
+                com.example.data.model.ExploreCategoryType.BEACHES,
+                com.example.data.model.ExploreCategoryType.WATERFALLS,
+                com.example.data.model.ExploreCategoryType.LAKES_PARKS -> Icons.Outlined.Pool to "Water & Parks"
+                com.example.data.model.ExploreCategoryType.HISTORICAL_PLACES,
+                com.example.data.model.ExploreCategoryType.FORTS_HERITAGE,
+                com.example.data.model.ExploreCategoryType.TOURIST_PLACES -> Icons.Outlined.Castle to "Heritage"
+                else -> Icons.Outlined.Place to "Tourist Place"
+            }
+            return SearchCategoryVisual(
+                icon = icon,
+                contentDescription = label,
+                categoryName = label,
+                imageRes = primaryImage
+            )
+        }
+    }
+
+    val text = "${place.title} ${place.subtitle}".lowercase()
+    return when {
+        text.contains("temple") || text.contains("mandir") || text.contains("shrine") || text.contains("pilgrimage") || text.contains("ghat") -> {
+            SearchCategoryVisual(Icons.Outlined.Place, "Temple / Pilgrimage", "Temple")
+        }
+        text.contains("parking") || text.contains("car park") -> {
+            SearchCategoryVisual(Icons.Outlined.LocalParking, "Parking", "Parking")
+        }
+        text.contains("restaurant") || text.contains("canteen") || text.contains("cafe") || text.contains("food") || text.contains("dhaba") || text.contains("bakery") -> {
+            SearchCategoryVisual(Icons.Outlined.Restaurant, "Food / Dining", "Food")
+        }
+        text.contains("hospital") || text.contains("clinic") || text.contains("pharmacy") || text.contains("medical") || text.contains("doctor") -> {
+            SearchCategoryVisual(Icons.Outlined.LocalHospital, "Hospital / Medical", "Medical")
+        }
+        text.contains("hotel") || text.contains("lodge") || text.contains("guest house") || text.contains("resort") || text.contains("stay") -> {
+            SearchCategoryVisual(Icons.Outlined.Hotel, "Hotel / Lodging", "Hotel")
+        }
+        text.contains("city") || text.contains("town") || text.contains("village") || text.contains("locality") || text.contains("district") || text.contains("state") || text.contains("junction") -> {
+            SearchCategoryVisual(Icons.Outlined.LocationCity, "City / Locality", "City")
+        }
+        else -> {
+            SearchCategoryVisual(Icons.Outlined.Place, "Location", "Place")
+        }
+    }
+}
+
+private val placeImageResolver = PlaceImageResolver()
+private val requestSemaphore = Semaphore(permits = 3)
+
+@Composable
+fun rememberPlaceImage(
+    placeId: String,
+    title: String,
+    subtitle: String = "",
+    @DrawableRes explicitDrawableRes: Int? = null
+): State<PlaceImageResult> {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    return produceState<PlaceImageResult>(
+        initialValue = PlaceImageResult.CategoryBadge("Default"),
+        placeId,
+        explicitDrawableRes
+    ) {
+        requestSemaphore.withPermit {
+            value = placeImageResolver.resolveImage(
+                context = context,
+                placeId = placeId,
+                title = title,
+                subtitle = subtitle,
+                explicitDrawableRes = explicitDrawableRes
+            )
         }
     }
 }
@@ -659,59 +861,113 @@ private fun PlaceSuggestionRow(
     place: GeocodedPlace,
     onClick: () -> Unit
 ) {
-    Surface(
+    val visual = categoryVisualFor(place)
+    val subtitleText = placeSubtitleAndCategory(place.subtitle, visual.categoryName)
+    val accessibilityLabel = "${place.title}, $subtitleText, Source: ${place.provenance.badgeLabel}"
+
+    val imageResultState by rememberPlaceImage(
+        placeId = place.id,
+        title = place.title,
+        subtitle = place.subtitle,
+        explicitDrawableRes = place.linkedDestinationId?.let { destId ->
+            com.example.data.repository.LocalExploreRepository().getDestinationById(destId)?.images?.firstOrNull()
+        } ?: visual.imageRes
+    )
+
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .minimumInteractiveComponentSize()
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-    ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = if (place.provenance == DataSourceProvenance.LOCAL_DEMO) {
-                    Icons.Outlined.Explore
-                } else {
-                    Icons.Outlined.LocationOn
-                },
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
+            .clickable(
+                onClickLabel = place.title,
+                onClick = onClick
             )
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = place.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = place.subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
+            .semantics {
+                contentDescription = accessibilityLabel
             }
-            Spacer(modifier = Modifier.width(8.dp))
-            Surface(
-                shape = RoundedCornerShape(6.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Surface(
+            modifier = Modifier.size(48.dp),
+            shape = RoundedCornerShape(8.dp),
+            color = when (visual.categoryName) {
+                "Temple" -> MaterialTheme.colorScheme.tertiaryContainer
+                "Food" -> MaterialTheme.colorScheme.secondaryContainer
+                "Medical" -> MaterialTheme.colorScheme.errorContainer
+                "Hotel" -> MaterialTheme.colorScheme.primaryContainer
+                "City" -> MaterialTheme.colorScheme.surfaceContainerHigh
+                else -> MaterialTheme.colorScheme.surfaceVariant
+            },
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        ) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = place.provenance.badgeLabel,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
-                )
+                val imageRes = (imageResultState as? PlaceImageResult.LocalDrawable)?.drawableRes ?: visual.imageRes
+                val remoteBitmap = (imageResultState as? PlaceImageResult.RemoteBitmap)?.bitmap
+
+                when {
+                    remoteBitmap != null -> {
+                        Image(
+                            bitmap = remoteBitmap,
+                            contentDescription = visual.contentDescription,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                    imageRes != null -> {
+                        Image(
+                            painter = painterResource(id = imageRes),
+                            contentDescription = visual.contentDescription,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                    else -> {
+                        Icon(
+                            imageVector = visual.icon,
+                            contentDescription = visual.contentDescription,
+                            tint = when (visual.categoryName) {
+                                "Temple" -> MaterialTheme.colorScheme.onTertiaryContainer
+                                "Food" -> MaterialTheme.colorScheme.onSecondaryContainer
+                                "Medical" -> MaterialTheme.colorScheme.onErrorContainer
+                                "Hotel" -> MaterialTheme.colorScheme.onPrimaryContainer
+                                "City" -> MaterialTheme.colorScheme.onSurface
+                                else -> MaterialTheme.colorScheme.primary
+                            },
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                }
             }
         }
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = place.title,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = subtitleText,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Spacer(modifier = Modifier.width(8.dp))
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(18.dp)
+        )
     }
 }
 

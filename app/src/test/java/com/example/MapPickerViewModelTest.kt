@@ -71,7 +71,7 @@ private class DelayedControllableGeocodingProvider : GeocodingProvider {
 @Config(sdk = [34])
 class MapPickerViewModelTest {
 
-    private val testDispatcher = UnconfinedTestDispatcher()
+    private val testDispatcher = kotlinx.coroutines.test.StandardTestDispatcher()
     private lateinit var app: Application
 
     @Before

@@ -23,6 +23,7 @@ import java.util.concurrent.TimeUnit
 
 interface GeocodingProvider {
     suspend fun searchIndia(query: String): GeocodingResult
+    suspend fun searchIndiaWithBias(query: String, biasPoint: GeoPoint?): GeocodingResult = searchIndia(query)
     suspend fun reverseGeocode(point: GeoPoint): ReverseGeocodeResult
 }
 

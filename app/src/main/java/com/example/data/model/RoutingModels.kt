@@ -75,6 +75,11 @@ data class RouteStep(
     val maneuverLocation: GeoPoint?
 )
 
+data class RouteTrafficSegment(
+    val points: List<GeoPoint>,
+    val trafficLevel: String = "unavailable"
+)
+
 data class RouteAlternative(
     val routeId: String,
     val routeLabel: String,
@@ -89,7 +94,8 @@ data class RouteAlternative(
     val preferenceCaveats: List<String>,
     val nearbyHazards: List<HazardReport>,
     val steps: List<RouteStep>,
-    val provenance: DataSourceProvenance
+    val provenance: DataSourceProvenance,
+    val trafficSegments: List<RouteTrafficSegment> = emptyList()
 )
 
 sealed interface RoutingResult {

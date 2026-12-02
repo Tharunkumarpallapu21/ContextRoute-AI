@@ -736,5 +736,6 @@ private fun categoryIcon(category: NearbyFacilityCategory): ImageVector {
         NearbyFacilityCategory.FUEL_STATIONS -> Icons.Outlined.LocalGasStation
         NearbyFacilityCategory.PARKING -> Icons.Outlined.LocalParking
         NearbyFacilityCategory.OTHER_FACILITIES -> Icons.Outlined.Storefront
+        else -> Icons.Outlined.Storefront
     }
 }

@@ -38,16 +38,20 @@ class ValhallaRoutingProvider(
         preferences: TravelPreferencesState,
         localHazards: List<HazardReport>
     ): RoutingResult = withContext(Dispatchers.IO) {
-        val baseUrlResult = BackendUrlValidator.validateBaseUrl()
-        if (baseUrlResult.isFailure && valhallaUrlOverride == null) {
+        val baseUrlResult = if (valhallaUrlOverride != null) {
+            Result.success(valhallaUrlOverride)
+        } else {
+            BackendUrlValidator.validateValhallaUrl()
+        }
+        if (baseUrlResult.isFailure) {
             val err = baseUrlResult.exceptionOrNull()
             return@withContext RoutingResult.Unavailable(
                 title = "Valhalla configuration error",
-                reason = err?.message ?: "Valhalla URL is not configured."
+                reason = err?.message ?: "Valhalla URL is not configured. Set VALHALLA_BASE_URL in BuildConfig or provide an override."
             )
         }
 
-        val baseUrl = (valhallaUrlOverride ?: baseUrlResult.getOrNull() ?: "").trimEnd('/')
+        val baseUrl = baseUrlResult.getOrThrow().trimEnd('/')
         val endpointUrl = if (baseUrl.endsWith("/route")) baseUrl else "$baseUrl/route"
 
         val avoidBadSurfaces = if (preferences.routePreferences.contains(RoutePreferenceOption.BETTER_ROAD_QUALITY)) {

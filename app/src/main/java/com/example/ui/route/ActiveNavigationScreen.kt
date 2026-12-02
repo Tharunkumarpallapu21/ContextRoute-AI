@@ -103,6 +103,7 @@ fun LiveNavigationScreen(
     onOpenTravelContext: () -> Unit,
     onOpenSettings: () -> Unit,
     onEndNavigation: () -> Unit,
+    isInPipMode: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val route = uiState.selectedRoute
@@ -164,6 +165,71 @@ fun LiveNavigationScreen(
     val remainingDistance = uiState.remainingDistanceKm?.let(LocationHelper::formatDistanceKm)
         ?: route?.let { LocationHelper.formatDistanceKm(it.distanceKm) } ?: "-- km"
     val arrivalTime = remainingMinutes?.let(::arrivalTimeLabel) ?: "Arrival unavailable"
+
+    if (isInPipMode) {
+        Box(modifier = modifier.fillMaxSize()) {
+            NavigationMapLibre(
+                route = route?.geometry.orEmpty(),
+                location = puckLocation,
+                puckBearingDegrees = stableBearing,
+                isFollowingUser = true,
+                routeOverviewRequest = routeOverviewRequest,
+                hazards = uiState.localHazards,
+                routeColor = colors.primary,
+                routeCasingColor = colors.secondary,
+                puckColor = colors.primary,
+                puckSurfaceColor = colors.surface,
+                satelliteEnabled = false,
+                onGestureDetected = { isFollowingUser = false },
+                onViewportChanged = onViewportChanged,
+                modifier = Modifier.fillMaxSize()
+            )
+
+            // Compact PiP Top Turn Pill
+            Surface(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(8.dp),
+                shape = RoundedCornerShape(12.dp),
+                color = NavigationBlue,
+                shadowElevation = 4.dp
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = maneuverIcon(currentStep?.instruction),
+                        contentDescription = null,
+                        tint = NavigationWhite,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Column {
+                        Text(
+                            text = maneuverPrefix(currentStep),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = NavigationWhite.copy(alpha = 0.9f),
+                            maxLines = 1,
+                            fontSize = 11.sp
+                        )
+                        Text(
+                            text = currentStep?.roadName?.takeIf(String::isNotBlank)
+                                ?: uiState.destinationLocation.ifBlank { "Continue on route" },
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = NavigationWhite,
+                            maxLines = 1,
+                            fontSize = 12.sp,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+        return
+    }
+
     val bottomSheetState = rememberStandardBottomSheetState(
         initialValue = SheetValue.PartiallyExpanded,
         skipHiddenState = true
@@ -365,12 +431,6 @@ fun LiveNavigationScreen(
                     routeOverviewRequest++
                 }
             )
-            NavigationFloatingButton(
-                icon = Icons.Outlined.Emergency,
-                contentDescription = "Emergency Assistance 112",
-                tint = MaterialTheme.colorScheme.error,
-                onClick = onOpenEmergency
-            )
         }
 
         Row(
@@ -409,23 +469,8 @@ fun LiveNavigationScreen(
                 }
             }
 
-            Text(
-                text = currentStep?.roadName?.takeIf(String::isNotBlank) ?: uiState.destinationLocation,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = 8.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(NavigationBlue)
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                color = NavigationWhite,
-                style = MaterialTheme.typography.labelLarge,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-
             Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(

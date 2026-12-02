@@ -16,6 +16,7 @@ import com.example.data.model.HazardReport
 import com.example.data.model.LocationSearchTarget
 import com.example.data.model.LocationSelection
 import com.example.data.model.LocationSourceKind
+import com.example.data.model.NearbyFacilityCategory
 import com.example.data.model.NearbyPlace
 import com.example.data.model.RecentSearchEntry
 import com.example.data.model.ReverseGeocodeResult
@@ -29,15 +30,20 @@ import com.example.data.model.WizardRoutePriority
 import com.example.data.model.WizardTravelContext
 import com.example.data.model.WizardVehicleType
 import com.example.data.provider.BackendGeocodingProvider
-import com.example.data.provider.BackendRoutingProvider
 import com.example.data.provider.GeocodingProvider
 import com.example.data.provider.LocalIndiaDirectorySearch
 import com.example.data.provider.NominatimOsmGeocodingProvider
-import com.example.data.provider.OsrmRoutingProvider
+import com.example.data.provider.OverpassNearbyProvider
+import com.example.data.provider.PhotonGeocodingProvider
 import com.example.data.provider.RoutingProvider
+import com.example.data.provider.ValhallaRoutingProvider
 import com.example.data.remote.BackendClientProvider
 import com.example.data.remote.OfflineSyncManager
 import com.example.data.repository.LocalExploreRepository
+import com.example.data.repository.TomTomTrafficRepository
+import com.example.data.repository.UnifiedSearchRepository
+import com.example.navigation.NavigationForegroundService
+import com.example.ui.map.TrafficStatus
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -98,6 +104,10 @@ data class RoutePlannerUiState(
     val remainingDistanceKm: Double? = null,
     val remainingMinutes: Int? = null,
     val useValhallaRouting: Boolean = false,
+    val showLiveTraffic: Boolean = true,
+    val trafficStatus: TrafficStatus = TrafficStatus.LOADING,
+    val trafficLastUpdatedMillis: Long? = null,
+    val trafficRefreshEpoch: Long = 0L,
     val cachedRouteSource: com.example.data.cache.RouteSource? = null,
     val cachedRouteAgeMillis: Long? = null,
     val cacheStatusMessage: String? = null,
@@ -127,12 +137,22 @@ data class RoutePlannerUiState(
 
 class RoutePlannerViewModel(
     private val geocodingProvider: GeocodingProvider = NominatimOsmGeocodingProvider(),
-    private val routingProvider: RoutingProvider = OsrmRoutingProvider(),
+    private val routingProvider: RoutingProvider = ValhallaRoutingProvider(),
     private val localSearchIndex: LocalIndiaDirectorySearch = LocalIndiaDirectorySearch()
 ) : ViewModel() {
 
+    private val photonGeocodingProvider = PhotonGeocodingProvider()
+    private val overpassNearbyProvider = OverpassNearbyProvider()
+    private val tomtomTrafficRepository = TomTomTrafficRepository()
+    private val unifiedSearchRepository = UnifiedSearchRepository(
+        photonProvider = photonGeocodingProvider,
+        overpassProvider = overpassNearbyProvider,
+        localDirectory = localSearchIndex
+    )
+
     private val _uiState = MutableStateFlow(
         RoutePlannerUiState(
+            useValhallaRouting = true,
             localSuggestions = localSearchIndex.searchLocalPlaces("")
         )
     )
@@ -146,6 +166,8 @@ class RoutePlannerViewModel(
     private var nearbyPoiJob: Job? = null
     private var liveTrackingJob: Job? = null
     private var routingJob: Job? = null
+    private var trafficRefreshJob: Job? = null
+    private var routeTrafficJob: Job? = null
 
     private var activeGeocodingProvider: GeocodingProvider = geocodingProvider
     private var activeRoutingProvider: RoutingProvider = routingProvider
@@ -167,11 +189,7 @@ class RoutePlannerViewModel(
         clientProv.attachContext(appCtx)
 
         activeGeocodingProvider = BackendGeocodingProvider(clientProv, geocodingProvider)
-        activeRoutingProvider = if (_uiState.value.useValhallaRouting) {
-            com.example.data.provider.ValhallaRoutingProvider()
-        } else {
-            BackendRoutingProvider(clientProv, routingProvider)
-        }
+        activeRoutingProvider = routingProvider
 
         val routeDb = com.example.data.cache.CachedRouteDatabase.getInstance(appCtx)
         cachedRouteRepository = com.example.data.cache.CachedRouteRepository(
@@ -194,11 +212,73 @@ class RoutePlannerViewModel(
             syncMgr.syncPendingHazards()
         }
 
+        // Instant live location snap on app launch
+        val lastLoc = LocationHelper.getLastKnownLocation(appCtx)
+        if (lastLoc != null) {
+            val point = GeoPoint(lastLoc.latitude, lastLoc.longitude)
+            _uiState.update { current ->
+                current.copy(
+                    userGpsLocation = point,
+                    mapCenter = point,
+                    mapZoom = 14.5f
+                )
+            }
+        }
+
         // Auto-attempt GPS check if permission is already granted without fabricating location
         if (LocationHelper.hasLocationPermission(appCtx)) {
             refreshUserGpsLocation(centerMapIfIdle = true, setAsStartIfUnset = true)
         } else {
             _uiState.update { it.copy(gpsStatus = GpsBannerStatus.PermissionDenied) }
+        }
+
+        startTrafficRefreshLoop()
+    }
+
+    fun pauseTrafficRefreshLoop() {
+        trafficRefreshJob?.cancel()
+        trafficRefreshJob = null
+    }
+
+    fun startTrafficRefreshLoop() {
+        trafficRefreshJob?.cancel()
+        trafficRefreshJob = viewModelScope.launch {
+            while (isActive) {
+                val ctx = appContext
+                if (ctx != null && _uiState.value.showLiveTraffic) {
+                    val center = _uiState.value.mapCenter
+                    val zoom = _uiState.value.mapZoom
+                    val verified = tomtomTrafficRepository.verifyTileDelivery(center, zoom)
+                    if (verified) {
+                        val currentSuccess = _uiState.value.routingResult as? RoutingResult.Success
+                        val reEnrichedRoutes = if (currentSuccess != null && currentSuccess.routes.isNotEmpty()) {
+                            runCatching { tomtomTrafficRepository.enrichRoutesWithTraffic(currentSuccess.routes) }.getOrNull()
+                        } else null
+
+                        _uiState.update { current ->
+                            current.copy(
+                                trafficStatus = TrafficStatus.LIVE,
+                                trafficLastUpdatedMillis = System.currentTimeMillis(),
+                                trafficRefreshEpoch = current.trafficRefreshEpoch + 1L,
+                                routingResult = if (reEnrichedRoutes != null && currentSuccess != null) {
+                                    currentSuccess.copy(routes = reEnrichedRoutes)
+                                } else current.routingResult
+                            )
+                        }
+                    } else {
+                        _uiState.update { current ->
+                            current.copy(
+                                trafficStatus = if (current.trafficLastUpdatedMillis != null) {
+                                    TrafficStatus.STALE
+                                } else {
+                                    TrafficStatus.UNAVAILABLE
+                                }
+                            )
+                        }
+                    }
+                }
+                delay(60_000L)
+            }
         }
     }
 
@@ -211,11 +291,20 @@ class RoutePlannerViewModel(
 
     fun setUseValhallaRouting(enabled: Boolean, valhallaUrlOverride: String? = null) {
         _uiState.update { it.copy(useValhallaRouting = enabled) }
-        activeRoutingProvider = if (enabled) {
-            com.example.data.provider.ValhallaRoutingProvider(valhallaUrlOverride = valhallaUrlOverride)
-        } else {
-            routingProvider
+        activeRoutingProvider = ValhallaRoutingProvider(valhallaUrlOverride = valhallaUrlOverride)
+    }
+
+    fun toggleLiveTraffic() {
+        val ctx = appContext
+        if (ctx != null && !LocationHelper.isNetworkAvailable(ctx) && !_uiState.value.showLiveTraffic) {
+            _uiState.update {
+                it.copy(
+                    cacheStatusMessage = "Live traffic flow requires an active internet connection."
+                )
+            }
+            return
         }
+        _uiState.update { it.copy(showLiveTraffic = !it.showLiveTraffic) }
     }
 
     fun onTileLoadStatusChanged(healthy: Boolean) {
@@ -270,6 +359,7 @@ class RoutePlannerViewModel(
             when (val result = LocationHelper.fetchCurrentLocation(ctx)) {
                 is LocationFetchResult.Success -> {
                     val point = GeoPoint(result.coordinates.latitude, result.coordinates.longitude)
+                    LocationHelper.saveLastLocationSync(ctx, result.coordinates.latitude, result.coordinates.longitude)
                     val readableLabel = resolveReadableGpsName(point)
                     _uiState.update { current ->
                         val shouldFillStart = setAsStartIfUnset && !current.startSelection.isValid
@@ -290,7 +380,7 @@ class RoutePlannerViewModel(
                             startingLocation = if (shouldFillStart) startSel.label else current.startingLocation,
                             startSelection = startSel,
                             mapCenter = if (centerMapIfIdle) point else current.mapCenter,
-                            mapZoom = if (centerMapIfIdle && current.mapZoom < 10f) 13.5f else current.mapZoom
+                            mapZoom = if (centerMapIfIdle) 14.5f else current.mapZoom
                         )
                     }
                 }
@@ -367,6 +457,19 @@ class RoutePlannerViewModel(
         }
     }
 
+    fun resetRouteOptions() {
+        _uiState.update {
+            it.copy(
+                wizardState = RouteWizardState(),
+                routingResult = null,
+                selectedRouteIndex = 0,
+                cachedRouteSource = null,
+                cachedRouteAgeMillis = null,
+                cacheStatusMessage = null
+            )
+        }
+    }
+
     fun openLocationSearch(target: LocationSearchTarget) {
         val currentText = when (target) {
             LocationSearchTarget.STARTING_LOCATION -> ""
@@ -379,7 +482,10 @@ class RoutePlannerViewModel(
                 searchQuery = currentText,
                 providerPlaces = emptyList(),
                 providerSearchMessage = null,
-                localSuggestions = localSearchIndex.searchLocalPlaces("")
+                localSuggestions = localSearchIndex.searchLocalPlaces(""),
+                wizardState = RouteWizardState(),
+                routingResult = null,
+                selectedRouteIndex = 0
             )
         }
     }
@@ -419,28 +525,61 @@ class RoutePlannerViewModel(
         }
 
         searchJob = viewModelScope.launch {
-            delay(380L)
+            delay(350L)
             val ctx = appContext
             if (ctx != null && !LocationHelper.isNetworkAvailable(ctx)) {
                 _uiState.update {
                     it.copy(
                         isSearchingProvider = false,
                         providerPlaces = emptyList(),
-                        providerSearchMessage = "Offline: showing local Indian places directory. Connect to internet for OpenStreetMap search."
+                        providerSearchMessage = "Offline: showing local Indian places directory. Connect to internet for live Photon/OpenStreetMap search."
                     )
                 }
                 return@launch
             }
 
             _uiState.update { it.copy(isSearchingProvider = true, providerSearchMessage = null) }
-            when (val res = activeGeocodingProvider.searchIndia(query)) {
+            val biasPoint = _uiState.value.userGpsLocation ?: _uiState.value.mapCenter
+            when (val res = unifiedSearchRepository.searchUnified(query = query, locationBias = biasPoint)) {
                 is com.example.data.model.GeocodingResult.Success -> {
                     _uiState.update {
                         it.copy(
                             isSearchingProvider = false,
                             providerPlaces = res.places,
                             providerSearchMessage = if (res.places.isEmpty()) {
-                                "No OpenStreetMap matches for \"$query\"."
+                                "No matches found for \"$query\"."
+                            } else {
+                                null
+                            }
+                        )
+                    }
+                }
+                is com.example.data.model.GeocodingResult.Unavailable -> {
+                    _uiState.update {
+                        it.copy(
+                            isSearchingProvider = false,
+                            providerPlaces = emptyList(),
+                            providerSearchMessage = res.reason
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun searchCategoryNearby(category: NearbyFacilityCategory) {
+        val biasPoint = _uiState.value.userGpsLocation ?: _uiState.value.mapCenter
+        searchJob?.cancel()
+        _uiState.update { it.copy(isSearchingProvider = true, providerSearchMessage = null) }
+        searchJob = viewModelScope.launch {
+            when (val res = unifiedSearchRepository.searchUnified(query = "", locationBias = biasPoint, selectedCategory = category)) {
+                is com.example.data.model.GeocodingResult.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isSearchingProvider = false,
+                            providerPlaces = res.places,
+                            providerSearchMessage = if (res.places.isEmpty()) {
+                                "No nearby ${category.label} found."
                             } else {
                                 null
                             }
@@ -483,7 +622,10 @@ class RoutePlannerViewModel(
                     pickerTarget = null,
                     searchQuery = "",
                     mapCenter = place.coordinates,
-                    mapZoom = 12.5f
+                    mapZoom = 12.5f,
+                    wizardState = RouteWizardState(),
+                    routingResult = null,
+                    selectedRouteIndex = 0
                 )
                 LocationSearchTarget.DESTINATION -> current.copy(
                     destinationLocation = selection.label,
@@ -494,7 +636,10 @@ class RoutePlannerViewModel(
                     pickerTarget = null,
                     searchQuery = "",
                     mapCenter = place.coordinates,
-                    mapZoom = 12.5f
+                    mapZoom = 12.5f,
+                    wizardState = RouteWizardState(),
+                    routingResult = null,
+                    selectedRouteIndex = 0
                 )
             }
         }
@@ -733,7 +878,9 @@ class RoutePlannerViewModel(
                 selectedDestinationCityState = destination.cityAndState,
                 mapCenter = coords,
                 mapZoom = 12.5f,
-                wizardState = current.wizardState.copy(step = 1)
+                wizardState = RouteWizardState(),
+                routingResult = null,
+                selectedRouteIndex = 0
             )
         }
     }
@@ -756,7 +903,9 @@ class RoutePlannerViewModel(
                 selectedDestinationCityState = "${place.city}, ${place.state}",
                 mapCenter = coords,
                 mapZoom = 13.0f,
-                wizardState = current.wizardState.copy(step = 1)
+                wizardState = RouteWizardState(),
+                routingResult = null,
+                selectedRouteIndex = 0
             )
         }
     }
@@ -958,7 +1107,7 @@ class RoutePlannerViewModel(
                         _uiState.update {
                             it.copy(
                                 isLoadingRoutes = false,
-                                routingResult = RoutingResult.Success(cacheRes.routes, "ContextRoute API", "auto"),
+                                routingResult = RoutingResult.Success(cacheRes.routes, "Valhalla Routing Engine", "auto"),
                                 selectedRouteIndex = 0,
                                 mapCenter = focusCenter,
                                 cachedRouteSource = com.example.data.cache.RouteSource.LIVE_NETWORK,
@@ -966,6 +1115,7 @@ class RoutePlannerViewModel(
                                 cacheStatusMessage = null
                             )
                         }
+                        enrichRouteTrafficAsync(cacheRes.routes)
                     }
                     is com.example.data.cache.RouteResult.FreshCache -> {
                         if (!isActive) return@launch
@@ -982,6 +1132,7 @@ class RoutePlannerViewModel(
                                 cacheStatusMessage = "Showing fresh cached route ($ageLabel)"
                             )
                         }
+                        enrichRouteTrafficAsync(cacheRes.routes)
                     }
                     is com.example.data.cache.RouteResult.StaleCache -> {
                         if (!isActive) return@launch
@@ -997,6 +1148,7 @@ class RoutePlannerViewModel(
                                 cacheStatusMessage = "Offline — showing cached route from $ageLabel (may be outdated)"
                             )
                         }
+                        enrichRouteTrafficAsync(cacheRes.routes)
                     }
                     is com.example.data.cache.RouteResult.Error -> {
                         if (!isActive) return@launch
@@ -1020,7 +1172,7 @@ class RoutePlannerViewModel(
                             isLoadingRoutes = false,
                             routingResult = RoutingResult.Unavailable(
                                 title = "Internet connection unavailable",
-                                reason = "Real route calculation via OSRM requires an active internet connection. Connect to the internet and tap Retry."
+                                reason = "Valhalla route calculation requires an active internet connection. Connect to the internet and tap Retry."
                             )
                         )
                     }
@@ -1044,6 +1196,21 @@ class RoutePlannerViewModel(
                         mapCenter = focusCenter
                     )
                 }
+                if (result is RoutingResult.Success) {
+                    enrichRouteTrafficAsync(result.routes)
+                }
+            }
+        }
+    }
+
+    private fun enrichRouteTrafficAsync(routes: List<RouteAlternative>) {
+        if (!_uiState.value.showLiveTraffic || routes.isEmpty()) return
+        routeTrafficJob?.cancel()
+        routeTrafficJob = viewModelScope.launch {
+            val enriched = runCatching { tomtomTrafficRepository.enrichRoutesWithTraffic(routes) }.getOrNull() ?: return@launch
+            val current = _uiState.value.routingResult as? RoutingResult.Success ?: return@launch
+            if (current.routes.map { it.routeId } == enriched.map { it.routeId }) {
+                _uiState.update { it.copy(routingResult = current.copy(routes = enriched)) }
             }
         }
     }
@@ -1065,6 +1232,7 @@ class RoutePlannerViewModel(
                 liveGpsMessage = null
             )
         }
+        pushNavigationNotification()
 
         liveTrackingJob?.cancel()
         val ctx = appContext ?: return
@@ -1101,6 +1269,7 @@ class RoutePlannerViewModel(
                                 liveGpsMessage = null
                             )
                         }
+                        pushNavigationNotification()
                     }
                     LocationFetchResult.PermissionDenied -> {
                         _uiState.update {
@@ -1130,12 +1299,36 @@ class RoutePlannerViewModel(
     fun endNavigationSession() {
         liveTrackingJob?.cancel()
         liveTrackingJob = null
+        val ctx = appContext
+        if (ctx != null) {
+            NavigationForegroundService.stopService(ctx)
+        }
         _uiState.update {
             it.copy(
                 isNavigating = false,
                 liveGpsMessage = null
             )
         }
+    }
+
+    private fun pushNavigationNotification() {
+        val ctx = appContext ?: return
+        val state = _uiState.value
+        if (!state.isNavigating) return
+        val route = state.selectedRoute ?: return
+        val currentStep = route.steps.getOrNull(state.currentStepIndex)
+        val arrivalTime = state.remainingMinutes?.let { mins ->
+            val etaMs = System.currentTimeMillis() + mins * 60_000L
+            java.text.SimpleDateFormat("h:mm a", Locale.ENGLISH).format(java.util.Date(etaMs))
+        }
+
+        NavigationForegroundService.startOrUpdateService(
+            context = ctx,
+            remainingDistanceKm = state.remainingDistanceKm ?: route.distanceKm,
+            instruction = currentStep?.instruction ?: "Continue on route",
+            arrivalTimeLabel = arrivalTime,
+            totalDistanceKm = route.distanceKm
+        )
     }
 
     private fun findClosestStepIndex(
