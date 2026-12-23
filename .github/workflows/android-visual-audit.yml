@@ -34,13 +34,16 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Render all 25 screens on Android emulator
+      - name: Render 25 screens and 5 wizard steps on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
           arch: x86_64
           target: google_apis
           disable-animations: true
+          # Use an alternate GLES backend after a native MapLibre/GL2Encoder crash
+          # under swiftshader_indirect. Keep all native tests enabled.
+          emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim
           script: bash scripts/collect-android-visual-audit.sh
       - name: Upload actual native screenshots and test reports
         if: always()
