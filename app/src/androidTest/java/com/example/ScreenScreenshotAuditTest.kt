@@ -131,7 +131,7 @@ class ScreenScreenshotAuditTest {
     @Composable
     private fun SearchFixture(destinationOnly: Boolean = false, wizardStep: Int? = null) {
         LocationSearchScreen(
-            uiState = if (wizardStep != null) state.copy(wizardStep = wizardStep, activeSearchTarget = null, pickerTarget = null) else if (destinationOnly) state.copy(
+            uiState = if (wizardStep != null) state.copy(wizardState = state.wizardState.copy(step = wizardStep), activeSearchTarget = null, pickerTarget = null) else if (destinationOnly) state.copy(
                 pickerTarget = LocationSearchTarget.DESTINATION,
                 pickerCenter = destinationPoint,
                 pickerResolvedName = "Tirupati, Andhra Pradesh"
