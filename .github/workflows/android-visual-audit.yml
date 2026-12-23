@@ -7,6 +7,7 @@ on:
       - 'app/src/main/**'
       - 'app/src/androidTest/**'
       - '.github/workflows/android-visual-audit.yml'
+      - 'scripts/collect-android-visual-audit.sh'
   workflow_dispatch:
 
 permissions:
@@ -40,15 +41,7 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
-          script: |
-            mkdir -p visual-audit
-            status=0
-            ./gradlew -Dorg.gradle.java.home="$JAVA_HOME" :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.example.ScreenScreenshotAuditTest || status=$?
-            adb pull /sdcard/Android/data/com.aistudio.contextroute.kxmpzq/files/visual-audit/. visual-audit/ || true
-            count=$(find visual-audit -type f -name '*.png' | wc -l)
-            echo "Native PNG count: $count"
-            if [ "$count" -ne 25 ]; then status=1; fi
-            exit "$status"
+          script: bash scripts/collect-android-visual-audit.sh
       - name: Upload actual native screenshots and test reports
         if: always()
         uses: actions/upload-artifact@v4
