@@ -6,8 +6,6 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,7 +14,6 @@ import androidx.compose.foundation.layout.Spacer
 import com.example.ui.map.TrafficLegend
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -27,21 +24,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MyLocation
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.outlined.LocationOff
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.ArrowForward
-import androidx.compose.material.icons.outlined.AltRoute
-import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.LocalHospital
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material.icons.outlined.Traffic
 import androidx.compose.material.icons.outlined.WifiOff
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -51,13 +41,12 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -86,13 +75,13 @@ fun HomeMapScreen(
     onLocationPermissionResult: (Boolean) -> Unit,
     onRetryGps: () -> Unit,
     modifier: Modifier = Modifier,
-    onOpenExplore: () -> Unit = {},
     onOpenEmergency: () -> Unit = {}
 ) {
     val context = LocalContext.current
     var zoomInTrigger by remember { mutableIntStateOf(0) }
     var zoomOutTrigger by remember { mutableIntStateOf(0) }
     var recenterTrigger by remember { mutableIntStateOf(0) }
+    var trafficExpanded by remember { mutableStateOf(false) }
 
     val locationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
@@ -102,8 +91,7 @@ fun HomeMapScreen(
         onLocationPermissionResult(granted)
     }
 
-    Column(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+    Box(modifier = modifier.fillMaxSize()) {
         // Hardware accelerated native MapLibre map engine
         HomeMapLibre(
             centerPoint = uiState.mapCenter,
@@ -129,67 +117,50 @@ fun HomeMapScreen(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                shadowElevation = 6.dp,
-                color = Color(0xFF093B44)
+            // One compact search action, with profile access kept separate.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth()
-                        .background(Brush.horizontalGradient(listOf(Color(0xFF093B44), Color(0xFF087F6D))))
-                        .padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                Surface(
+                    onClick = onOpenSearch,
+                    modifier = Modifier.weight(1f).heightIn(min = 52.dp)
+                        .testTag("home_floating_search_bar"),
+                    shape = RoundedCornerShape(26.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    shadowElevation = 3.dp,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
+                        modifier = Modifier.padding(horizontal = 15.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Icon(Icons.Outlined.AltRoute, contentDescription = null,
-                            tint = Color(0xFF91E6CC), modifier = Modifier.size(28.dp))
-                        Spacer(Modifier.width(10.dp))
+                        Icon(Icons.Outlined.Search, contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(23.dp))
                         Text(
-                            text = stringResource(R.string.app_name),
-                            style = MaterialTheme.typography.titleLarge,
-                            color = Color.White,
+                            text = uiState.destinationLocation.ifBlank { "Where to?" },
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.weight(1f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                        Surface(shape = CircleShape, color = Color.White.copy(alpha = 0.16f)) {
-                            IconButton(
-                                onClick = onOpenProfile,
-                                modifier = Modifier.size(48.dp).testTag("home_profile_button")
-                            ) {
-                                GenderAvatar(
-                                    gender = userProfile.effectiveGender(),
-                                    modifier = Modifier.size(34.dp).clip(CircleShape)
-                                )
-                            }
-                        }
                     }
-                    Surface(
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)
-                            .testTag("home_floating_search_bar")
-                            .clip(RoundedCornerShape(18.dp)).clickable(onClick = onOpenSearch),
-                        shape = RoundedCornerShape(18.dp),
-                        color = MaterialTheme.colorScheme.surface
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Outlined.Search, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            Spacer(Modifier.width(12.dp))
-                            Text(
-                                text = uiState.destinationLocation.ifBlank { stringResource(R.string.home_search_placeholder) },
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.weight(1f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Icon(Icons.Outlined.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                        }
+                }
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surface,
+                    shadowElevation = 3.dp,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    IconButton(onClick = onOpenProfile,
+                        modifier = Modifier.size(52.dp).testTag("home_profile_button")) {
+                        GenderAvatar(
+                            gender = userProfile.effectiveGender(),
+                            modifier = Modifier.size(36.dp).clip(CircleShape)
+                        )
                     }
                 }
             }
@@ -252,14 +223,56 @@ fun HomeMapScreen(
             }
         }
 
-        // Persistent Live Traffic Legend Overlay
-        if (uiState.showLiveTraffic) {
-            TrafficLegend(
-                status = uiState.trafficStatus,
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(start = 16.dp, bottom = 20.dp)
-            )
+        // Keep safety access visible; reveal traffic details only on demand.
+        Column(
+            modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            if (uiState.showLiveTraffic) {
+                Box {
+                    Surface(
+                        onClick = { trafficExpanded = !trafficExpanded },
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("home_traffic_status"),
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        shadowElevation = 2.dp
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(Icons.Outlined.Traffic, contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                            Text("Traffic · " + uiState.trafficStatus.label,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurface)
+                        }
+                    }
+                    DropdownMenu(expanded = trafficExpanded, onDismissRequest = { trafficExpanded = false }) {
+                        TrafficLegend(status = uiState.trafficStatus)
+                    }
+                }
+            }
+            Surface(
+                onClick = onOpenEmergency,
+                modifier = Modifier.heightIn(min = 48.dp).testTag("home_emergency_button"),
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.error,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.55f)),
+                shadowElevation = 2.dp
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(Icons.Outlined.LocalHospital, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Text("Emergency", style = MaterialTheme.typography.labelLarge)
+                }
+            }
         }
 
         // Map Controls: Zoom In, Zoom Out, Recenter
@@ -344,72 +357,6 @@ fun HomeMapScreen(
                     )
                 }
             }
-        }
-        }
-        // A dedicated, non-overlapping journey panel beneath the interactive map.
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.surface,
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-            shadowElevation = 8.dp
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Surface(
-                    onClick = onOpenSearch,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)
-                        .testTag("home_plan_journey_button"),
-                    shape = RoundedCornerShape(16.dp),
-                    color = Color(0xFF087F6D),
-                    contentColor = Color.White
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("Plan your journey", style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                        Icon(Icons.Outlined.ArrowForward, contentDescription = null)
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    HomeJourneyAction("Plan route", Icons.Outlined.AltRoute, onOpenSearch, Modifier.weight(1f))
-                    HomeJourneyAction("Explore", Icons.Outlined.Explore, onOpenExplore, Modifier.weight(1f))
-                    HomeJourneyAction("Emergency", Icons.Outlined.LocalHospital, onOpenEmergency,
-                        Modifier.weight(1f), urgent = true)
-                }
-            }
-        }
-
-    }
-}
-
-@Composable
-private fun HomeJourneyAction(
-    label: String,
-    icon: ImageVector,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    urgent: Boolean = false
-) {
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        onClick = onClick,
-        modifier = modifier.heightIn(min = 68.dp),
-        shape = RoundedCornerShape(16.dp),
-        color = if (urgent) colors.errorContainer else colors.primaryContainer,
-        contentColor = if (urgent) colors.onErrorContainer else colors.onPrimaryContainer
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 4.dp, vertical = 9.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(5.dp)
-        ) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp))
-            Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 2,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
     }
 }

@@ -14,6 +14,7 @@ import com.example.navigation.NavigationForegroundService
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -344,7 +345,11 @@ fun ContextRouteApp(
                             }
                         )
                     }
-                    TeamAtsFooterBar()
+                    if (activeTab == BottomNavTab.HOME && currentHomeRoute == HomeRoutes.HOME_MAP) {
+                        Spacer(modifier = Modifier.navigationBarsPadding())
+                    } else {
+                        TeamAtsFooterBar()
+                    }
                 }
             }
         }
@@ -397,7 +402,6 @@ fun ContextRouteApp(
                                         launchSingleTop = true
                                     }
                                 },
-                                onOpenExplore = { activeTab = BottomNavTab.EXPLORE },
                                 onOpenEmergency = {
                                     homeNavController.navigate(HomeRoutes.EMERGENCY_ASSISTANCE) {
                                         launchSingleTop = true

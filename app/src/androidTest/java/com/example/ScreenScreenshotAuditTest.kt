@@ -160,7 +160,6 @@ class ScreenScreenshotAuditTest {
     @Test fun screen00Splash() = capture("00-splash") { ContextRouteSplashScreen(onSplashFinished = {}) }
 
     @Test fun screen01Home() {
-        var exploreOpened = false
         var emergencyOpened = false
         var searchOpened = false
         capture("01-home-map") {
@@ -169,13 +168,12 @@ class ScreenScreenshotAuditTest {
                 onViewportChanged = { _, _ -> }, onZoomIn = {}, onZoomOut = {}, onRecenter = {},
                 onOpenSearch = { searchOpened = true }, onOpenProfile = {},
                 onLocationPermissionResult = {}, onRetryGps = {},
-                onOpenExplore = { exploreOpened = true }, onOpenEmergency = { emergencyOpened = true }
+                onOpenEmergency = { emergencyOpened = true }
             )
         }
-        compose.onNodeWithTag("home_plan_journey_button").performClick()
-        compose.onNodeWithText("Explore").performClick()
-        compose.onNodeWithText("Emergency").performClick()
-        assertTrue(searchOpened && exploreOpened && emergencyOpened)
+        compose.onNodeWithTag("home_floating_search_bar").performClick()
+        compose.onNodeWithTag("home_emergency_button").performClick()
+        assertTrue(searchOpened && emergencyOpened)
     }
 
     @Test fun screen02LocationSearch() = capture("02-location-search") { SearchFixture() }
