@@ -129,9 +129,9 @@ class ScreenScreenshotAuditTest {
     }
 
     @Composable
-    private fun SearchFixture(destinationOnly: Boolean = false) {
+    private fun SearchFixture(destinationOnly: Boolean = false, wizardStep: Int? = null) {
         LocationSearchScreen(
-            uiState = if (destinationOnly) state.copy(
+            uiState = if (wizardStep != null) state.copy(wizardStep = wizardStep, activeSearchTarget = null, pickerTarget = null) else if (destinationOnly) state.copy(
                 pickerTarget = LocationSearchTarget.DESTINATION,
                 pickerCenter = destinationPoint,
                 pickerResolvedName = "Tirupati, Andhra Pradesh"
@@ -156,6 +156,12 @@ class ScreenScreenshotAuditTest {
             isDestinationOnlyMode = destinationOnly
         )
     }
+
+    @Test fun wizardStep01() = capture("wizard-01") { SearchFixture(wizardStep = 1) }
+    @Test fun wizardStep02() = capture("wizard-02") { SearchFixture(wizardStep = 2) }
+    @Test fun wizardStep03() = capture("wizard-03") { SearchFixture(wizardStep = 3) }
+    @Test fun wizardStep04() = capture("wizard-04") { SearchFixture(wizardStep = 4) }
+    @Test fun wizardStep05() = capture("wizard-05") { SearchFixture(wizardStep = 5) }
 
     @Test fun screen00Splash() = capture("00-splash") { ContextRouteSplashScreen(onSplashFinished = {}) }
 
