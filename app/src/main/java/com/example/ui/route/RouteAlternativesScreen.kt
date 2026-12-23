@@ -1,6 +1,13 @@
 package com.example.ui.route
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -326,6 +333,7 @@ fun RouteAlternativesScreen(
                                 itemsIndexed(routes, key = { _, route -> route.routeId }) { index, route ->
                                     RouteAlternativeCard(
                                         route = route,
+                                        index = index,
                                         isSelected = index == uiState.selectedRouteIndex,
                                         onSelect = { onSelectRoute(index) },
                                         onViewDetails = { onOpenRouteDetails(index) },
@@ -357,153 +365,101 @@ fun RouteAlternativesScreen(
 @Composable
 private fun RouteAlternativeCard(
     route: RouteAlternative,
+    index: Int,
     isSelected: Boolean,
     onSelect: () -> Unit,
     onViewDetails: () -> Unit,
     onPreview: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .clickable(onClick = onSelect),
-        shape = RoundedCornerShape(20.dp),
-        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-        shadowElevation = 0.dp,
-        border = BorderStroke(
-            width = if (isSelected) 1.5.dp else 1.dp,
-            color = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.6f) else MaterialTheme.colorScheme.outlineVariant
-        )
+        modifier = Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp)).clickable(onClick = onSelect)
+            .testTag("route_alternative_${index + 1}"),
+        shape = RoundedCornerShape(16.dp),
+        color = if (isSelected) colors.primaryContainer else colors.surface,
+        border = BorderStroke(if (isSelected) 2.dp else 1.dp,
+            if (isSelected) colors.primary else colors.outlineVariant),
+        shadowElevation = if (isSelected) 2.dp else 0.dp
     ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            // Header Row: Icon + Label + Provenance Badge
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Route,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(22.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = route.routeLabel,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                Surface(shape = RoundedCornerShape(9.dp), color = colors.primary, contentColor = colors.onPrimary) {
+                    Text("${index + 1}", modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 }
-
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant
-                ) {
-                    Text(
-                        text = route.provenance.badgeLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(route.routeLabel, style = MaterialTheme.typography.titleMedium,
+                        color = colors.onSurface, fontWeight = FontWeight.Bold)
+                    Text("${IndiaFormatters.formatEtaMinutes(route.durationMinutes)} • ${LocationHelper.formatDistanceKm(route.distanceKm)}",
+                        style = MaterialTheme.typography.bodyMedium, color = colors.primary,
+                        fontWeight = FontWeight.SemiBold)
+                    Text(route.provenance.badgeLabel, style = MaterialTheme.typography.labelSmall,
+                        color = colors.onSurfaceVariant)
+                }
+                if (route.geometry.size > 1) {
+                    RouteGeometryThumbnail(route.geometry, Modifier.size(width = 86.dp, height = 68.dp))
                 }
             }
-
-            // Duration + Distance Row
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.Bottom
-            ) {
-                Text(
-                    text = IndiaFormatters.formatEtaMinutes(route.durationMinutes),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Text(
-                    text = LocationHelper.formatDistanceKm(route.distanceKm),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-            }
-
-            // Summary / Characteristics
             if (route.characteristics.isNotEmpty()) {
-                Text(
-                    text = route.characteristics.joinToString(" • "),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Text(route.characteristics.joinToString(" • "), style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant)
             }
-
-            // Expand supporting detail for the selected route.
-            if (isSelected) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (isSelected) {
                 route.suitabilityReasons.forEach { reason ->
-                    Text(
-                        text = "• $reason",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+                    Text("• $reason", style = MaterialTheme.typography.bodySmall, color = colors.onSurface)
                 }
-            }
-
-            // Caveats
-            if (isSelected && route.preferenceCaveats.isNotEmpty()) {
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant
-                ) {
-                    Row(
-                        modifier = Modifier.padding(10.dp),
-                        verticalAlignment = Alignment.Top
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Info,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = route.preferenceCaveats.joinToString(" "),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                if (route.preferenceCaveats.isNotEmpty()) {
+                    Surface(shape = RoundedCornerShape(10.dp), color = colors.surface) {
+                        Row(Modifier.padding(10.dp), verticalAlignment = Alignment.Top) {
+                            Icon(Icons.Outlined.Info, contentDescription = null,
+                                tint = colors.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(route.preferenceCaveats.joinToString(" "), style = MaterialTheme.typography.labelSmall,
+                                color = colors.onSurfaceVariant)
+                        }
                     }
                 }
-            }
-
-            // Actions for the selected route.
-            if (isSelected) Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                OutlinedButton(
-                    onClick = onViewDetails,
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("Route Details")
-                }
-                Button(
-                    onClick = onPreview,
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("Preview")
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = onViewDetails, modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp)) { Text("Route Details") }
+                    Button(onClick = onPreview, modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp)) { Text("Preview") }
                 }
             }
         }
+    }
+}
+
+/** Schematic thumbnail of the actual provider geometry; not a road photograph. */
+@Composable
+private fun RouteGeometryThumbnail(points: List<GeoPoint>, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Canvas(modifier.clip(RoundedCornerShape(10.dp)).background(colors.surfaceVariant)) {
+        if (points.size < 2) return@Canvas
+        val minLat = points.minOf { it.latitude }
+        val maxLat = points.maxOf { it.latitude }
+        val minLon = points.minOf { it.longitude }
+        val maxLon = points.maxOf { it.longitude }
+        val latSpan = (maxLat - minLat).coerceAtLeast(0.000001)
+        val lonSpan = (maxLon - minLon).coerceAtLeast(0.000001)
+        val pad = 9.dp.toPx()
+        val scale = minOf((size.width - 2 * pad) / lonSpan, (size.height - 2 * pad) / latSpan)
+        fun pos(point: GeoPoint): Offset = Offset(
+            ((size.width - lonSpan * scale) / 2 + (point.longitude - minLon) * scale).toFloat(),
+            ((size.height - latSpan * scale) / 2 + (maxLat - point.latitude) * scale).toFloat()
+        )
+        val path = Path().apply {
+            val start = pos(points.first())
+            moveTo(start.x, start.y)
+            points.drop(1).forEach { val p = pos(it); lineTo(p.x, p.y) }
+        }
+        drawPath(path, color = colors.surface, style = Stroke(7.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawPath(path, color = colors.primary, style = Stroke(3.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawCircle(colors.surface, 5.dp.toPx(), pos(points.first()))
+        drawCircle(colors.primary, 3.dp.toPx(), pos(points.first()))
+        drawCircle(colors.primary, 5.dp.toPx(), pos(points.last()))
+        drawCircle(colors.surface, 2.dp.toPx(), pos(points.last()))
     }
 }

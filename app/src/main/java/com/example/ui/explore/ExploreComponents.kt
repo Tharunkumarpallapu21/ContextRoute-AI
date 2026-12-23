@@ -82,24 +82,24 @@ fun ExploreHeader(
     modifier: Modifier = Modifier,
     featuredDestination: Destination? = null
 ) {
-    Row(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    Box(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+            .clip(RoundedCornerShape(22.dp)).background(Color(0xFF092C64)).height(124.dp)
     ) {
-        Image(
-            painter = painterResource(id = R.drawable.ic_contextroute_logo),
-            contentDescription = "ContextRoute AI Logo",
-            modifier = Modifier.size(32.dp).clip(RoundedCornerShape(8.dp))
-        )
-        Text(stringResource(R.string.explore_title),
-            color = MaterialTheme.colorScheme.onBackground,
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-        IconButton(onClick = onProfileClick, modifier = Modifier.testTag("profile_button")) {
-            Icon(Icons.Outlined.AccountCircle,
-                contentDescription = stringResource(R.string.profile_content_desc),
-                tint = MaterialTheme.colorScheme.primary)
+        featuredDestination?.let { destination ->
+            DestinationPhotoBox(imageRes = destination.images.firstOrNull(),
+                contentDescription = destination.destinationName,
+                modifier = Modifier.align(Alignment.CenterEnd).fillMaxWidth(0.58f).fillMaxSize(0.95f))
+        }
+        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(
+            listOf(Color(0xFF092C64), Color(0xFF092C64).copy(alpha = 0.92f), Color(0xFF005BDB).copy(alpha = 0.12f)))))
+        Text(stringResource(R.string.explore_title), color = Color.White,
+            style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
+            modifier = Modifier.align(Alignment.CenterStart).padding(16.dp).fillMaxWidth(0.60f))
+        IconButton(onClick = onProfileClick,
+            modifier = Modifier.align(Alignment.TopEnd).testTag("profile_button")) {
+            Icon(Icons.Outlined.AccountCircle, contentDescription = stringResource(R.string.profile_content_desc),
+                tint = Color.White)
         }
     }
 }

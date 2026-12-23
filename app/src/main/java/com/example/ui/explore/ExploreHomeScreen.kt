@@ -57,7 +57,7 @@ fun ExploreHomeScreen(
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
             item(key = "header") {
-                ExploreHeader(onProfileClick = onProfileClick)
+                ExploreHeader(onProfileClick = onProfileClick, featuredDestination = uiState.featuredDestinations.firstOrNull())
             }
 
             item(key = "search_bar") {

@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import com.example.ui.home.JourneyVisualHeader
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -111,11 +112,7 @@ fun VehiclePreferencesScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 item(key = "vehicle_title") {
-                    Text(
-                        text = "Select Vehicle",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
+                    JourneyVisualHeader(step = 3, title = "Select Vehicle", subtitle = "")
                 }
 
                 item(key = "vehicle_grid") {
