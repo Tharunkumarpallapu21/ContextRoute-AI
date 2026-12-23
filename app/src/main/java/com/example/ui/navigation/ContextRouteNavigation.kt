@@ -397,6 +397,12 @@ fun ContextRouteApp(
                                         launchSingleTop = true
                                     }
                                 },
+                                onOpenExplore = { activeTab = BottomNavTab.EXPLORE },
+                                onOpenEmergency = {
+                                    homeNavController.navigate(HomeRoutes.EMERGENCY_ASSISTANCE) {
+                                        launchSingleTop = true
+                                    }
+                                },
                                 onLocationPermissionResult = routePlannerViewModel::onLocationPermissionResult,
                                 onRetryGps = {
                                     routePlannerViewModel.refreshUserGpsLocation(
