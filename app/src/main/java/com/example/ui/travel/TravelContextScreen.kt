@@ -72,7 +72,7 @@ fun TravelContextScreen(
             }.joinToString(" • ").ifBlank { "Choose preferences to personalize your route" }
 
             TravelContextSummaryHeader(
-                title = uiState.selectedPurpose?.label ?: "Travel context",
+                title = "Travel context",
                 metadata = metadata,
                 onBack = onBackClick,
                 onClear = onClearClick,
@@ -89,8 +89,8 @@ fun TravelContextScreen(
                     .weight(1f)
                     .fillMaxWidth()
                     .testTag("travel_context_list"),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 item(key = "purpose") {
                     TravelContextSection(
@@ -122,7 +122,7 @@ fun TravelContextScreen(
                     .fillMaxWidth()
                     .navigationBarsPadding(),
                 color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 6.dp
+                shadowElevation = 0.dp
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
