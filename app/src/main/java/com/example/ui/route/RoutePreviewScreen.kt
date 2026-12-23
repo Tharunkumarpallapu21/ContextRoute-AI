@@ -90,10 +90,10 @@ fun RoutePreviewScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    actionIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    containerColor = MaterialTheme.colorScheme.background,
+                    titleContentColor = MaterialTheme.colorScheme.onBackground,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+                    actionIconContentColor = MaterialTheme.colorScheme.primary
                 )
             )
         }
@@ -119,23 +119,23 @@ fun RoutePreviewScreen(
                 attributionBottomPaddingDp = 10,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(0.58f)
+                    .weight(0.62f)
             )
 
             // Bottom ~42% route summary sheet
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(0.42f),
+                    .weight(0.38f),
                 shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
                 color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 6.dp
+                shadowElevation = 2.dp
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Column(
                         modifier = Modifier

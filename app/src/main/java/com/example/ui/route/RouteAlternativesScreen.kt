@@ -111,10 +111,10 @@ fun RouteAlternativesScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    actionIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    containerColor = MaterialTheme.colorScheme.background,
+                    titleContentColor = MaterialTheme.colorScheme.onBackground,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+                    actionIconContentColor = MaterialTheme.colorScheme.primary
                 )
             )
         }
@@ -134,7 +134,7 @@ fun RouteAlternativesScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(0.42f)
+                        .weight(0.28f)
                         .background(MaterialTheme.colorScheme.surfaceVariant)
                 ) {
                     HomeMapLibre(
@@ -165,7 +165,7 @@ fun RouteAlternativesScreen(
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(0.58f),
+                        .weight(0.72f),
                     shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
                     color = MaterialTheme.colorScheme.surface,
                     shadowElevation = 4.dp
@@ -369,15 +369,15 @@ private fun RouteAlternativeCard(
             .clickable(onClick = onSelect),
         shape = RoundedCornerShape(20.dp),
         color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-        shadowElevation = if (isSelected) 3.dp else 1.dp,
+        shadowElevation = 0.dp,
         border = BorderStroke(
             width = if (isSelected) 1.5.dp else 1.dp,
             color = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.6f) else MaterialTheme.colorScheme.outlineVariant
         )
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             // Header Row: Icon + Label + Provenance Badge
             Row(
@@ -447,8 +447,8 @@ private fun RouteAlternativeCard(
                 )
             }
 
-            // Suitability Bullet Points
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            // Expand supporting detail for the selected route.
+            if (isSelected) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 route.suitabilityReasons.forEach { reason ->
                     Text(
                         text = "• $reason",
@@ -459,7 +459,7 @@ private fun RouteAlternativeCard(
             }
 
             // Caveats
-            if (route.preferenceCaveats.isNotEmpty()) {
+            if (isSelected && route.preferenceCaveats.isNotEmpty()) {
                 Surface(
                     shape = RoundedCornerShape(10.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant
@@ -484,8 +484,8 @@ private fun RouteAlternativeCard(
                 }
             }
 
-            // Action Buttons Row
-            Row(
+            // Actions for the selected route.
+            if (isSelected) Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {

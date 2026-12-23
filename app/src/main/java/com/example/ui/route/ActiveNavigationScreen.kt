@@ -306,19 +306,19 @@ fun LiveNavigationScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
                 color = NavigationBlue,
-                shadowElevation = 5.dp
+                shadowElevation = 2.dp
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 18.dp, vertical = 16.dp),
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
                         imageVector = maneuverIcon(currentStep?.instruction),
                         contentDescription = null,
-                        tint = NavigationWhite,
-                        modifier = Modifier.size(42.dp)
+                        tint = colors.onPrimary,
+                        modifier = Modifier.size(36.dp)
                     )
                     Spacer(modifier = Modifier.width(14.dp))
                     Column(
@@ -327,7 +327,7 @@ fun LiveNavigationScreen(
                     ) {
                         Text(
                             text = maneuverPrefix(currentStep),
-                            color = NavigationWhite.copy(alpha = 0.9f),
+                            color = colors.onPrimary.copy(alpha = 0.9f),
                             style = MaterialTheme.typography.bodyMedium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -337,7 +337,7 @@ fun LiveNavigationScreen(
                                 ?: uiState.destinationLocation.ifBlank { "Continue on route" },
                             style = MaterialTheme.typography.headlineSmall.copy(fontSize = 20.sp),
                             fontWeight = FontWeight.Bold,
-                            color = NavigationWhite,
+                            color = colors.onPrimary,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -351,24 +351,24 @@ fun LiveNavigationScreen(
                         .padding(start = 16.dp)
                         .offset(y = (-1).dp),
                     shape = RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp),
-                    color = NavigationDarkBlue
+                    color = colors.secondary
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
-                        Text("Then", color = NavigationWhite, style = MaterialTheme.typography.labelMedium)
+                        Text("Then", color = colors.onSecondary, style = MaterialTheme.typography.labelMedium)
                         Icon(
                             imageVector = maneuverIcon(nextStep.instruction),
                             contentDescription = nextStep.instruction,
-                            tint = NavigationWhite,
+                            tint = colors.onSecondary,
                             modifier = Modifier.size(18.dp)
                         )
                         nextStep.roadName.takeIf(String::isNotBlank)?.let {
                             Text(
                                 text = it,
-                                color = NavigationWhite,
+                                color = colors.onSecondary,
                                 style = MaterialTheme.typography.labelMedium,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
