@@ -145,7 +145,7 @@ fun ReportHazardScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(280.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(16.dp))
                 ) {
                     HomeMapLibre(
                         centerPoint = uiState.pickerCenter,
@@ -272,7 +272,10 @@ fun ReportHazardScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    actionIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             )
         }
@@ -406,7 +409,7 @@ private fun ComposeHazardReportForm(
                     onValueChange = onLocationNameChange,
                     label = { Text("Road name, landmark, or area") },
                     singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("report_location_input")
@@ -459,7 +462,7 @@ private fun ComposeHazardReportForm(
                     placeholder = { Text(stringResource(R.string.report_details_placeholder)) },
                     minLines = 3,
                     maxLines = 5,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("report_details_input")
@@ -497,7 +500,7 @@ private fun ComposeHazardReportForm(
                     ) {
                         OutlinedButton(
                             onClick = onChoosePhoto,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(16.dp),
                             modifier = Modifier
                                 .weight(1f)
                                 .height(48.dp)
@@ -509,7 +512,7 @@ private fun ComposeHazardReportForm(
                         }
                         OutlinedButton(
                             onClick = onTakePhoto,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(16.dp),
                             modifier = Modifier
                                 .weight(1f)
                                 .height(48.dp)
@@ -522,7 +525,7 @@ private fun ComposeHazardReportForm(
                     }
                 } else {
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(18.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant
                     ) {
                         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -557,7 +560,7 @@ private fun ComposeHazardReportForm(
             Button(
                 onClick = onReviewClick,
                 enabled = uiState.canReview,
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(16.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp)
@@ -589,9 +592,9 @@ private fun HazardCategoryGrid(
                     Surface(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(16.dp))
                             .clickable { onSelectCategory(cat) },
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(16.dp),
                         color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
                         border = BorderStroke(
                             width = if (isSelected) 1.5.dp else 1.dp,
@@ -606,7 +609,7 @@ private fun HazardCategoryGrid(
                             Icon(
                                 imageVector = catConfig.icon,
                                 contentDescription = null,
-                                tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(22.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
@@ -694,7 +697,7 @@ private fun ReviewHazardReportView(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(180.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(16.dp))
                     )
                 }
 
@@ -714,7 +717,7 @@ private fun ReviewHazardReportView(
         ) {
             OutlinedButton(
                 onClick = onEditClick,
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(16.dp),
                 modifier = Modifier
                     .weight(1f)
                     .height(50.dp)
@@ -727,7 +730,7 @@ private fun ReviewHazardReportView(
             Button(
                 onClick = onSubmitClick,
                 enabled = !uiState.isSaving,
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(16.dp),
                 modifier = Modifier
                     .weight(1f)
                     .height(50.dp)
@@ -797,7 +800,7 @@ private fun ReportConfirmationView(
         ) {
             Button(
                 onClick = onStartNew,
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(16.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp)
@@ -806,7 +809,7 @@ private fun ReportConfirmationView(
             }
             OutlinedButton(
                 onClick = onReturnHome,
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(16.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp)
@@ -860,9 +863,9 @@ private fun ReportHistoryList(
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(18.dp))
                     .clickable { onOpenReport(report) },
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(18.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant
             ) {
                 Row(

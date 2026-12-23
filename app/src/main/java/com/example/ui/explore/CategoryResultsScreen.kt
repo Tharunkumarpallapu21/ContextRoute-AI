@@ -271,6 +271,7 @@ private fun CategoryResultsHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.primaryContainer)
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -328,8 +329,8 @@ private fun CategoryInlineSearchBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(46.dp)
-                .border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(12.dp)),
-            shape = RoundedCornerShape(12.dp),
+                .border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(16.dp)),
+            shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surfaceVariant
         ) {
             Row(
@@ -400,7 +401,7 @@ private fun CategoryBannerCard(
         modifier = modifier
             .fillMaxWidth()
             .height(144.dp),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(18.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -555,7 +556,7 @@ private fun NoLocationPermissionCard(
         modifier = modifier
             .fillMaxWidth()
             .testTag("no_location_permission_card"),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f))
     ) {
@@ -602,7 +603,7 @@ private fun NoLocationPermissionCard(
 private fun LocationFixUnavailableBanner(modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceVariant,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
@@ -640,10 +641,10 @@ fun DestinationListItem(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(18.dp))
             .clickable(onClick = onViewDetails)
             .testTag("destination_list_item_${dest.destinationId}"),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         shadowElevation = 1.dp
@@ -853,7 +854,7 @@ private fun CategoryEmptyResultsCard(
         modifier = modifier
             .fillMaxWidth()
             .testTag("category_empty_state"),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surfaceVariant,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {

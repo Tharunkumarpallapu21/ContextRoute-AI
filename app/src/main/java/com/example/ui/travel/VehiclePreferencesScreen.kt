@@ -63,7 +63,8 @@ fun VehiclePreferencesScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
+            .background(MaterialTheme.colorScheme.primaryContainer)
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(
@@ -143,7 +144,7 @@ fun VehiclePreferencesScreen(
                     ) {
                         OutlinedButton(
                             onClick = onDoneClick,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(16.dp),
                             modifier = Modifier
                                 .weight(1f)
                                 .height(48.dp)
@@ -153,7 +154,7 @@ fun VehiclePreferencesScreen(
                         }
                         Button(
                             onClick = onNextRoutePrefsClick,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(16.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.primary,
                                 contentColor = MaterialTheme.colorScheme.onPrimary

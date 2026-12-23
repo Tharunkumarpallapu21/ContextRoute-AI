@@ -61,7 +61,7 @@ fun ExploreHomeScreen(
             }
 
             item(key = "search_bar") {
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 DestinationSearchBar(
                     query = uiState.searchQuery,
                     onQueryChange = onSearchQueryChange,

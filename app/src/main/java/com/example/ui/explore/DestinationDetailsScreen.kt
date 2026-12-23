@@ -194,7 +194,7 @@ fun DestinationDetailGallery(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(276.dp)
+            .height(300.dp)
             .testTag("destination_detail_gallery")
     ) {
         if (images.isEmpty()) {
@@ -224,7 +224,7 @@ fun DestinationDetailGallery(
                 .align(Alignment.TopCenter)
                 .background(
                     Brush.verticalGradient(
-                        colors = listOf(Color.Black.copy(alpha = 0.45f), Color.Transparent)
+                        colors = listOf(Color(0xFF093B44).copy(alpha = 0.64f), Color.Transparent)
                     )
                 )
         )
@@ -236,7 +236,7 @@ fun DestinationDetailGallery(
                 .align(Alignment.BottomCenter)
                 .background(
                     Brush.verticalGradient(
-                        colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.40f))
+                        colors = listOf(Color.Transparent, Color(0xFF093B44).copy(alpha = 0.52f))
                     )
                 )
         )
@@ -583,7 +583,7 @@ private fun TravelInfoRowCard(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(16.dp),
         color = if (isAvailable) {
             MaterialTheme.colorScheme.surfaceVariant
         } else {
@@ -651,7 +651,7 @@ private fun DestinationDetailsActionBar(
             ) {
                 OutlinedButton(
                     onClick = onToggleSaved,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(16.dp),
                     border = BorderStroke(
                         width = 1.dp,
                         color = if (isSaved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
@@ -687,7 +687,7 @@ private fun DestinationDetailsActionBar(
 
                 Button(
                     onClick = onPlanRouteClick,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary
