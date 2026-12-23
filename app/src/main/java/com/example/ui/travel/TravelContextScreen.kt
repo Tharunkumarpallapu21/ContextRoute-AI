@@ -89,7 +89,7 @@ fun TravelContextScreen(
                     .weight(1f)
                     .fillMaxWidth()
                     .testTag("travel_context_list"),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 item(key = "purpose") {
@@ -134,7 +134,7 @@ fun TravelContextScreen(
                     ) {
                         OutlinedButton(
                             onClick = onDoneClick,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(16.dp),
                             modifier = Modifier
                                 .weight(1f)
                                 .height(48.dp)
@@ -144,7 +144,7 @@ fun TravelContextScreen(
                         }
                         Button(
                             onClick = onNextVehicleClick,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(16.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.primary,
                                 contentColor = MaterialTheme.colorScheme.onPrimary

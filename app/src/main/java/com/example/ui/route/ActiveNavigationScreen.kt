@@ -190,7 +190,7 @@ fun LiveNavigationScreen(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .padding(8.dp),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(20.dp),
                 color = NavigationBlue,
                 shadowElevation = 4.dp
             ) {
@@ -304,7 +304,7 @@ fun LiveNavigationScreen(
         ) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(20.dp),
                 color = NavigationBlue,
                 shadowElevation = 5.dp
             ) {
@@ -383,7 +383,7 @@ fun LiveNavigationScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 8.dp),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(20.dp),
                     color = NavigationWhite,
                     shadowElevation = 2.dp
                 ) {

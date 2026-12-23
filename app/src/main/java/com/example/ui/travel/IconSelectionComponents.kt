@@ -169,14 +169,14 @@ fun IconSelectionCard(
 
     Surface(
         modifier = modifier
-            .heightIn(min = 98.dp)
+            .heightIn(min = 104.dp)
             .minimumInteractiveComponentSize()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(18.dp))
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(18.dp),
         color = backgroundColor,
         border = BorderStroke(if (selected) 1.5.dp else 1.dp, borderColor),
-        shadowElevation = if (selected) 1.dp else 0.dp
+        shadowElevation = if (selected) 3.dp else 1.dp
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
             if (hasClarification && onInfoClick != null) {

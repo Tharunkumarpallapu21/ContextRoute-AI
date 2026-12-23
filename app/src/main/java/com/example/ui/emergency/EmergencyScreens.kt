@@ -272,7 +272,10 @@ fun EmergencyAssistanceScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    actionIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             )
         }
@@ -296,7 +299,7 @@ fun EmergencyAssistanceScreen(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(20.dp),
                         color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.4f)),
+                        border = BorderStroke(2.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.55f)),
                         shadowElevation = 2.dp
                     ) {
                         Column(
@@ -308,7 +311,7 @@ fun EmergencyAssistanceScreen(
                             Surface(
                                 shape = CircleShape,
                                 color = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.size(72.dp)
+                                modifier = Modifier.size(96.dp)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Text(
@@ -344,7 +347,7 @@ fun EmergencyAssistanceScreen(
                                         containerColor = MaterialTheme.colorScheme.error,
                                         contentColor = MaterialTheme.colorScheme.onError
                                     ),
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = RoundedCornerShape(16.dp),
                                     modifier = Modifier
                                         .weight(1f)
                                         .height(48.dp)
@@ -357,7 +360,7 @@ fun EmergencyAssistanceScreen(
 
                                 OutlinedButton(
                                     onClick = { shareCurrentLocation() },
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = RoundedCornerShape(16.dp),
                                     modifier = Modifier
                                         .weight(1f)
                                         .height(48.dp)
@@ -827,7 +830,10 @@ fun NearbyEmergencyFacilitiesScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    actionIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             )
         }
@@ -848,7 +854,7 @@ fun NearbyEmergencyFacilitiesScreen(
                 item(key = "disclosure") {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(16.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                     ) {

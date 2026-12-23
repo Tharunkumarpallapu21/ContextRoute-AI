@@ -90,7 +90,10 @@ fun RoutePreviewScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    actionIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             )
         }
@@ -124,7 +127,7 @@ fun RoutePreviewScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(0.42f),
-                shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
                 color = MaterialTheme.colorScheme.surface,
                 shadowElevation = 6.dp
             ) {
@@ -149,7 +152,7 @@ fun RoutePreviewScreen(
                             ) {
                                 Text(
                                     text = "${IndiaFormatters.formatEtaMinutes(route.durationMinutes)} (${LocationHelper.formatDistanceKm(route.distanceKm)})",
-                                    style = MaterialTheme.typography.titleLarge,
+                                    style = MaterialTheme.typography.headlineSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.primary
                                 )
@@ -221,7 +224,7 @@ fun RoutePreviewScreen(
                     Button(
                         onClick = onStartNavigation,
                         enabled = route != null,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(16.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(52.dp)
