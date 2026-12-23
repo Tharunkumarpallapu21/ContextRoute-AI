@@ -17,6 +17,7 @@ import com.example.ui.map.TrafficLegend
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -30,6 +31,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.outlined.LocationOff
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.Traffic
 import androidx.compose.material.icons.outlined.WifiOff
 import androidx.compose.material3.FilterChip
@@ -49,6 +51,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -117,11 +121,32 @@ fun HomeMapScreen(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            Surface(
+                shape = RoundedCornerShape(22.dp),
+                shadowElevation = 5.dp,
+                color = Color(0xFF093B44)
             ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(Color(0xFF093B44), Color(0xFF087F6D))
+                            )
+                        )
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.app_name),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = Color.White
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
                 // Search Bar Pill
                 Surface(
                     modifier = Modifier
@@ -192,6 +217,9 @@ fun HomeMapScreen(
                 }
             }
 
+                }
+            }
+
             // Status Banners
             when (val gps = uiState.gpsStatus) {
                 GpsBannerStatus.PermissionDenied -> {
@@ -247,6 +275,34 @@ fun HomeMapScreen(
                     actionLabel = null,
                     onActionClick = {}
                 )
+            }
+        }
+
+        // Journey planner entry uses the existing location-search flow.
+        Surface(
+            onClick = onOpenSearch,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth(0.68f)
+                .padding(bottom = if (uiState.showLiveTraffic) 100.dp else 20.dp)
+                .heightIn(min = 52.dp)
+                .testTag("home_plan_journey_button"),
+            shape = RoundedCornerShape(16.dp),
+            color = Color(0xFF087F6D),
+            contentColor = Color.White,
+            shadowElevation = 5.dp
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = stringResource(R.string.route_planner_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f)
+                )
+                Icon(Icons.Outlined.ArrowForward, contentDescription = null)
             }
         }
 
