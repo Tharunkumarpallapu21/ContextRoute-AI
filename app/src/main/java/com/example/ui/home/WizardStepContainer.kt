@@ -36,6 +36,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -78,19 +80,33 @@ fun WizardStepContainer(
             )
         }
 
-        // Step Title and Instructions
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+        // Structured journey header with the actual wizard stage.
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = Color(0xFF093B44)
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth()
+                    .background(Brush.horizontalGradient(listOf(Color(0xFF093B44), Color(0xFF087F6D))))
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (!showStepIndicatorHeader) {
+                    Text("Step $currentStep of $totalSteps", color = Color(0xFFB4F3DD),
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.testTag("wizard_inline_stage"))
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+                        repeat(totalSteps.coerceAtLeast(1)) { index ->
+                            Box(Modifier.weight(1f).height(4.dp)
+                                .clip(RoundedCornerShape(3.dp))
+                                .background(if (index < currentStep) Color(0xFF91E6CC) else Color.White.copy(alpha = 0.23f)))
+                        }
+                    }
+                }
+                Text(title, style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold, color = Color.White)
+                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Color(0xFFE0F4EE))
+            }
         }
 
         if (headerExtraContent != null) {

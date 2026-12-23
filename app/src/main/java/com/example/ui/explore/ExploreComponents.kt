@@ -59,6 +59,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
@@ -77,60 +79,55 @@ import com.example.data.model.SearchSuggestionItem
 @Composable
 fun ExploreHeader(
     onProfileClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    featuredDestination: Destination? = null
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.primaryContainer)
-            .padding(horizontal = 16.dp, vertical = 20.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+    Box(
+        modifier = modifier.fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(Color(0xFF093B44))
+            .height(216.dp)
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.ic_contextroute_logo),
-                    contentDescription = "ContextRoute AI Logo",
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = stringResource(R.string.explore_title),
-                    style = MaterialTheme.typography.headlineLarge,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-            }
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = stringResource(R.string.explore_subtitle),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+        if (featuredDestination != null) {
+            DestinationPhotoBox(
+                imageRes = featuredDestination.images.firstOrNull(),
+                contentDescription = featuredDestination.destinationName,
+                modifier = Modifier.fillMaxSize()
             )
         }
-        Spacer(modifier = Modifier.width(12.dp))
-        Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-        ) {
-            IconButton(
-                onClick = onProfileClick,
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .testTag("profile_button")
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.AccountCircle,
-                    contentDescription = stringResource(R.string.profile_content_desc),
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(26.dp)
+        Box(
+            modifier = Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    listOf(Color(0xFF093B44).copy(alpha = 0.72f),
+                        Color(0xFF093B44).copy(alpha = 0.25f),
+                        Color(0xFF101820).copy(alpha = 0.92f))
                 )
+            )
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter).padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("ContextRoute AI", color = Color.White, style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.weight(1f))
+            Surface(shape = CircleShape, color = Color(0xFF093B44).copy(alpha = 0.8f)) {
+                IconButton(onClick = onProfileClick, modifier = Modifier.testTag("profile_button")) {
+                    Icon(Icons.Outlined.AccountCircle,
+                        contentDescription = stringResource(R.string.profile_content_desc),
+                        tint = Color.White, modifier = Modifier.size(26.dp))
+                }
             }
+        }
+        Column(
+            modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text("Explore India", color = Color.White,
+                style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.explore_subtitle),
+                color = Color(0xFFE0F4EE), style = MaterialTheme.typography.bodyMedium,
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }

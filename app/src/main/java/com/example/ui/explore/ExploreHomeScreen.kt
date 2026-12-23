@@ -57,7 +57,10 @@ fun ExploreHomeScreen(
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
             item(key = "header") {
-                ExploreHeader(onProfileClick = onProfileClick)
+                ExploreHeader(
+                    onProfileClick = onProfileClick,
+                    featuredDestination = uiState.featuredDestinations.firstOrNull()
+                )
             }
 
             item(key = "search_bar") {
@@ -74,19 +77,19 @@ fun ExploreHomeScreen(
                 Spacer(modifier = Modifier.height(20.dp))
             }
 
-            item(key = "featured_destinations") {
-                FeaturedDestinationsSection(
-                    destinations = uiState.featuredDestinations,
-                    onDestinationClick = onFeaturedDestinationClick
-                )
-                Spacer(modifier = Modifier.height(24.dp))
-            }
-
             item(key = "category_grid") {
                 CategoryGrid(
                     categories = uiState.categories,
                     columns = gridColumns,
                     onCategoryClick = onCategoryClick
+                )
+                Spacer(modifier = Modifier.height(24.dp))
+            }
+
+            item(key = "featured_destinations") {
+                FeaturedDestinationsSection(
+                    destinations = uiState.featuredDestinations,
+                    onDestinationClick = onFeaturedDestinationClick
                 )
                 Spacer(modifier = Modifier.height(24.dp))
             }
