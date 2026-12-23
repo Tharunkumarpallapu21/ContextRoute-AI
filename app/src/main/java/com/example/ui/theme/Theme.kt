@@ -8,56 +8,64 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
 
+// Approved ContextRoute premium visual language. Keep map/traffic semantic colors separate.
 private val LightColorScheme = lightColorScheme(
-    primary = RouteBlue,
-    onPrimary = PureWhite,
-    primaryContainer = RouteBlueContainer,
-    onPrimaryContainer = RouteBlueOnContainer,
-    secondary = RouteBlueDark,
-    onSecondary = PureWhite,
-    secondaryContainer = SoftGreySurface,
-    onSecondaryContainer = NavyText,
-    tertiary = RouteBlue,
-    onTertiary = PureWhite,
-    background = PureWhite,
-    onBackground = NavyText,
-    surface = PureWhite,
-    onSurface = CharcoalText,
-    surfaceVariant = SoftGreySurface,
-    onSurfaceVariant = NeutralGrey,
-    surfaceContainerLowest = PureWhite,
-    surfaceContainerLow = SoftGreySurface,
-    surfaceContainer = SubtleSurfaceVariant,
-    outline = CardBorderGrey,
-    outlineVariant = CardBorderGrey
+    primary = Color(0xFF087F6D),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFD4F4E9),
+    onPrimaryContainer = Color(0xFF093B44),
+    secondary = Color(0xFF093B44),
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFFE2F1EE),
+    onSecondaryContainer = Color(0xFF093B44),
+    tertiary = Color(0xFF176B61),
+    onTertiary = Color.White,
+    background = Color(0xFFF5F8FA),
+    onBackground = Color(0xFF101820),
+    surface = Color.White,
+    onSurface = Color(0xFF101820),
+    surfaceVariant = Color(0xFFE8F0EF),
+    onSurfaceVariant = Color(0xFF475C60),
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color(0xFFF5F8FA),
+    surfaceContainer = Color(0xFFEFF5F4),
+    outline = Color(0xFF738984),
+    outlineVariant = Color(0xFFC8D8D5),
+    error = Color(0xFFB42318),
+    onError = Color.White,
+    errorContainer = Color(0xFFFEE4E2),
+    onErrorContainer = Color(0xFF7A271A)
 )
 
 private val DarkColorScheme = darkColorScheme(
-    primary = DarkBluePrimary,
-    onPrimary = DarkSurface,
-    primaryContainer = DarkBlueContainer,
-    onPrimaryContainer = DarkTextPrimary,
-    secondary = DarkBluePrimary,
-    onSecondary = DarkSurface,
-    secondaryContainer = DarkSurfaceVariant,
-    onSecondaryContainer = DarkTextPrimary,
-    background = DarkSurface,
-    onBackground = DarkTextPrimary,
-    surface = DarkSurface,
-    onSurface = DarkTextPrimary,
-    surfaceVariant = DarkSurfaceVariant,
-    onSurfaceVariant = DarkTextSecondary,
-    surfaceContainerLowest = DarkSurface,
-    surfaceContainerLow = DarkSurfaceVariant,
-    surfaceContainer = DarkSurfaceVariant,
-    outline = ColorTokens.DarkOutline,
-    outlineVariant = ColorTokens.DarkOutline
+    primary = Color(0xFF91E6CC),
+    onPrimary = Color(0xFF093B44),
+    primaryContainer = Color(0xFF174D47),
+    onPrimaryContainer = Color(0xFFD4F4E9),
+    secondary = Color(0xFFB0D8D3),
+    onSecondary = Color(0xFF093B44),
+    secondaryContainer = Color(0xFF203A3C),
+    onSecondaryContainer = Color(0xFFD5EFEB),
+    tertiary = Color(0xFF91E6CC),
+    onTertiary = Color(0xFF093B44),
+    background = Color(0xFF101820),
+    onBackground = Color(0xFFF1F7F6),
+    surface = Color(0xFF15272C),
+    onSurface = Color(0xFFF1F7F6),
+    surfaceVariant = Color(0xFF20383B),
+    onSurfaceVariant = Color(0xFFB4CCCA),
+    surfaceContainerLowest = Color(0xFF101820),
+    surfaceContainerLow = Color(0xFF192D31),
+    surfaceContainer = Color(0xFF20383B),
+    outline = Color(0xFF779895),
+    outlineVariant = Color(0xFF385456),
+    error = Color(0xFFFFB4AB),
+    onError = Color(0xFF690005),
+    errorContainer = Color(0xFF93000A),
+    onErrorContainer = Color(0xFFFFDAD6)
 )
-
-private object ColorTokens {
-    val DarkOutline = androidx.compose.ui.graphics.Color(0xFF28354A)
-}
 
 val ContextRouteShapes = Shapes(
     small = RoundedCornerShape(10.dp),
