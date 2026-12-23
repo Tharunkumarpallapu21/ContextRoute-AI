@@ -35,6 +35,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -47,11 +48,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import com.example.R
-import com.example.ui.theme.NavyText
-import com.example.ui.theme.NeutralGrey
-import com.example.ui.theme.PureWhite
-import com.example.ui.theme.RouteBlue
-import com.example.ui.theme.RouteBlueContainer
 import kotlinx.coroutines.launch
 
 @Composable
@@ -66,9 +62,12 @@ fun ContextRouteSplashScreen(
         val window = (context as? Activity)?.window
         if (window != null) {
             val controller = WindowCompat.getInsetsController(window, view)
-            controller.isAppearanceLightStatusBars = true
+            val previousLightStatusBars = controller.isAppearanceLightStatusBars
+            controller.isAppearanceLightStatusBars = false
+            onDispose { controller.isAppearanceLightStatusBars = previousLightStatusBars }
+        } else {
+            onDispose { }
         }
-        onDispose {}
     }
 
     val logoAlpha = remember { Animatable(0f) }
@@ -100,51 +99,62 @@ fun ContextRouteSplashScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(PureWhite),
+            .background(Brush.verticalGradient(listOf(Color(0xFF101820), Color(0xFF093B44), Color(0xFF087F6D)))),
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val centerGlowRadius = size.minDimension * 0.75f
+            val w = size.width
+            val h = size.height
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(
-                        Color(0xFFE8F0FE).copy(alpha = 0.65f),
-                        Color(0xFFE8F0FE).copy(alpha = 0.25f),
-                        Color.Transparent
-                    ),
-                    center = Offset(size.width * 0.5f, size.height * 0.4f),
-                    radius = centerGlowRadius
+                    colors = listOf(Color(0xFF91E6CC).copy(alpha = 0.17f), Color.Transparent),
+                    center = Offset(w * 0.55f, h * 0.34f),
+                    radius = size.minDimension
                 ),
-                center = Offset(size.width * 0.5f, size.height * 0.4f),
-                radius = centerGlowRadius
+                radius = size.minDimension,
+                center = Offset(w * 0.55f, h * 0.34f)
             )
-
-            val topRightGlow = size.minDimension * 0.6f
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        Color(0xFFE8F0FE).copy(alpha = 0.50f),
-                        Color.Transparent
-                    ),
-                    center = Offset(size.width * 0.9f, size.height * 0.1f),
-                    radius = topRightGlow
-                ),
-                center = Offset(size.width * 0.9f, size.height * 0.1f),
-                radius = topRightGlow
+            // Original vector landscape; scalable without external image downloads.
+            drawPath(
+                path = Path().apply {
+                    moveTo(0f, h * 0.80f)
+                    lineTo(w * 0.20f, h * 0.67f)
+                    lineTo(w * 0.43f, h * 0.76f)
+                    lineTo(w * 0.74f, h * 0.64f)
+                    lineTo(w, h * 0.77f)
+                    lineTo(w, h)
+                    lineTo(0f, h)
+                    close()
+                },
+                color = Color(0xFF155B54)
             )
-
-            val bottomLeftGlow = size.minDimension * 0.6f
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        Color(0xFFE8F0FE).copy(alpha = 0.40f),
-                        Color.Transparent
-                    ),
-                    center = Offset(size.width * 0.1f, size.height * 0.85f),
-                    radius = bottomLeftGlow
-                ),
-                center = Offset(size.width * 0.1f, size.height * 0.85f),
-                radius = bottomLeftGlow
+            drawPath(
+                path = Path().apply {
+                    moveTo(0f, h * 0.86f)
+                    quadraticBezierTo(w * 0.27f, h * 0.73f, w * 0.52f, h * 0.83f)
+                    quadraticBezierTo(w * 0.76f, h * 0.94f, w, h * 0.77f)
+                    lineTo(w, h)
+                    lineTo(0f, h)
+                    close()
+                },
+                color = Color(0xFF093B44)
+            )
+            drawPath(
+                path = Path().apply {
+                    moveTo(w * 0.16f, h)
+                    cubicTo(w * 0.28f, h * 0.90f, w * 0.77f, h * 0.87f, w * 0.56f, h * 0.79f)
+                    cubicTo(w * 0.91f, h * 0.87f, w * 0.57f, h * 0.94f, w * 0.79f, h)
+                    close()
+                },
+                color = Color(0xFF101820)
+            )
+            drawPath(
+                path = Path().apply {
+                    moveTo(w * 0.48f, h)
+                    cubicTo(w * 0.42f, h * 0.94f, w * 0.84f, h * 0.87f, w * 0.56f, h * 0.79f)
+                },
+                color = Color(0xFF91E6CC).copy(alpha = 0.8f),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx())
             )
         }
 
@@ -168,7 +178,7 @@ fun ContextRouteSplashScreen(
                 text = buildAnnotatedString {
                     withStyle(
                         SpanStyle(
-                            color = NavyText,
+                            color = Color.White,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = (-0.5).sp
                         )
@@ -177,7 +187,7 @@ fun ContextRouteSplashScreen(
                     }
                     withStyle(
                         SpanStyle(
-                            color = RouteBlue,
+                            color = Color(0xFF91E6CC),
                             fontWeight = FontWeight.Bold
                         )
                     ) {
@@ -193,7 +203,7 @@ fun ContextRouteSplashScreen(
             Text(
                 text = "Context-Aware Intelligent Navigation",
                 style = MaterialTheme.typography.bodyMedium,
-                color = NeutralGrey,
+                color = Color(0xFFD4F4E9),
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Normal
             )
@@ -210,13 +220,13 @@ fun ContextRouteSplashScreen(
                     .width(220.dp)
                     .height(8.dp)
                     .clip(CircleShape)
-                    .border(BorderStroke(1.dp, Color(0xFF90CAF9)), CircleShape)
-                    .background(RouteBlueContainer)
+                    .border(BorderStroke(1.dp, Color(0xFF91E6CC).copy(alpha = 0.45f)), CircleShape)
+                    .background(Color(0xFF174D47))
             ) {
                 LinearProgressIndicator(
                     progress = { progress.value },
                     modifier = Modifier.fillMaxSize(),
-                    color = RouteBlue,
+                    color = Color(0xFF91E6CC),
                     trackColor = Color.Transparent
                 )
             }
@@ -225,7 +235,7 @@ fun ContextRouteSplashScreen(
         Text(
             text = "Made by Team ATS",
             style = MaterialTheme.typography.labelSmall,
-            color = NeutralGrey,
+            color = Color(0xFFD4F4E9),
             fontSize = 11.sp,
             fontWeight = FontWeight.Medium,
             modifier = Modifier
