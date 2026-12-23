@@ -4,6 +4,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -38,6 +41,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import com.example.R
@@ -70,38 +75,7 @@ fun WizardStepContainer(
     headerExtraContent: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        if (showStepIndicatorHeader) {
-            WizardStepProgressHeader(
-                currentStep = currentStep,
-                totalSteps = totalSteps
-            )
-        }
-
-        JourneyVisualHeader(
-            step = currentStep,
-            title = title,
-            subtitle = subtitle
-        )
-
-        if (headerExtraContent != null) {
-            headerExtraContent()
-        }
-
-        // Standard Step Content (chips, form fields, summary, etc.)
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-            content = content
-        )
-
-        // Bottom Action Row
+    val action: @Composable () -> Unit = {
         WizardBottomActionBar(
             primaryButtonText = primaryButtonText,
             onPrimaryClick = onPrimaryClick,
@@ -110,6 +84,50 @@ fun WizardStepContainer(
             onBackClick = onBackClick,
             backButtonTag = backButtonTag
         )
+    }
+    Column(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        if (showStepIndicatorHeader) {
+            WizardStepProgressHeader(currentStep = currentStep, totalSteps = totalSteps,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+        }
+        JourneyVisualHeader(step = currentStep, title = title, subtitle = subtitle, integrated = true)
+
+        // The white form flows directly into the hero, as in the approved reference.
+        // The coloured strip behind its rounded corners is decorative, not another card.
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            Box(Modifier.fillMaxWidth().height(24.dp).background(
+                Brush.horizontalGradient(listOf(Color(0xFF092C64), Color(0xFF005BDB)))))
+            if (currentStep == 1) {
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 0.dp)) {
+                    Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface,
+                        shadowElevation = 3.dp, modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            if (headerExtraContent != null) headerExtraContent()
+                            content()
+                            action()
+                        }
+                    }
+                }
+            } else {
+                Surface(
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+                ) {
+                    Column(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 8.dp)) {
+                        if (headerExtraContent != null) headerExtraContent()
+                        Column(Modifier.weight(1f).fillMaxWidth(), content = content)
+                    }
+                }
+            }
+        }
+        if (currentStep != 1) {
+            Surface(color = MaterialTheme.colorScheme.surface,
+                modifier = Modifier.fillMaxWidth()) {
+                Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { action() }
+            }
+        }
     }
 }
 
@@ -176,7 +194,7 @@ fun WizardSelectionChipsLayout(
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp),
         contentPadding = contentPadding,
         content = content
     )
@@ -200,26 +218,26 @@ fun WizardSelectableChip(
         modifier = modifier
             .fillMaxWidth()
             .minimumInteractiveComponentSize()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
             .testTag(testTag),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
         color = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f) else MaterialTheme.colorScheme.surface,
         border = BorderStroke(
-            width = if (selected) 1.5.dp else 1.dp,
+            width = if (selected) 1.5.dp else 0.5.dp,
             color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
         )
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (icon != null) {
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(34.dp)
                         .background(
                             color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
                             shape = CircleShape
@@ -230,10 +248,10 @@ fun WizardSelectableChip(
                         imageVector = icon,
                         contentDescription = null,
                         tint = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(18.dp)
                     )
                 }
-                Spacer(modifier = Modifier.width(14.dp))
+                Spacer(modifier = Modifier.width(10.dp))
             }
             Column(
                 modifier = Modifier.weight(1f),
@@ -241,7 +259,7 @@ fun WizardSelectableChip(
             ) {
                 Text(
                     text = label,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.bodyLarge,
                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -257,7 +275,7 @@ fun WizardSelectableChip(
             if (selected) {
                 Box(
                     modifier = Modifier
-                        .size(24.dp)
+                        .size(20.dp)
                         .background(
                             color = MaterialTheme.colorScheme.primary,
                             shape = CircleShape
@@ -274,7 +292,7 @@ fun WizardSelectableChip(
             } else if (isMultiSelect) {
                 Box(
                     modifier = Modifier
-                        .size(24.dp)
+                        .size(20.dp)
                         .background(
                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                             shape = CircleShape
@@ -302,21 +320,22 @@ fun WizardBottomActionBar(
         modifier = modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (onBackClick != null) {
             OutlinedButton(
                 onClick = onBackClick,
                 shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                 modifier = Modifier
-                    .weight(0.8f)
-                    .height(52.dp)
+                    .weight(0.55f)
+                    .heightIn(min = 48.dp)
                     .testTag(backButtonTag)
             ) {
                 Text(
                     text = "Back",
-                    style = MaterialTheme.typography.titleMedium
+                    style = MaterialTheme.typography.labelLarge
                 )
             }
         }
@@ -325,19 +344,21 @@ fun WizardBottomActionBar(
             onClick = onPrimaryClick,
             enabled = isPrimaryEnabled,
             shape = RoundedCornerShape(12.dp),
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary
             ),
             modifier = Modifier
                 .weight(if (onBackClick != null) 1.2f else 1f)
-                .height(52.dp)
+                .heightIn(min = 48.dp)
                 .testTag(primaryButtonTag)
         ) {
             Text(
                 text = primaryButtonText,
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center
             )
         }
     }
@@ -349,40 +370,45 @@ fun JourneyVisualHeader(
     step: Int,
     title: String,
     subtitle: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    integrated: Boolean = false
 ) {
     val illustration = when (step) {
-        1 -> R.drawable.journey_location
+        1 -> R.drawable.journey_location_approved
         2 -> R.drawable.journey_context
         3 -> R.drawable.journey_vehicle
         4 -> R.drawable.journey_road
         else -> R.drawable.journey_priority
     }
+    val navy = Color(0xFF092C64)
+    val blue = Color(0xFF005BDB)
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        color = Color(0xFF092C64)
+        shape = if (integrated) androidx.compose.ui.graphics.RectangleShape else RoundedCornerShape(20.dp),
+        color = navy
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth()
-                .background(Brush.linearGradient(listOf(Color(0xFF092C64), Color(0xFF005BDB))))
-                .padding(start = 16.dp, top = 12.dp, end = 6.dp, bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text(title, style = MaterialTheme.typography.titleLarge,
+        Box(Modifier.fillMaxWidth().heightIn(min = if (step == 1) 156.dp else 112.dp)
+            .background(Brush.horizontalGradient(listOf(navy, blue)))) {
+            if (step == 1) {
+                Image(painter = painterResource(illustration), contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.align(Alignment.CenterEnd).fillMaxWidth(0.55f).height(156.dp))
+                Box(Modifier.align(Alignment.CenterEnd).fillMaxWidth(0.55f).height(156.dp)
+                    .background(Brush.horizontalGradient(listOf(Color(0xFF10458F), Color.Transparent))))
+            } else {
+                Image(painter = painterResource(illustration), contentDescription = null,
+                    modifier = Modifier.align(Alignment.CenterEnd).padding(end = 8.dp).size(112.dp))
+            }
+            Column(Modifier.align(Alignment.CenterStart).fillMaxWidth(if (step == 1) 0.51f else 0.65f)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(title, style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold, color = Color.White)
                 if (subtitle.isNotBlank()) {
                     Text(subtitle, style = MaterialTheme.typography.bodySmall,
                         color = Color(0xFFEAF3FF))
                 }
             }
-            Image(
-                painter = painterResource(illustration),
-                contentDescription = null,
-                modifier = Modifier.size(112.dp)
-            )
         }
     }
 }

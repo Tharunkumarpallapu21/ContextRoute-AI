@@ -40,6 +40,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
@@ -281,25 +282,12 @@ fun LocationSearchScreen(
                         TopAppBar(
                             windowInsets = WindowInsets(0, 0, 0, 0),
                             title = {
-                                Column {
-                                    Text(
-                                        text = when (uiState.wizardStep) {
-                                            1 -> stringResource(R.string.route_planner_title)
-                                            2 -> "Travel Context"
-                                            3 -> "Vehicle Selection"
-                                            4 -> "Road Preferences"
-                                            5 -> "Route Preferences"
-                                            else -> stringResource(R.string.route_planner_title)
-                                        },
-                                        style = MaterialTheme.typography.titleLarge
-                                    )
-                                    Text(
-                                        text = "Step ${uiState.wizardStep} of 5",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                }
+                                Text(
+                                    text = "Step ${uiState.wizardStep} of 5",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color.White
+                                )
                             },
                             navigationIcon = {
                                 IconButton(
@@ -319,10 +307,10 @@ fun LocationSearchScreen(
                                 }
                             },
                             colors = TopAppBarDefaults.topAppBarColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    actionIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                containerColor = Color(0xFF092C64),
+                                titleContentColor = Color.White,
+                                navigationIconContentColor = Color.White,
+                                actionIconContentColor = Color.White
                             )
                         )
                         LinearProgressIndicator(
@@ -330,8 +318,8 @@ fun LocationSearchScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(3.dp),
-                            color = MaterialTheme.colorScheme.primary,
-                            trackColor = MaterialTheme.colorScheme.surfaceVariant
+                            color = Color(0xFF9CCAFF),
+                            trackColor = Color(0xFF174B91)
                         )
                     }
                 }
@@ -366,7 +354,6 @@ fun LocationSearchScreen(
                         modifier = Modifier
                             .fillMaxSize()
                             .widthIn(max = 760.dp)
-                            .padding(horizontal = 16.dp, vertical = 8.dp)
                     ) { step ->
                         when (step) {
                             1 -> {
@@ -1280,16 +1267,10 @@ private fun Step1LocationDestinationContent(
         showStepIndicatorHeader = false,
         modifier = modifier
     ) {
-        Surface(
+        Column(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
@@ -1340,7 +1321,6 @@ private fun Step1LocationDestinationContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-            }
         }
     }
 }
