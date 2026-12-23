@@ -163,14 +163,6 @@ fun CategoryResultsScreen(
                     contentPadding = PaddingValues(bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    item(key = "banner") {
-                        Spacer(modifier = Modifier.height(12.dp))
-                        CategoryBannerCard(
-                            category = uiState.category,
-                            modifier = Modifier.padding(horizontal = 16.dp)
-                        )
-                    }
-
                     item(key = "filter_strip") {
                         CategoryFilterStrip(
                             filterState = uiState.filterState,
@@ -637,181 +629,48 @@ fun DestinationListItem(
     modifier: Modifier = Modifier
 ) {
     val dest = item.destination
-
+    val colors = MaterialTheme.colorScheme
     Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+        modifier = modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onViewDetails)
             .testTag("destination_list_item_${dest.destinationId}"),
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-        shadowElevation = 1.dp
+        shape = RoundedCornerShape(14.dp),
+        color = colors.surface,
+        border = BorderStroke(1.dp, colors.outlineVariant)
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(164.dp)
-            ) {
-                DestinationPhotoBox(
-                    imageRes = dest.images.firstOrNull(),
-                    contentDescription = "${dest.destinationName}, ${dest.cityAndState}",
-                    modifier = Modifier.fillMaxSize()
-                )
-
+        Row(
+            modifier = Modifier.padding(10.dp),
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            DestinationPhotoBox(
+                imageRes = dest.images.firstOrNull(),
+                contentDescription = "${dest.destinationName}, ${dest.cityAndState}",
+                modifier = Modifier.size(84.dp).clip(RoundedCornerShape(10.dp))
+            )
+            Column(modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(dest.destinationName, style = MaterialTheme.typography.titleMedium,
+                    color = colors.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(dest.cityAndState, style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                item.distanceKm?.let {
+                    Text(LocationHelper.formatDistanceKm(it), style = MaterialTheme.typography.labelMedium,
+                        color = colors.primary)
+                }
+                Text(dest.shortIntroduction, style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (dest.isDemoData) {
-                    Surface(
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .padding(10.dp),
-                        shape = RoundedCornerShape(8.dp),
-                        color = Color.Black.copy(alpha = 0.58f)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.local_demo_badge),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.White,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                        )
-                    }
+                    Text(stringResource(R.string.local_demo_badge), style = MaterialTheme.typography.labelSmall,
+                        color = colors.onSurfaceVariant)
                 }
-
-                SavePlaceButton(
-                    isSaved = item.isSaved,
-                    onClick = onToggleSaved,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(8.dp)
-                        .testTag("save_place_button_${dest.destinationId}")
-                )
-            }
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(14.dp)
-            ) {
-                Text(
-                    text = dest.destinationName,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f, fill = false)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.LocationOn,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = dest.cityAndState,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-
-                    if (item.distanceKm != null) {
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer
-                        ) {
-                            Text(
-                                text = LocationHelper.formatDistanceKm(item.distanceKm),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                            )
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = dest.shortIntroduction,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis
-                )
-
-                if (!dest.travelNotes.isNullOrBlank() || dest.isFamilyFriendly) {
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        if (dest.isFamilyFriendly) {
-                            Surface(
-                                shape = RoundedCornerShape(8.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                            ) {
-                                Text(
-                                    text = "Family-friendly",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                )
-                            }
-                        }
-                        if (!dest.travelNotes.isNullOrBlank()) {
-                            Text(
-                                text = dest.travelNotes,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    OutlinedButton(
-                        onClick = onViewDetails,
-                        shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = MaterialTheme.colorScheme.primary
-                        ),
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .testTag("view_details_${dest.destinationId}")
-                    ) {
-                        Text(
-                            text = stringResource(R.string.view_details),
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
+                TextButton(onClick = onViewDetails, modifier = Modifier.testTag("view_details_${dest.destinationId}")) {
+                    Text(stringResource(R.string.view_details))
                 }
             }
+            SavePlaceButton(isSaved = item.isSaved, onClick = onToggleSaved,
+                modifier = Modifier.testTag("save_place_button_${dest.destinationId}"))
         }
     }
 }

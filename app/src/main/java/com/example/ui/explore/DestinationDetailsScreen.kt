@@ -194,7 +194,7 @@ fun DestinationDetailGallery(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(300.dp)
+            .height(250.dp)
             .testTag("destination_detail_gallery")
     ) {
         if (images.isEmpty()) {

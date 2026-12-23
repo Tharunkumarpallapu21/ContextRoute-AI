@@ -82,52 +82,24 @@ fun ExploreHeader(
     modifier: Modifier = Modifier,
     featuredDestination: Destination? = null
 ) {
-    Box(
-        modifier = modifier.fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 8.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .background(Color(0xFF093B44))
-            .height(216.dp)
+    Row(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        if (featuredDestination != null) {
-            DestinationPhotoBox(
-                imageRes = featuredDestination.images.firstOrNull(),
-                contentDescription = featuredDestination.destinationName,
-                modifier = Modifier.fillMaxSize()
-            )
-        }
-        Box(
-            modifier = Modifier.fillMaxSize().background(
-                Brush.verticalGradient(
-                    listOf(Color(0xFF093B44).copy(alpha = 0.72f),
-                        Color(0xFF093B44).copy(alpha = 0.25f),
-                        Color(0xFF101820).copy(alpha = 0.92f))
-                )
-            )
+        Image(
+            painter = painterResource(id = R.drawable.ic_contextroute_logo),
+            contentDescription = "ContextRoute AI Logo",
+            modifier = Modifier.size(32.dp).clip(RoundedCornerShape(8.dp))
         )
-        Row(
-            modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter).padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text("ContextRoute AI", color = Color.White, style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.weight(1f))
-            Surface(shape = CircleShape, color = Color(0xFF093B44).copy(alpha = 0.8f)) {
-                IconButton(onClick = onProfileClick, modifier = Modifier.testTag("profile_button")) {
-                    Icon(Icons.Outlined.AccountCircle,
-                        contentDescription = stringResource(R.string.profile_content_desc),
-                        tint = Color.White, modifier = Modifier.size(26.dp))
-                }
-            }
-        }
-        Column(
-            modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Text("Explore India", color = Color.White,
-                style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
-            Text(stringResource(R.string.explore_subtitle),
-                color = Color(0xFFE0F4EE), style = MaterialTheme.typography.bodyMedium,
-                maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(stringResource(R.string.explore_title),
+            color = MaterialTheme.colorScheme.onBackground,
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        IconButton(onClick = onProfileClick, modifier = Modifier.testTag("profile_button")) {
+            Icon(Icons.Outlined.AccountCircle,
+                contentDescription = stringResource(R.string.profile_content_desc),
+                tint = MaterialTheme.colorScheme.primary)
         }
     }
 }

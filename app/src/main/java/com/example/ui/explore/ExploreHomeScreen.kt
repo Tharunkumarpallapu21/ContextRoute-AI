@@ -57,10 +57,7 @@ fun ExploreHomeScreen(
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
             item(key = "header") {
-                ExploreHeader(
-                    onProfileClick = onProfileClick,
-                    featuredDestination = uiState.featuredDestinations.firstOrNull()
-                )
+                ExploreHeader(onProfileClick = onProfileClick)
             }
 
             item(key = "search_bar") {
@@ -74,7 +71,7 @@ fun ExploreHomeScreen(
                     onDestinationSelected = onFeaturedDestinationClick,
                     onCategorySelected = onCategoryClick
                 )
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(14.dp))
             }
 
             item(key = "category_grid") {

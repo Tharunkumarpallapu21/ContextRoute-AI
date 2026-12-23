@@ -116,7 +116,7 @@ fun NearbyPlacesScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.primaryContainer)
+            .background(MaterialTheme.colorScheme.background)
                     .padding(horizontal = 8.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -517,12 +517,12 @@ private fun NearbyPlaceCard(
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-        shadowElevation = 1.dp
+        shadowElevation = 0.dp
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp)
+                .padding(10.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -537,8 +537,8 @@ private fun NearbyPlaceCard(
                         contentDescription = place.category.label,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier
-                            .padding(10.dp)
-                            .size(22.dp)
+                            .padding(8.dp)
+                            .size(20.dp)
                     )
                 }
 
@@ -595,7 +595,7 @@ private fun NearbyPlaceCard(
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(4.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)
