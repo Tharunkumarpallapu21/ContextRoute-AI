@@ -1,5 +1,6 @@
 package com.example.ui.home
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -36,6 +37,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import com.example.R
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -78,17 +83,11 @@ fun WizardStepContainer(
             )
         }
 
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Text(title, style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground)
-            if (subtitle.isNotBlank()) {
-                Text(subtitle, style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
+        JourneyVisualHeader(
+            step = currentStep,
+            title = title,
+            subtitle = subtitle
+        )
 
         if (headerExtraContent != null) {
             headerExtraContent()
@@ -339,6 +338,50 @@ fun WizardBottomActionBar(
                 text = primaryButtonText,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold
+            )
+        }
+    }
+}
+
+/** Compact illustrative header. Assets are original decorative artwork, not live map data. */
+@Composable
+fun JourneyVisualHeader(
+    step: Int,
+    title: String,
+    subtitle: String,
+    modifier: Modifier = Modifier
+) {
+    val illustration = when (step) {
+        1 -> R.drawable.journey_location
+        2 -> R.drawable.journey_context
+        3 -> R.drawable.journey_vehicle
+        4 -> R.drawable.journey_road
+        else -> R.drawable.journey_priority
+    }
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        color = Color(0xFF092C64)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth()
+                .background(Brush.linearGradient(listOf(Color(0xFF092C64), Color(0xFF005BDB))))
+                .padding(start = 16.dp, top = 12.dp, end = 6.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(title, style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold, color = Color.White)
+                if (subtitle.isNotBlank()) {
+                    Text(subtitle, style = MaterialTheme.typography.bodySmall,
+                        color = Color(0xFFEAF3FF))
+                }
+            }
+            Image(
+                painter = painterResource(illustration),
+                contentDescription = null,
+                modifier = Modifier.size(112.dp)
             )
         }
     }

@@ -3,9 +3,9 @@ package com.example.ui.theme
 import androidx.compose.ui.graphics.Color
 
 // Blue-and-white Maps-inspired palette
-val RouteBlue = Color(0xFF1A73E8)
-val RouteBlueDark = Color(0xFF1254B5)
-val RouteBlueContainer = Color(0xFFE8F0FE)
+val RouteBlue = Color(0xFF005BDB)
+val RouteBlueDark = Color(0xFF092C64)
+val RouteBlueContainer = Color(0xFFEAF3FF)
 val RouteBlueOnContainer = Color(0xFF0B3B8C)
 
 val PureWhite = Color(0xFFFFFFFF)

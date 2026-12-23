@@ -99,7 +99,7 @@ fun ContextRouteSplashScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Color(0xFF101820), Color(0xFF093B44), Color(0xFF087F6D)))),
+            .background(Brush.verticalGradient(listOf(Color(0xFF101C32), Color(0xFF092C64), Color(0xFF005BDB)))),
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -107,7 +107,7 @@ fun ContextRouteSplashScreen(
             val h = size.height
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(Color(0xFF91E6CC).copy(alpha = 0.17f), Color.Transparent),
+                    colors = listOf(Color(0xFF9CCAFF).copy(alpha = 0.17f), Color.Transparent),
                     center = Offset(w * 0.55f, h * 0.34f),
                     radius = size.minDimension
                 ),
@@ -126,7 +126,7 @@ fun ContextRouteSplashScreen(
                     lineTo(0f, h)
                     close()
                 },
-                color = Color(0xFF155B54)
+                color = Color(0xFF1558AA)
             )
             drawPath(
                 path = Path().apply {
@@ -137,7 +137,7 @@ fun ContextRouteSplashScreen(
                     lineTo(0f, h)
                     close()
                 },
-                color = Color(0xFF093B44)
+                color = Color(0xFF092C64)
             )
             drawPath(
                 path = Path().apply {
@@ -146,14 +146,14 @@ fun ContextRouteSplashScreen(
                     cubicTo(w * 0.91f, h * 0.87f, w * 0.57f, h * 0.94f, w * 0.79f, h)
                     close()
                 },
-                color = Color(0xFF101820)
+                color = Color(0xFF101C32)
             )
             drawPath(
                 path = Path().apply {
                     moveTo(w * 0.48f, h)
                     cubicTo(w * 0.42f, h * 0.94f, w * 0.84f, h * 0.87f, w * 0.56f, h * 0.79f)
                 },
-                color = Color(0xFF91E6CC).copy(alpha = 0.8f),
+                color = Color(0xFF9CCAFF).copy(alpha = 0.8f),
                 style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx())
             )
         }
@@ -187,7 +187,7 @@ fun ContextRouteSplashScreen(
                     }
                     withStyle(
                         SpanStyle(
-                            color = Color(0xFF91E6CC),
+                            color = Color(0xFF9CCAFF),
                             fontWeight = FontWeight.Bold
                         )
                     ) {
@@ -203,7 +203,7 @@ fun ContextRouteSplashScreen(
             Text(
                 text = "Context-Aware Intelligent Navigation",
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color(0xFFD4F4E9),
+                color = Color(0xFFEAF3FF),
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Normal
             )
@@ -220,13 +220,13 @@ fun ContextRouteSplashScreen(
                     .width(220.dp)
                     .height(8.dp)
                     .clip(CircleShape)
-                    .border(BorderStroke(1.dp, Color(0xFF91E6CC).copy(alpha = 0.45f)), CircleShape)
-                    .background(Color(0xFF174D47))
+                    .border(BorderStroke(1.dp, Color(0xFF9CCAFF).copy(alpha = 0.45f)), CircleShape)
+                    .background(Color(0xFF174B91))
             ) {
                 LinearProgressIndicator(
                     progress = { progress.value },
                     modifier = Modifier.fillMaxSize(),
-                    color = Color(0xFF91E6CC),
+                    color = Color(0xFF9CCAFF),
                     trackColor = Color.Transparent
                 )
             }
@@ -235,7 +235,7 @@ fun ContextRouteSplashScreen(
         Text(
             text = "Made by Team ATS",
             style = MaterialTheme.typography.labelSmall,
-            color = Color(0xFFD4F4E9),
+            color = Color(0xFFEAF3FF),
             fontSize = 11.sp,
             fontWeight = FontWeight.Medium,
             modifier = Modifier

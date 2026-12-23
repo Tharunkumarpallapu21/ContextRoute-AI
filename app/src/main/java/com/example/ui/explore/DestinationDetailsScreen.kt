@@ -224,7 +224,7 @@ fun DestinationDetailGallery(
                 .align(Alignment.TopCenter)
                 .background(
                     Brush.verticalGradient(
-                        colors = listOf(Color(0xFF093B44).copy(alpha = 0.64f), Color.Transparent)
+                        colors = listOf(Color(0xFF092C64).copy(alpha = 0.64f), Color.Transparent)
                     )
                 )
         )
@@ -236,7 +236,7 @@ fun DestinationDetailGallery(
                 .align(Alignment.BottomCenter)
                 .background(
                     Brush.verticalGradient(
-                        colors = listOf(Color.Transparent, Color(0xFF093B44).copy(alpha = 0.52f))
+                        colors = listOf(Color.Transparent, Color(0xFF092C64).copy(alpha = 0.52f))
                     )
                 )
         )

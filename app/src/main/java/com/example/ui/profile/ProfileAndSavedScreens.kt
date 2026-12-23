@@ -207,7 +207,7 @@ fun ProfileScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(24.dp))
-                            .background(androidx.compose.ui.graphics.Color(0xFF093B44))
+                            .background(androidx.compose.ui.graphics.Color(0xFF092C64))
                             .padding(horizontal = 20.dp, vertical = 20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
@@ -275,7 +275,7 @@ fun ProfileScreen(
                             Text(
                                 text = "ContextRoute AI • Local Profile",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = androidx.compose.ui.graphics.Color(0xFFD4F4E9)
+                                color = androidx.compose.ui.graphics.Color(0xFFEAF3FF)
                             )
                         }
 
@@ -285,7 +285,7 @@ fun ProfileScreen(
                             onClick = { showEditDialog = true },
                             shape = RoundedCornerShape(20.dp),
                             colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = androidx.compose.ui.graphics.Color.White),
-                            border = BorderStroke(1.dp, androidx.compose.ui.graphics.Color(0xFF91E6CC)),
+                            border = BorderStroke(1.dp, androidx.compose.ui.graphics.Color(0xFF9CCAFF)),
                             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
                             modifier = Modifier.testTag("edit_profile_button")
                         ) {
