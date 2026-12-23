@@ -456,7 +456,8 @@ fun ContextRouteApp(
                                 onSelectWizardContext = routePlannerViewModel::selectWizardContext,
                                 onSelectWizardVehicle = routePlannerViewModel::selectWizardVehicle,
                                 onToggleWizardRoadPreference = routePlannerViewModel::toggleWizardRoadPreference,
-                                onToggleWizardRoutePriority = routePlannerViewModel::toggleWizardRoutePriority
+                                onToggleWizardRoutePriority = routePlannerViewModel::toggleWizardRoutePriority,
+                                recentSearches = profileUiState.recentSearches
                             )
                         }
 
@@ -482,7 +483,8 @@ fun ContextRouteApp(
                                 onOpenRoutePrefs = {},
                                 onLocationPermissionResult = routePlannerViewModel::onLocationPermissionResult,
                                 onSelectCategoryNearby = routePlannerViewModel::searchCategoryNearby,
-                                isDestinationOnlyMode = true
+                                isDestinationOnlyMode = true,
+                                recentSearches = profileUiState.recentSearches
                             )
                         }
 

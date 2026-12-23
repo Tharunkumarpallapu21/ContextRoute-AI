@@ -77,6 +77,8 @@ import androidx.compose.material.icons.outlined.LocalTaxi
 import androidx.compose.material.icons.outlined.LocationCity
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Map
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.MoneyOff
 import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.material.icons.outlined.Park
@@ -138,6 +140,8 @@ import com.example.data.model.DataSourceProvenance
 import com.example.data.model.GeoPoint
 import com.example.data.model.GeocodedPlace
 import com.example.data.model.LocationSearchTarget
+import com.example.data.model.RecentSearchEntry
+import com.example.data.model.SearchEntryKind
 import com.example.data.model.RouteWizardState
 import com.example.data.model.TravelPreferencesState
 import com.example.data.model.WizardRoadPreference
@@ -181,7 +185,8 @@ fun LocationSearchScreen(
     onSelectWizardContext: (WizardTravelContext) -> Unit = {},
     onSelectWizardVehicle: (WizardVehicleType) -> Unit = {},
     onToggleWizardRoadPreference: (WizardRoadPreference) -> Unit = {},
-    onToggleWizardRoutePriority: (WizardRoutePriority) -> Unit = {}
+    onToggleWizardRoutePriority: (WizardRoutePriority) -> Unit = {},
+    recentSearches: List<RecentSearchEntry> = emptyList()
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
 
@@ -231,6 +236,7 @@ fun LocationSearchScreen(
                 },
                 onLocationPermissionResult = onLocationPermissionResult,
                 onSelectCategoryNearby = onSelectCategoryNearby,
+                recentSearches = recentSearches,
                 modifier = modifier
             )
         }
@@ -260,6 +266,7 @@ fun LocationSearchScreen(
                 },
                 onLocationPermissionResult = onLocationPermissionResult,
                 onSelectCategoryNearby = onSelectCategoryNearby,
+                recentSearches = recentSearches,
                 modifier = modifier
             )
         }
@@ -428,7 +435,8 @@ private fun FocusedLocationSearchView(
     onChooseFromMap: () -> Unit,
     onLocationPermissionResult: (Boolean) -> Unit,
     onSelectCategoryNearby: (NearbyFacilityCategory) -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    recentSearches: List<RecentSearchEntry> = emptyList()
 ) {
     val context = LocalContext.current
     val focusRequester = remember { FocusRequester() }
@@ -484,10 +492,10 @@ private fun FocusedLocationSearchView(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    actionIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    containerColor = MaterialTheme.colorScheme.background,
+                    titleContentColor = MaterialTheme.colorScheme.onBackground,
+                    navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+                    actionIconContentColor = MaterialTheme.colorScheme.primary
                 )
             )
         }
@@ -503,7 +511,8 @@ private fun FocusedLocationSearchView(
                 onValueChange = onQueryChange,
                 placeholder = { Text(placeholderText) },
                 singleLine = true,
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(16.dp),
+                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
                 trailingIcon = {
                     if (uiState.searchQuery.isNotEmpty()) {
                         IconButton(onClick = { onQueryChange("") }) {
@@ -523,143 +532,43 @@ private fun FocusedLocationSearchView(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Mandatory action items immediately below input
-            if (isStart) {
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .clickable {
-                            if (uiState.gpsStatus == GpsBannerStatus.PermissionDenied) {
-                                permissionLauncher.launch(
-                                    arrayOf(
-                                        Manifest.permission.ACCESS_FINE_LOCATION,
-                                        Manifest.permission.ACCESS_COARSE_LOCATION
-                                    )
+            // Compact, equal-priority location actions; no stacked promotional cards.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (isStart) {
+                    SearchQuickAction(
+                        title = when (uiState.gpsStatus) {
+                            GpsBannerStatus.Fetching -> "Locating…"
+                            GpsBannerStatus.GpsDisabled -> "Enable GPS"
+                            GpsBannerStatus.PermissionDenied -> "Allow location"
+                            else -> "Current location"
+                        },
+                        icon = Icons.Filled.MyLocation,
+                        onClick = {
+                            when (uiState.gpsStatus) {
+                                GpsBannerStatus.PermissionDenied -> permissionLauncher.launch(
+                                    arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
                                 )
-                            } else {
-                                onUseCurrentGps()
+                                GpsBannerStatus.GpsDisabled -> runCatching {
+                                    context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+                                }.let { Unit }
+                                else -> onUseCurrentGps()
                             }
-                        }
-                        .testTag("use_current_gps_option"),
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f))
-                ) {
-                    Row(
-                        modifier = Modifier.padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.MyLocation,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(R.string.starting_location_label),
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.onBackground
-                            )
-                            Text(
-                                text = when (uiState.gpsStatus) {
-                                    GpsBannerStatus.Fetching -> "Fetching current GPS coordinates..."
-                                    GpsBannerStatus.GpsDisabled -> "GPS is off — tap or open device settings"
-                                    GpsBannerStatus.PermissionDenied -> "Use current GPS location (permission needed)"
-                                    else -> "Use current GPS location"
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        if (uiState.gpsStatus == GpsBannerStatus.GpsDisabled) {
-                            TextButton(
-                                onClick = {
-                                    runCatching {
-                                        context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
-                                    }
-                                }
-                            ) {
-                                Text("Settings")
-                            }
-                        }
-                    }
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .clickable(onClick = onChooseFromMap)
-                    .testTag("choose_from_map_option"),
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-            ) {
-                Row(
-                    modifier = Modifier.padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Map,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
+                        },
+                        modifier = Modifier.weight(1f).testTag("use_current_gps_option")
                     )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column {
-                        Text(
-                            text = stringResource(R.string.choose_from_map),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                        Text(
-                            text = "Open interactive map picker",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
                 }
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            Text(
-                text = "Nearby Categories Discovery",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(bottom = 2.dp)
-            )
-
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(vertical = 4.dp)
-            ) {
-                val categories = listOf(
-                    NearbyFacilityCategory.HOSPITALS,
-                    NearbyFacilityCategory.RESTAURANTS_FOOD,
-                    NearbyFacilityCategory.HOTELS,
-                    NearbyFacilityCategory.FUEL_STATIONS,
-                    NearbyFacilityCategory.PARKING,
-                    NearbyFacilityCategory.ATMS,
-                    NearbyFacilityCategory.PHARMACIES,
-                    NearbyFacilityCategory.TEMPLES,
-                    NearbyFacilityCategory.TOURIST_ATTRACTIONS,
-                    NearbyFacilityCategory.RAILWAY_STATIONS,
-                    NearbyFacilityCategory.BUS_STATIONS
+                SearchQuickAction(
+                    title = stringResource(R.string.choose_from_map),
+                    icon = Icons.Outlined.Map,
+                    onClick = onChooseFromMap,
+                    modifier = Modifier.weight(1f).testTag("choose_from_map_option")
                 )
-                items(categories) { cat ->
-                    FilterChip(
-                        selected = false,
-                        onClick = { onSelectCategoryNearby(cat) },
-                        label = { Text(cat.label, style = MaterialTheme.typography.labelMedium) }
-                    )
-                }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
             if (uiState.isSearchingProvider) {
                 Row(
@@ -686,10 +595,76 @@ private fun FocusedLocationSearchView(
             }
 
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentPadding = PaddingValues(bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                if (uiState.searchQuery.isBlank()) {
+                    val recent = recentSearches
+                        .filter { it.kind != SearchEntryKind.ROUTE_PAIR && it.primaryLabel.isNotBlank() }
+                        .distinctBy { it.primaryLabel.trim().lowercase(Locale.ROOT) }
+                        .take(4)
+                    if (recent.isNotEmpty()) {
+                        item(key = "recent_header") {
+                            Text("Recent searches", style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface)
+                        }
+                        items(recent, key = { "recent_" + it.entryId }) { entry ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth().minimumInteractiveComponentSize()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable { onQueryChange(entry.primaryLabel) }
+                                    .padding(horizontal = 8.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Icon(Icons.Outlined.History, contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Column(Modifier.weight(1f)) {
+                                    Text(entry.primaryLabel, style = MaterialTheme.typography.bodyLarge,
+                                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    if (entry.secondaryLabel.isNotBlank()) {
+                                        Text(entry.secondaryLabel, style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                }
+                                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                            }
+                        }
+                    }
+                    item(key = "nearby_categories") {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("Nearby places", style = MaterialTheme.typography.titleSmall)
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                items(listOf(
+                                    NearbyFacilityCategory.HOSPITALS, NearbyFacilityCategory.RESTAURANTS_FOOD,
+                                    NearbyFacilityCategory.HOTELS, NearbyFacilityCategory.FUEL_STATIONS,
+                                    NearbyFacilityCategory.PARKING, NearbyFacilityCategory.ATMS,
+                                    NearbyFacilityCategory.PHARMACIES, NearbyFacilityCategory.TEMPLES,
+                                    NearbyFacilityCategory.TOURIST_ATTRACTIONS, NearbyFacilityCategory.RAILWAY_STATIONS,
+                                    NearbyFacilityCategory.BUS_STATIONS
+                                )) { category ->
+                                    FilterChip(selected = false, onClick = { onSelectCategoryNearby(category) },
+                                        label = { Text(category.label) })
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (uiState.searchQuery.isNotBlank() && !uiState.isSearchingProvider &&
+                    uiState.providerPlaces.isEmpty() && uiState.localSuggestions.isEmpty() &&
+                    uiState.providerSearchMessage.isNullOrBlank()) {
+                    item(key = "empty_search") {
+                        Text("No matching places. Try another name or choose from the map.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(vertical = 12.dp))
+                    }
+                }
+
                 if (uiState.providerPlaces.isNotEmpty()) {
                     item(key = "osm_header") {
                         Text(
@@ -707,7 +682,7 @@ private fun FocusedLocationSearchView(
                             shape = RoundedCornerShape(16.dp),
                             color = MaterialTheme.colorScheme.surface,
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                            shadowElevation = 2.dp
+                            shadowElevation = 0.dp
                         ) {
                             Column(modifier = Modifier.fillMaxWidth()) {
                                 uiState.providerPlaces.forEachIndexed { index, place ->
@@ -745,7 +720,7 @@ private fun FocusedLocationSearchView(
                             shape = RoundedCornerShape(16.dp),
                             color = MaterialTheme.colorScheme.surface,
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                            shadowElevation = 2.dp
+                            shadowElevation = 0.dp
                         ) {
                             Column(modifier = Modifier.fillMaxWidth()) {
                                 uiState.localSuggestions.forEachIndexed { index, place ->
@@ -762,6 +737,32 @@ private fun FocusedLocationSearchView(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SearchQuickAction(
+    title: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier.minimumInteractiveComponentSize(),
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+            Text(title, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f),
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
