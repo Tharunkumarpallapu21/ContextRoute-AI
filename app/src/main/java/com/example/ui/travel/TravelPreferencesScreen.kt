@@ -59,7 +59,7 @@ fun TravelPreferencesScreen(
             .background(MaterialTheme.colorScheme.background),
         contentAlignment = Alignment.TopCenter
     ) {
-        val columns = if (maxWidth >= 600.dp) 4 else 2
+        val columns = 1
 
         Column(
             modifier = Modifier
@@ -69,8 +69,8 @@ fun TravelPreferencesScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.primaryContainer)
-                    .padding(horizontal = 12.dp, vertical = 12.dp),
+            .background(MaterialTheme.colorScheme.background)
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(
@@ -113,7 +113,7 @@ fun TravelPreferencesScreen(
                     .weight(1f)
                     .fillMaxWidth()
                     .testTag("travel_prefs_list"),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 18.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
                 item(key = "active_vehicle_bar") {
@@ -185,7 +185,7 @@ fun TravelPreferencesScreen(
                     .fillMaxWidth()
                     .navigationBarsPadding(),
                 color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 6.dp
+                shadowElevation = 0.dp
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outline)

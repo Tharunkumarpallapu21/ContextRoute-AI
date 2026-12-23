@@ -82,6 +82,11 @@ fun <T> IconSelectionGrid(
     columns: Int = 3,
     modifier: Modifier = Modifier
 ) {
+    if (columns == 1) {
+        IconSelectionList(items = items, isSelected = isSelected,
+            onItemClick = onItemClick, modifier = modifier)
+        return
+    }
     var activeClarification by remember { mutableStateOf<String?>(null) }
 
     Column(

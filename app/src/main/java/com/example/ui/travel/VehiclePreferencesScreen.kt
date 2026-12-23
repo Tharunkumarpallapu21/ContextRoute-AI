@@ -53,7 +53,7 @@ fun VehiclePreferencesScreen(
             .background(MaterialTheme.colorScheme.background),
         contentAlignment = Alignment.TopCenter
     ) {
-        val columns = if (maxWidth >= 600.dp) 6 else 3
+        val columns = 1
 
         Column(
             modifier = Modifier
@@ -63,8 +63,8 @@ fun VehiclePreferencesScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.primaryContainer)
-                    .padding(horizontal = 12.dp, vertical = 12.dp),
+            .background(MaterialTheme.colorScheme.background)
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(
@@ -107,7 +107,7 @@ fun VehiclePreferencesScreen(
                     .weight(1f)
                     .fillMaxWidth()
                     .testTag("vehicle_prefs_list"),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 18.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 item(key = "vehicle_title") {
@@ -132,7 +132,7 @@ fun VehiclePreferencesScreen(
                     .fillMaxWidth()
                     .navigationBarsPadding(),
                 color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 6.dp
+                shadowElevation = 0.dp
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outline)
