@@ -205,9 +205,9 @@ class ContextRouteFullTest {
     }
 
     @Test
-    fun `india formatters produce dd-mm-yyyy am-pm, eta, byte sizes, and polyline proximity`() {
-        val formattedDate = IndiaFormatters.formatIndiaDateTime(1_732_444_800_000L)
-        assertTrue(formattedDate.matches(Regex("\\d{2}/\\d{2}/\\d{4} \\d{2}:\\d{2} (AM|PM)")))
+    fun `india formatters produce readable dates, eta, byte sizes, and polyline proximity`() {
+        val formattedDate = IndiaFormatters.formatIndiaDateTime(1_732_444_800_000L, nowMillis = 1_735_000_000_000L)
+        assertTrue(formattedDate.matches(Regex("[A-Z][a-z]{2}, \\d{1,2} [A-Z][a-z]{2} \\d{4}, \\d{1,2}:\\d{2} (AM|PM)")))
 
         assertEquals("45 min", IndiaFormatters.formatEtaMinutes(45))
         assertEquals("2 hr 15 min", IndiaFormatters.formatEtaMinutes(135))
