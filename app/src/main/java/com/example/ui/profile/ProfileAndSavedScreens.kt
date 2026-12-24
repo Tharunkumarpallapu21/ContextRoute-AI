@@ -1,5 +1,6 @@
 package com.example.ui.profile
 
+import com.example.ui.theme.ContextRouteBrand
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.activity.result.contract.ActivityResultContracts
@@ -222,8 +223,7 @@ fun ProfileScreen(
                         Text(uiState.userProfile.displayName.ifBlank { "Traveller" },
                             style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold,
                             color = colors.onBackground)
-                        Text("ContextRoute AI",
-                            style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                        ContextRouteBrand(onBlue = false, style = MaterialTheme.typography.bodySmall)
                     }
                 }
 

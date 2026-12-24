@@ -1,5 +1,6 @@
 package com.example.ui.navigation
 
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
@@ -341,6 +342,8 @@ fun ContextRouteApp(
     }
 
     val floatingOverMap = showBottomBar && activeTab == BottomNavTab.HOME && currentHomeRoute == HomeRoutes.HOME_MAP
+    val floatingRoot = showBottomBar && (floatingOverMap || activeTab == BottomNavTab.EXPLORE || activeTab == BottomNavTab.REPORT)
+    val systemBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -348,11 +351,11 @@ fun ContextRouteApp(
         contentWindowInsets = WindowInsets.statusBars,
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         bottomBar = {
-            if (currentHomeRoute != HomeRoutes.LIVE_NAVIGATION) {
+            if (activeTab != BottomNavTab.HOME || currentHomeRoute != HomeRoutes.LIVE_NAVIGATION) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(if (floatingOverMap) Color.Transparent else MaterialTheme.colorScheme.background)
+                        .background(if (floatingRoot) Color.Transparent else MaterialTheme.colorScheme.background)
                 ) {
                     if (showBottomBar) {
                         ContextRouteBottomBar(
@@ -373,8 +376,14 @@ fun ContextRouteApp(
                             }
                         )
                     }
-                    if (activeTab == BottomNavTab.HOME && currentHomeRoute == HomeRoutes.HOME_MAP) {
-                        Spacer(modifier = Modifier.navigationBarsPadding())
+                    if (floatingRoot) {
+                        Text("Made by Team ATS",
+                            modifier = Modifier.align(Alignment.CenterHorizontally)
+                                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.86f), RoundedCornerShape(12.dp))
+                                .padding(horizontal = 10.dp, vertical = 3.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(Modifier.height(systemBottom))
                     } else {
                         TeamAtsFooterBar()
                     }
@@ -385,7 +394,7 @@ fun ContextRouteApp(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .then(if (floatingOverMap) Modifier.padding(top = innerPadding.calculateTopPadding()) else Modifier.padding(innerPadding))
+                .then(if (floatingRoot) Modifier.padding(top = innerPadding.calculateTopPadding()) else Modifier.padding(innerPadding))
                 .consumeWindowInsets(innerPadding)
         ) {
             when (activeTab) {
@@ -853,6 +862,7 @@ fun ContextRouteApp(
                         composable(ExploreRoutes.EXPLORE_HOME) {
                             ExploreHomeScreen(
                                 uiState = exploreUiState,
+                                bottomOverlayPadding = if (floatingRoot) innerPadding.calculateBottomPadding() else 0.dp,
                                 userProfile = profileUiState.userProfile,
                                 onSearchQueryChange = exploreViewModel::onSearchQueryChange,
                                 onClearSearch = exploreViewModel::onClearSearch,
@@ -978,6 +988,7 @@ fun ContextRouteApp(
                 BottomNavTab.REPORT -> {
                     ReportHazardScreen(
                         uiState = reportUiState,
+                        bottomOverlayPadding = if (floatingRoot) innerPadding.calculateBottomPadding() else 0.dp,
                         settings = profileUiState.settings,
                         viewModel = reportHazardViewModel,
                         onReturnHome = {
@@ -1004,22 +1015,25 @@ fun ContextRouteBottomBar(
         Surface(
             modifier = Modifier.widthIn(max = 440.dp).fillMaxWidth(),
             shape = RoundedCornerShape(32.dp),
-            color = colors.surface.copy(alpha = 0.94f),
+            color = colors.surface.copy(alpha = 0.91f),
             border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.85f)),
             shadowElevation = 6.dp,
             tonalElevation = 0.dp
         ) {
-            BoxWithConstraints(Modifier.fillMaxWidth().height(58.dp).padding(5.dp)) {
-                val slotWidth = maxWidth / tabs.size
-                val pillWidth = slotWidth - 4.dp
-                val targetOffset = slotWidth * tabs.indexOf(activeTab) + 2.dp
-                val pillOffset by animateDpAsState(targetOffset,
-                    animationSpec = tween(320, easing = FastOutSlowInEasing),
-                    label = "floating_indicator")
-                Box(Modifier.offset(x = pillOffset).width(pillWidth).height(48.dp)
+            BoxWithConstraints(Modifier.fillMaxWidth().height(62.dp).padding(5.dp)) {
+                val activeIndex = tabs.indexOf(activeTab)
+                val weights = tabs.map { tab ->
+                    val animated by animateFloatAsState(if (tab == activeTab) 1.42f else 1f,
+                        animationSpec = tween(320, easing = FastOutSlowInEasing), label = "tab_width")
+                    animated
+                }
+                val totalWeight = weights.sum()
+                val pillWidth = maxWidth * (weights[activeIndex] / totalWeight) - 4.dp
+                val targetOffset = maxWidth * (weights.take(activeIndex).sum() / totalWeight) + 2.dp
+                Box(Modifier.offset(x = targetOffset).width(pillWidth).height(52.dp)
                     .background(Color(0xFF005BDB), RoundedCornerShape(28.dp)))
                 Row(Modifier.fillMaxSize().selectableGroup()) {
-                    tabs.forEach { tab ->
+                    tabs.forEachIndexed { index, tab ->
                         val selected = tab == activeTab
                         val label = stringResource(tab.labelRes)
                         val iconColor by animateColorAsState(
@@ -1027,24 +1041,29 @@ fun ContextRouteBottomBar(
                             animationSpec = tween(220), label = "floating_icon_color")
                         val iconScale by animateFloatAsState(if (selected) 1.06f else 1f,
                             animationSpec = tween(220), label = "floating_icon_scale")
-                        Row(
-                            modifier = Modifier.weight(1f).fillMaxSize().testTag(tab.testTag)
+                        Box(
+                            modifier = Modifier.weight(weights[index]).fillMaxSize().testTag(tab.testTag)
                                 .semantics { contentDescription = label }
                                 .selectable(selected = selected, role = Role.Tab,
                                     onClick = { onTabSelected(tab) }),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
+                            contentAlignment = Alignment.Center
                         ) {
-                            Icon(if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                contentDescription = null, tint = iconColor,
-                                modifier = Modifier.size(23.dp).scale(iconScale))
-                            AnimatedVisibility(visible = selected,
-                                enter = expandHorizontally(animationSpec = tween(240)) + fadeIn(tween(220)),
-                                exit = shrinkHorizontally(animationSpec = tween(200)) + fadeOut(tween(160))) {
-                                Text(label, modifier = Modifier.padding(start = 6.dp),
-                                    color = Color.White, style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.SemiBold, maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis)
+                            if (selected) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(tab.selectedIcon, contentDescription = null, tint = iconColor,
+                                        modifier = Modifier.size(23.dp).scale(iconScale))
+                                    Text(label, color = iconColor, style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            } else {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Icon(tab.unselectedIcon, contentDescription = null, tint = iconColor,
+                                        modifier = Modifier.size(22.dp))
+                                    Text(label, color = iconColor, style = MaterialTheme.typography.labelSmall,
+                                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
                             }
                         }
                     }

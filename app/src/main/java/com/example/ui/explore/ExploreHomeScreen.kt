@@ -1,5 +1,6 @@
 package com.example.ui.explore
 
+import androidx.compose.ui.unit.Dp
 import com.example.data.model.UserProfile
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -42,7 +43,8 @@ fun ExploreHomeScreen(
     onRegionClick: (IndiaRegion) -> Unit,
     onProfileClick: () -> Unit,
     modifier: Modifier = Modifier,
-    userProfile: UserProfile = UserProfile()
+    userProfile: UserProfile = UserProfile(),
+    bottomOverlayPadding: Dp = 0.dp
 ) {
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
@@ -61,13 +63,13 @@ fun ExploreHomeScreen(
                 .fillMaxSize()
                 .widthIn(max = 840.dp)
                 .testTag("explore_home_list"),
-            contentPadding = PaddingValues(bottom = 24.dp)
+            contentPadding = PaddingValues(bottom = 24.dp + bottomOverlayPadding)
         ) {
             item(key = "header") {
                 Box(Modifier.fillMaxWidth()) {
                     ExploreHeader(onProfileClick = onProfileClick, featuredDestination = uiState.featuredDestinations.firstOrNull(), userProfile = userProfile)
                     // Continue the hero into the search surface without a separate banner card.
-                    Box(Modifier.fillMaxWidth().padding(top = 84.dp)) {
+                    Box(Modifier.fillMaxWidth().padding(top = 118.dp)) {
                         DestinationSearchBar(
                     query = uiState.searchQuery,
                     onQueryChange = onSearchQueryChange,
@@ -79,7 +81,7 @@ fun ExploreHomeScreen(
                         )
                     }
                 }
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(4.dp))
             }
 
             item(key = "category_grid") {

@@ -1,5 +1,6 @@
 package com.example.ui.explore
 
+import com.example.ui.theme.ContextRouteBrand
 import com.example.ui.profile.ProfilePhoto
 import com.example.data.model.UserProfile
 import androidx.annotation.DrawableRes
@@ -85,25 +86,31 @@ fun ExploreHeader(
     featuredDestination: Destination? = null,
     userProfile: UserProfile = UserProfile()
 ) {
-    Box(
-        modifier = modifier.fillMaxWidth()
-            .background(Color(0xFF092C64)).height(104.dp)
-    ) {
+    val page = MaterialTheme.colorScheme.background
+    Box(modifier.fillMaxWidth().height(190.dp)
+        .background(Brush.verticalGradient(0f to Color(0xFF092C64),
+            0.5f to Color(0xFF0759BD), 1f to page))) {
         featuredDestination?.let { destination ->
             DestinationPhotoBox(imageRes = destination.images.firstOrNull(),
                 contentDescription = destination.destinationName,
-                modifier = Modifier.align(Alignment.CenterEnd).fillMaxWidth(0.65f).height(104.dp))
+                modifier = Modifier.align(Alignment.TopEnd).fillMaxWidth(0.63f).height(156.dp))
         }
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(
-            listOf(Color(0xFF092C64), Color(0xFF092C64).copy(alpha = 0.94f),
-                Color(0xFF092C64).copy(alpha = 0.22f)))))
-        Text(stringResource(R.string.explore_title), color = Color.White,
-            style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.align(Alignment.CenterStart).padding(start = 16.dp))
+            0f to Color(0xFF092C64), 0.38f to Color(0xFF092C64).copy(alpha = 0.95f),
+            0.78f to Color(0xFF092C64).copy(alpha = 0.18f), 1f to Color.Transparent)))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+            0f to Color.Transparent, 0.48f to Color.Transparent,
+            0.8f to page.copy(alpha = 0.74f), 1f to page)))
+        Column(Modifier.align(Alignment.TopStart).padding(start = 16.dp, top = 18.dp, end = 64.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            ContextRouteBrand(onBlue = true, style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.explore_title), color = Color.White,
+                style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+        }
         IconButton(onClick = onProfileClick,
-            modifier = Modifier.align(Alignment.TopEnd).padding(end = 8.dp).testTag("profile_button")) {
+            modifier = Modifier.align(Alignment.TopEnd).padding(top = 8.dp, end = 8.dp).testTag("profile_button")) {
             ProfilePhoto(photoUri = userProfile.photoUri, displayName = userProfile.displayName,
-                modifier = Modifier.size(34.dp),
+                modifier = Modifier.size(38.dp),
                 contentDescription = stringResource(R.string.profile_content_desc))
         }
     }
@@ -131,7 +138,7 @@ fun DestinationSearchBar(
         val borderColor = if (isFocused || isSearchActive) {
             MaterialTheme.colorScheme.primary
         } else {
-            MaterialTheme.colorScheme.outline
+            MaterialTheme.colorScheme.outlineVariant
         }
 
         Surface(
@@ -141,10 +148,11 @@ fun DestinationSearchBar(
                 .border(
                     width = if (isFocused) 1.5.dp else 1.dp,
                     color = borderColor,
-                    shape = RoundedCornerShape(18.dp)
+                    shape = RoundedCornerShape(28.dp)
                 ),
-            shape = RoundedCornerShape(18.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+            shadowElevation = 3.dp
         ) {
             Row(
                 modifier = Modifier
@@ -155,7 +163,7 @@ fun DestinationSearchBar(
                 Icon(
                     imageVector = Icons.Rounded.Search,
                     contentDescription = null,
-                    tint = if (isFocused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(22.dp)
                 )
                 Spacer(modifier = Modifier.width(10.dp))

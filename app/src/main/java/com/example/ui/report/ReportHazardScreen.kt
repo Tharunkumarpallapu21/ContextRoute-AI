@@ -1,5 +1,15 @@
 package com.example.ui.report
 
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
+import com.example.ui.theme.ContextRouteBrand
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.unit.Dp
 import android.Manifest
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -95,7 +105,8 @@ fun ReportHazardScreen(
     settings: AppSettingsState,
     viewModel: ReportHazardViewModel,
     onReturnHome: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    bottomOverlayPadding: Dp = 0.dp
 ) {
     val context = LocalContext.current
 
@@ -201,7 +212,10 @@ fun ReportHazardScreen(
     uiState.viewingReport?.let { report ->
         AlertDialog(
             onDismissRequest = viewModel::closeReportDetails,
-            title = { Text(ReportCategory.from(report.hazardType).label) },
+            title = { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                IsometricHazardIcon(report.hazardType, Modifier.size(width = 60.dp, height = 38.dp))
+                Text(ReportCategory.from(report.hazardType).label)
+            } },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
@@ -256,6 +270,10 @@ fun ReportHazardScreen(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
+            Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(
+                listOf(Color(0xFF092C64), Color(0xFF0759BD))))) {
+                ContextRouteBrand(onBlue = true, style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 2.dp))
             TopAppBar(
                 windowInsets = WindowInsets(0, 0, 0, 0),
                 title = {
@@ -274,12 +292,13 @@ fun ReportHazardScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    titleContentColor = MaterialTheme.colorScheme.onBackground,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
-                    actionIconContentColor = MaterialTheme.colorScheme.primary
+                    containerColor = Color.Transparent,
+                    titleContentColor = Color.White,
+                    navigationIconContentColor = Color.White,
+                    actionIconContentColor = Color.White
                 )
             )
+            }
         }
     ) { padding ->
         BoxWithConstraints(
@@ -318,6 +337,7 @@ fun ReportHazardScreen(
                 if (uiState.showHistoryTab) {
                     ReportHistoryList(
                         reports = uiState.reportHistory,
+                        bottomOverlayPadding = bottomOverlayPadding,
                         onOpenReport = viewModel::openReportDetails,
                         onDeleteReport = viewModel::deleteReport
                     )
@@ -326,6 +346,7 @@ fun ReportHazardScreen(
                         ReportFlowStep.COMPOSE -> {
                             ComposeHazardReportForm(
                                 uiState = uiState,
+                                bottomOverlayPadding = bottomOverlayPadding,
                                 onSelectCategory = viewModel::onSelectCategory,
                                 onDescriptionChange = viewModel::onDescriptionChange,
                                 onLocationNameChange = viewModel::onLocationNameChange,
@@ -347,6 +368,7 @@ fun ReportHazardScreen(
                         ReportFlowStep.REVIEW -> {
                             ReviewHazardReportView(
                                 uiState = uiState,
+                                bottomOverlayPadding = bottomOverlayPadding,
                                 onEditClick = viewModel::backToEdit,
                                 onSubmitClick = viewModel::submitLocalReport
                             )
@@ -354,6 +376,7 @@ fun ReportHazardScreen(
                         ReportFlowStep.CONFIRMATION -> {
                             ReportConfirmationView(
                                 lastSavedReport = uiState.lastSavedReport,
+                                bottomOverlayPadding = bottomOverlayPadding,
                                 onStartNew = viewModel::startNewReport,
                                 onReturnHome = onReturnHome
                             )
@@ -376,11 +399,12 @@ private fun ComposeHazardReportForm(
     onChoosePhoto: () -> Unit,
     onTakePhoto: () -> Unit,
     onRemovePhoto: () -> Unit,
-    onReviewClick: () -> Unit
+    onReviewClick: () -> Unit,
+    bottomOverlayPadding: Dp = 0.dp
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + bottomOverlayPadding),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item(key = "category_section") {
@@ -595,14 +619,16 @@ private fun HazardCategoryGrid(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
+                            .heightIn(min = 94.dp)
                             .clip(RoundedCornerShape(16.dp))
-                            .clickable { onSelectCategory(cat) },
+                            .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelectCategory(cat) }),
                         shape = RoundedCornerShape(16.dp),
                         color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
                         border = BorderStroke(
                             width = if (isSelected) 1.5.dp else 1.dp,
-                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
-                        )
+                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                        ),
+                        shadowElevation = if (isSelected) 0.dp else 2.dp
                     ) {
                         Column(
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
@@ -610,12 +636,7 @@ private fun HazardCategoryGrid(
                             verticalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
                             val catConfig = ReportCategory.from(cat)
-                            Icon(
-                                imageVector = catConfig.icon,
-                                contentDescription = null,
-                                tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(22.dp)
-                            )
+                            IsometricHazardIcon(cat, Modifier.size(width = 82.dp, height = 49.dp))
                             Text(
                                 text = catConfig.label,
                                 style = MaterialTheme.typography.bodySmall,
@@ -640,14 +661,16 @@ private fun HazardCategoryGrid(
 private fun ReviewHazardReportView(
     uiState: ReportHazardUiState,
     onEditClick: () -> Unit,
-    onSubmitClick: () -> Unit
+    onSubmitClick: () -> Unit,
+    bottomOverlayPadding: Dp = 0.dp
 ) {
     val category = uiState.selectedCategory ?: return
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp),
+            .verticalScroll(rememberScrollState())
+            .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + bottomOverlayPadding),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Surface(
@@ -669,12 +692,7 @@ private fun ReviewHazardReportView(
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val catConfig = ReportCategory.from(category)
-                    Icon(
-                        imageVector = catConfig.icon,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp)
-                    )
+                    IsometricHazardIcon(category, Modifier.size(width = 70.dp, height = 44.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = catConfig.label,
@@ -761,12 +779,13 @@ private fun ReviewHazardReportView(
 private fun ReportConfirmationView(
     lastSavedReport: HazardReport?,
     onStartNew: () -> Unit,
-    onReturnHome: () -> Unit
+    onReturnHome: () -> Unit,
+    bottomOverlayPadding: Dp = 0.dp
 ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp),
+            .padding(start = 24.dp, top = 24.dp, end = 24.dp, bottom = 24.dp + bottomOverlayPadding),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -833,13 +852,14 @@ private fun ReportConfirmationView(
 private fun ReportHistoryList(
     reports: List<HazardReport>,
     onOpenReport: (HazardReport) -> Unit,
-    onDeleteReport: (String) -> Unit
+    onDeleteReport: (String) -> Unit,
+    bottomOverlayPadding: Dp = 0.dp
 ) {
     if (reports.isEmpty()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(24.dp),
+                .padding(start = 24.dp, top = 24.dp, end = 24.dp, bottom = 24.dp + bottomOverlayPadding),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -865,7 +885,7 @@ private fun ReportHistoryList(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + bottomOverlayPadding),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         items(reports, key = { it.reportId }) { report ->
@@ -883,12 +903,7 @@ private fun ReportHistoryList(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     val catConfig = ReportCategory.from(report.hazardType)
-                    Icon(
-                        imageVector = catConfig.icon,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(28.dp)
-                    )
+                    IsometricHazardIcon(report.hazardType, Modifier.size(width = 64.dp, height = 40.dp))
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(

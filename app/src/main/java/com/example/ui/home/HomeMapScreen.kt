@@ -1,5 +1,6 @@
 package com.example.ui.home
 
+import com.example.ui.theme.ContextRouteBrand
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
@@ -116,6 +117,15 @@ fun HomeMapScreen(
             onViewportChanged = onViewportChanged
         )
 
+        // Independent long scrim: the final stop is fully transparent, not a clipped header.
+        Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(230.dp)
+            .background(Brush.verticalGradient(
+                0f to Color(0xFF092C64),
+                0.32f to Color(0xFF0753B6).copy(alpha = 0.90f),
+                0.58f to Color(0xFF237DE5).copy(alpha = 0.52f),
+                0.82f to Color(0xFF368BE7).copy(alpha = 0.12f),
+                1f to Color.Transparent
+            )))
         // The actual map remains visible through the translucent blue scrim.
         Column(
             modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth(),
@@ -123,20 +133,13 @@ fun HomeMapScreen(
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(
-                        Color(0xFF092C64).copy(alpha = 0.96f),
-                        Color(0xFF005BDB).copy(alpha = 0.76f),
-                        Color(0xFF005BDB).copy(alpha = 0.08f)
-                    )))
                     .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.app_brand_name),
-                            color = Color.White, style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        ContextRouteBrand(onBlue = true, style = MaterialTheme.typography.headlineSmall)
                         Text("Context-Aware Intelligent Navigation",
                             color = Color(0xFFEAF3FF), style = MaterialTheme.typography.labelSmall)
                     }
@@ -237,7 +240,7 @@ fun HomeMapScreen(
                     Surface(onClick = { trafficExpanded = !trafficExpanded },
                         modifier = Modifier.heightIn(min = 48.dp).testTag("home_traffic_status"),
                         shape = RoundedCornerShape(24.dp),
-                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.90f),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         shadowElevation = 2.dp) {
                         Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
@@ -282,7 +285,7 @@ fun HomeMapScreen(
                 Surface(
                     modifier = Modifier.width(48.dp),
                     shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.90f),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                     shadowElevation = 2.dp
                 ) {
@@ -299,7 +302,7 @@ fun HomeMapScreen(
                             Icon(
                                 imageVector = Icons.Filled.Add,
                                 contentDescription = stringResource(R.string.zoom_in_desc),
-                                tint = MaterialTheme.colorScheme.onSurface
+                                tint = MaterialTheme.colorScheme.primary
                             )
                         }
                         androidx.compose.material3.HorizontalDivider(modifier = Modifier.padding(horizontal = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
@@ -315,7 +318,7 @@ fun HomeMapScreen(
                             Icon(
                                 imageVector = Icons.Filled.Remove,
                                 contentDescription = stringResource(R.string.zoom_out_desc),
-                                tint = MaterialTheme.colorScheme.onSurface
+                                tint = MaterialTheme.colorScheme.primary
                             )
                         }
                     }
@@ -324,7 +327,7 @@ fun HomeMapScreen(
 
             Surface(
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.90f),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                 shadowElevation = 2.dp
             ) {
