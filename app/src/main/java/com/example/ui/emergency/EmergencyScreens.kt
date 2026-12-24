@@ -1,5 +1,8 @@
 package com.example.ui.emergency
 
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.background
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -254,7 +257,7 @@ fun EmergencyAssistanceScreen(
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "India Emergency Helplines • 112 SOS",
+                            text = "India • Emergency services",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -297,78 +300,40 @@ fun EmergencyAssistanceScreen(
                 item(key = "call_112_sos") {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(20.dp),
-                        color = MaterialTheme.colorScheme.errorContainer,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.35f)),
-                        shadowElevation = 0.dp
+                        shape = RoundedCornerShape(24.dp),
+                        color = Color(0xFF092C64)
                     ) {
-                        Column(
-                            modifier = Modifier.padding(20.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            // Large Circular Red SOS Badge
-                            Surface(
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.size(104.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Text(
-                                        text = "SOS",
-                                        style = MaterialTheme.typography.headlineSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onError
-                                    )
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Box(Modifier.size(52.dp).background(Color(0xFFB42318), CircleShape),
+                                    contentAlignment = Alignment.Center) {
+                                    Text("SOS", color = Color.White, style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold)
+                                }
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text("Need emergency help?", color = Color.White,
+                                        style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                                    Text("Police, fire and medical assistance", color = Color(0xFFD8E7FF),
+                                        style = MaterialTheme.typography.bodySmall)
                                 }
                             }
-
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(
-                                    text = "Emergency Assistance",
-                                    style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onErrorContainer
-                                )
-                                Text(
-                                    text = "Call 112 (India's Unified Emergency Number)",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onErrorContainer
-                                )
+                            Button(onClick = { openDialer("112") },
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB42318), contentColor = Color.White),
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("call_112_button")) {
+                                Icon(Icons.Filled.Call, contentDescription = null, modifier = Modifier.size(22.dp))
+                                Spacer(Modifier.width(10.dp))
+                                Text("Call 112", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                             }
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Button(
-                                    onClick = { openDialer("112") },
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = MaterialTheme.colorScheme.error,
-                                        contentColor = MaterialTheme.colorScheme.onError
-                                    ),
-                                    shape = RoundedCornerShape(16.dp),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(48.dp)
-                                        .testTag("call_112_button")
-                                ) {
-                                    Icon(Icons.Filled.Call, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Call Now", fontWeight = FontWeight.Bold)
-                                }
-
-                                OutlinedButton(
-                                    onClick = { shareCurrentLocation() },
-                                    shape = RoundedCornerShape(16.dp),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(48.dp)
-                                ) {
-                                    Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Share Location")
-                                }
+                            OutlinedButton(onClick = { shareCurrentLocation() },
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(1.dp, Color(0xFF93BBF4)),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                                Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text("Share location")
                             }
                         }
                     }
@@ -391,7 +356,7 @@ fun EmergencyAssistanceScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                                     Icon(
                                         imageVector = Icons.Outlined.MyLocation,
                                         contentDescription = null,
@@ -400,7 +365,7 @@ fun EmergencyAssistanceScreen(
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = "Your Live GPS Location",
+                                        text = "Your location",
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.onBackground
@@ -466,7 +431,7 @@ fun EmergencyAssistanceScreen(
                                     },
                                     shape = RoundedCornerShape(10.dp)
                                 ) {
-                                    Text("Check Location / Permission")
+                                    Text("Enable or refresh location")
                                 }
                             }
                         }
@@ -476,7 +441,7 @@ fun EmergencyAssistanceScreen(
                 // 3. Emergency Helplines (Tap to Dial)
                 item(key = "helplines_header") {
                     Text(
-                        text = "Emergency Helplines (Tap to Dial)",
+                        text = "Emergency helplines",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onBackground
@@ -484,52 +449,17 @@ fun EmergencyAssistanceScreen(
                 }
 
                 item(key = "helplines_grid") {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            HelplineCard(
-                                number = "112",
-                                title = "National Emergency",
-                                subtitle = "Police, Fire, Medical",
-                                icon = Icons.Outlined.Emergency,
-                                isRed = true,
-                                onClick = { openDialer("112") },
-                                modifier = Modifier.weight(1f)
-                            )
-                            HelplineCard(
-                                number = "108",
-                                title = "Ambulance",
-                                subtitle = "24x7 Medical dispatch",
-                                icon = Icons.Outlined.MedicalServices,
-                                isRed = true,
-                                onClick = { openDialer("108") },
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            HelplineCard(
-                                number = "100",
-                                title = "Police Helpline",
-                                subtitle = "Local law enforcement",
-                                icon = Icons.Outlined.LocalPolice,
-                                isRed = false,
-                                onClick = { openDialer("100") },
-                                modifier = Modifier.weight(1f)
-                            )
-                            HelplineCard(
-                                number = "1073",
-                                title = "Highway Helpline",
-                                subtitle = "NHAI Roadside assistance",
-                                icon = Icons.Outlined.Shield,
-                                isRed = false,
-                                onClick = { openDialer("1073") },
-                                modifier = Modifier.weight(1f)
-                            )
+                    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface,
+                        modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+                            HelplineCard("112", "National emergency", "Police, fire, medical",
+                                Icons.Outlined.Emergency, true, { openDialer("112") })
+                            HelplineCard("108", "Ambulance", "Medical assistance",
+                                Icons.Outlined.MedicalServices, true, { openDialer("108") })
+                            HelplineCard("100", "Police helpline", "Law enforcement",
+                                Icons.Outlined.LocalPolice, false, { openDialer("100") })
+                            HelplineCard("1073", "Highway helpline", "NHAI roadside assistance",
+                                Icons.Outlined.Shield, false, { openDialer("1073") })
                         }
                     }
                 }
@@ -551,7 +481,7 @@ fun EmergencyAssistanceScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                                     Icon(
                                         imageVector = Icons.Outlined.Contacts,
                                         contentDescription = null,
@@ -559,7 +489,7 @@ fun EmergencyAssistanceScreen(
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = "Personal Trusted Contacts",
+                                        text = "Trusted contact",
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.onBackground
@@ -574,7 +504,7 @@ fun EmergencyAssistanceScreen(
                             val phone = uiState.userProfile.emergencyContactPhone
                             val count = if (phone.isNotBlank()) 1 else 0
                             Text(
-                                text = "$count contact(s) saved on this device",
+                                text = if (count == 0) "No emergency contact added" else "1 emergency contact saved",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -586,7 +516,8 @@ fun EmergencyAssistanceScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = if (name.isNotBlank()) "$name • $phone" else phone,
+                                        text = if (name.isNotBlank()) "$name\n$phone" else phone,
+                                        modifier = Modifier.weight(1f).padding(end = 8.dp),
                                         style = MaterialTheme.typography.bodyMedium,
                                         fontWeight = FontWeight.Medium
                                     )
@@ -611,81 +542,39 @@ fun EmergencyAssistanceScreen(
                     }
                 }
 
-                // 5. Nearest 24x7 Hospitals & Trauma Centers List
+                // Bundled directory is not a verified live emergency service feed.
                 item(key = "hospitals_header") {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Nearest 24x7 Hospitals & Trauma Centers",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                        TextButton(onClick = onOpenNearbyEmergencyFacilities) {
-                            Text("See All")
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text("Hospitals & trauma care", style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                            TextButton(onClick = onOpenNearbyEmergencyFacilities) {
+                                Text("See all", maxLines = 1, softWrap = false)
+                            }
+                        }
+                        Text(if (uiState.activeCoordinates == null)
+                            "Choose a city or enable location to sort the directory by distance."
+                            else "Bundled directory • Approximate straight-line distances. Verify availability before travel.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                val nearbyHospitals = if (uiState.activeCoordinates == null) emptyList() else
+                    uiState.facilities.filter {
+                        it.facility.type == EmergencyFacilityType.HOSPITALS ||
+                        it.facility.type == EmergencyFacilityType.EMERGENCY_MEDICAL
+                    }.distinctBy { it.facility.facilityId }.take(3)
+                if (nearbyHospitals.isEmpty()) {
+                    item(key = "hospital_directory_action") {
+                        OutlinedButton(onClick = onOpenNearbyEmergencyFacilities,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                            shape = RoundedCornerShape(12.dp)) {
+                            Text("Browse facilities / select city")
                         }
                     }
                 }
-
-                val nearbyHospitals = uiState.facilities.filter {
-                    it.facility.type == EmergencyFacilityType.HOSPITALS || it.facility.type == EmergencyFacilityType.EMERGENCY_MEDICAL
-                }.take(3)
-
-                if (nearbyHospitals.isNotEmpty()) {
-                    items(nearbyHospitals, key = { it.facility.facilityId }) { item ->
-                        val facility = item.facility
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(16.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.LocalHospital,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.error,
-                                    modifier = Modifier.size(32.dp)
-                                )
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = facility.name,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.onBackground
-                                    )
-                                    Text(
-                                        text = "${facility.address}, ${facility.city}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    facility.operatingHoursNote?.let { note ->
-                                        Text(
-                                            text = note,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.primary
-                                        )
-                                    }
-                                }
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Button(
-                                    onClick = { onPlanDirections(facility) },
-                                    shape = RoundedCornerShape(10.dp)
-                                ) {
-                                    Icon(Icons.Filled.Navigation, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text("Navigate")
-                                }
-                            }
-                        }
-                    }
+                items(nearbyHospitals, key = { it.facility.facilityId }) { item ->
+                    EmergencyFacilityCard(item, onPlanDirections)
                 }
             }
         }
@@ -702,57 +591,68 @@ private fun HelplineCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    shape = CircleShape,
-                    color = if (isRed) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.size(32.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = null,
-                            tint = if (isRed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-                Text(
-                    text = number,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = if (isRed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-                )
-            }
+    val accent = if (isRed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+    Row(modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick)
+        .heightIn(min = 64.dp).padding(horizontal = 6.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.size(38.dp).background(
+            if (isRed) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer,
+            RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Text(number, color = accent, style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold)
+        Icon(Icons.Filled.Call, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
+    }
+}
 
-            Column {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+@Composable
+private fun EmergencyFacilityCard(item: EmergencyFacilityWithDistance, onPlanDirections: (EmergencyFacility) -> Unit) {
+    val facility = item.facility
+    val icon = when (facility.type) {
+        EmergencyFacilityType.HOSPITALS -> Icons.Outlined.LocalHospital
+        EmergencyFacilityType.EMERGENCY_MEDICAL -> Icons.Outlined.MedicalServices
+        EmergencyFacilityType.POLICE_STATIONS -> Icons.Outlined.LocalPolice
+        EmergencyFacilityType.OTHER -> Icons.Outlined.Emergency
+    }
+    val accent = if (facility.type == EmergencyFacilityType.POLICE_STATIONS)
+        MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+    Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant)) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.size(40.dp).background(accent.copy(alpha = 0.11f), RoundedCornerShape(12.dp)),
+                    contentAlignment = Alignment.Center) {
+                    Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(24.dp))
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(facility.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text("${facility.address}, ${facility.city}", style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(facility.type.label, style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary)
+                }
+            }
+            item.distanceKm?.let { km ->
+                Text("${LocationHelper.formatDistanceKm(km)} • straight-line estimate",
+                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            }
+            facility.operatingHoursNote?.let { note ->
+                Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text("Directory listing • Availability not verified",
+                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            OutlinedButton(onClick = { onPlanDirections(facility) },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = RoundedCornerShape(12.dp)) {
+                Icon(Icons.Filled.Navigation, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Plan directions")
             }
         }
     }
@@ -813,7 +713,7 @@ fun NearbyEmergencyFacilitiesScreen(
                 windowInsets = WindowInsets(0, 0, 0, 0),
                 title = {
                     Text(
-                        text = "Nearby Emergency Facilities",
+                        text = "Emergency facilities",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -863,7 +763,7 @@ fun NearbyEmergencyFacilitiesScreen(
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text(
-                                text = "Operating hours & unverified facility phone numbers are not claimed. Always dial 112 in urgent emergencies.",
+                                text = "Bundled directory, not live availability. Distances are straight-line estimates. In an urgent emergency, dial 112.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -915,83 +815,9 @@ fun NearbyEmergencyFacilitiesScreen(
                     }
                 }
 
-                items(uiState.facilities, key = { it.facility.facilityId }) { item ->
-                    val facility = item.facility
-                    val icon = when (facility.type) {
-                        EmergencyFacilityType.HOSPITALS -> Icons.Outlined.LocalHospital
-                        EmergencyFacilityType.EMERGENCY_MEDICAL -> Icons.Outlined.MedicalServices
-                        EmergencyFacilityType.POLICE_STATIONS -> Icons.Outlined.LocalPolice
-                        EmergencyFacilityType.OTHER -> Icons.Outlined.Emergency
-                    }
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Row(verticalAlignment = Alignment.Top) {
-                                Icon(
-                                    imageVector = icon,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.error
-                                )
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = facility.name,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.onBackground
-                                    )
-                                    Text(
-                                        text = "${facility.type.label} • ${facility.city}, ${facility.state}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                    Text(
-                                        text = facility.address,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                item.distanceKm?.let { km ->
-                                    Surface(
-                                        shape = RoundedCornerShape(8.dp),
-                                        color = MaterialTheme.colorScheme.primaryContainer
-                                    ) {
-                                        Text(
-                                            text = LocationHelper.formatDistanceKm(km),
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                        )
-                                    }
-                                }
-                            }
-
-                            facility.operatingHoursNote?.let { note ->
-                                Text(
-                                    text = note,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-
-                            Button(
-                                onClick = { onPlanDirections(facility) },
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Icon(Icons.Filled.Navigation, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Plan Directions")
-                            }
-                        }
-                    }
+                items(uiState.facilities.distinctBy { it.facility.facilityId },
+                    key = { it.facility.facilityId }) { item ->
+                    EmergencyFacilityCard(item, onPlanDirections)
                 }
             }
         }

@@ -279,21 +279,33 @@ fun LocationSearchScreen(
                 modifier = modifier.fillMaxSize(),
                 containerColor = MaterialTheme.colorScheme.background,
                 topBar = {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().background(
-                            androidx.compose.ui.graphics.Brush.horizontalGradient(
-                                listOf(Color(0xFF092C64), Color(0xFF005BDB))))
-                            .padding(start = 4.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    Column(
+                        modifier = Modifier.fillMaxWidth().background(Color(0xFF092C64))
+                            .padding(bottom = 10.dp)
                     ) {
-                        IconButton(onClick = {
-                            if (uiState.wizardStep > 1) onWizardStepChange(uiState.wizardStep - 1)
-                            else onBackClick()
-                        }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(R.string.back_content_desc), tint = Color.White)
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(end = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            IconButton(onClick = {
+                                if (uiState.wizardStep > 1) onWizardStepChange(uiState.wizardStep - 1)
+                                else onBackClick()
+                            }) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = stringResource(R.string.back_content_desc), tint = Color.White)
+                            }
+                            Text("Plan your journey", color = Color.White,
+                                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Surface(shape = RoundedCornerShape(12.dp), color = Color.White.copy(alpha = 0.14f)) {
+                                Text("Step ${uiState.wizardStep} of 5",
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                        .testTag("wizard_step_badge"),
+                                    style = MaterialTheme.typography.labelMedium, color = Color.White)
+                            }
                         }
-                        JourneyStepRail(step = uiState.wizardStep, modifier = Modifier.weight(1f))
+                        JourneyStepRail(step = uiState.wizardStep,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp))
                     }
                 }
             ) { padding ->
@@ -1530,33 +1542,36 @@ private fun Step5RoutePreferencesContent(
 private fun JourneyStepRail(step: Int, modifier: Modifier = Modifier) {
     val icons = listOf(Icons.Outlined.LocationOn, Icons.Outlined.Groups,
         Icons.Outlined.DirectionsCar, Icons.Outlined.AltRoute, Icons.Outlined.Tune)
-    val names = listOf("Location", "Travel context", "Vehicle", "Road preferences", "Route preferences")
-    Row(modifier = modifier.testTag("wizard_progress_indicator"),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-        icons.forEachIndexed { index, icon ->
-            val stage = index + 1
-            val active = stage == step
-            val complete = stage < step
-            val fill by animateColorAsState(
-                targetValue = if (active) Color.White else if (complete) Color(0xFF438FFF)
+    val names = listOf("Location", "Context", "Vehicle", "Road", "Route")
+    Column(modifier = modifier.testTag("wizard_progress_indicator"),
+        verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        // All available width belongs to the five steps; the numeric badge is above.
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            icons.forEachIndexed { index, icon ->
+                val stage = index + 1
+                val active = stage == step
+                val complete = stage < step
+                val fill by animateColorAsState(
+                    if (active) Color.White else if (complete) Color(0xFF438FFF)
                     else Color.White.copy(alpha = 0.14f),
-                animationSpec = tween(220), label = "step_fill")
-            Box(Modifier.size(28.dp).background(fill, CircleShape),
-                contentAlignment = Alignment.Center) {
-                Icon(if (complete) Icons.Filled.Check else icon,
-                    contentDescription = "${names[index]}: ${if (active) "current" else if (complete) "completed" else "upcoming"}",
-                    tint = if (active) Color(0xFF005BDB) else Color.White,
-                    modifier = Modifier.size(16.dp))
-            }
-            if (index < icons.lastIndex) {
-                val line by animateColorAsState(
-                    targetValue = if (complete) Color(0xFF9CCAFF) else Color.White.copy(alpha = 0.22f),
-                    animationSpec = tween(220), label = "step_connector")
-                Box(Modifier.weight(1f).height(2.dp).background(line, RoundedCornerShape(1.dp)))
+                    animationSpec = tween(220), label = "step_fill")
+                Box(Modifier.size(32.dp).background(fill, CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(if (complete) Icons.Filled.Check else icon,
+                        contentDescription = "${names[index]}: ${if (active) "current" else if (complete) "completed" else "upcoming"}",
+                        tint = if (active) Color(0xFF005BDB) else Color.White,
+                        modifier = Modifier.size(17.dp))
+                }
+                if (index < icons.lastIndex) {
+                    val line by animateColorAsState(
+                        if (complete) Color(0xFF9CCAFF) else Color.White.copy(alpha = 0.25f),
+                        animationSpec = tween(220), label = "step_connector")
+                    Box(Modifier.weight(1f).height(3.dp).background(line, RoundedCornerShape(2.dp)))
+                }
             }
         }
-        Text("${step.toString().padStart(2, '0')} / 05", modifier = Modifier.padding(start = 5.dp)
-            .testTag("wizard_step_badge"),
-            style = MaterialTheme.typography.labelSmall, color = Color.White, maxLines = 1)
+        Text(names[(step - 1).coerceIn(0, names.lastIndex)],
+            style = MaterialTheme.typography.labelMedium, color = Color(0xFFB9DAFF),
+            fontWeight = FontWeight.Medium, modifier = Modifier.align(Alignment.CenterHorizontally))
     }
 }

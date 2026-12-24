@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 data class EmergencyFacilityWithDistance(
     val facility: EmergencyFacility,
@@ -132,6 +133,7 @@ class EmergencyViewModel(application: Application) : AndroidViewModel(applicatio
         val ref = state.activeCoordinates
         val filtered = emergencyRepo.getAllEmergencyFacilities()
             .filter { state.selectedTypeFilter == null || it.type == state.selectedTypeFilter }
+            .let(::distinctEmergencyFacilities)
             .map { facility ->
                 val dist = ref?.let {
                     LocationHelper.distanceInKm(it.latitude, it.longitude, facility.latitude, facility.longitude)
@@ -143,5 +145,13 @@ class EmergencyViewModel(application: Application) : AndroidViewModel(applicatio
                     .thenBy { it.facility.name }
             )
         _uiState.update { it.copy(facilities = filtered) }
+    }
+}
+
+/** De-duplicate repeated directory records without collapsing distinct hospital branches. */
+internal fun distinctEmergencyFacilities(facilities: List<EmergencyFacility>): List<EmergencyFacility> {
+    fun normalize(value: String) = value.trim().lowercase(Locale.ROOT).replace(Regex("\\s+"), " ")
+    return facilities.distinctBy { it.facilityId }.distinctBy {
+        listOf(normalize(it.name), normalize(it.address), normalize(it.city), normalize(it.state))
     }
 }
