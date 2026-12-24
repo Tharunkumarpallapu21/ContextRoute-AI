@@ -1,5 +1,22 @@
 package com.example.ui.navigation
 
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.scale
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.animateColorAsState
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -36,9 +53,6 @@ import androidx.compose.material.icons.outlined.Report
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -966,46 +980,61 @@ fun ContextRouteBottomBar(
     onTabSelected: (BottomNavTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier = modifier.fillMaxWidth()) {
-        HorizontalDivider(
-            thickness = 0.5.dp,
-            color = MaterialTheme.colorScheme.outlineVariant
-        )
-        NavigationBar(
-            containerColor = MaterialTheme.colorScheme.surface,
-            tonalElevation = 0.dp,
-            windowInsets = WindowInsets(0, 0, 0, 0),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(64.dp)
-        ) {
-            BottomNavTab.entries.forEach { tab ->
-                val isSelected = tab == activeTab
-                val label = stringResource(tab.labelRes)
-                NavigationBarItem(
-                    selected = isSelected,
-                    onClick = { onTabSelected(tab) },
-                    modifier = Modifier.testTag(tab.testTag),
-                    icon = {
-                        Icon(
-                            imageVector = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
-                            contentDescription = label
-                        )
-                    },
-                    label = {
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelMedium
-                        )
-                    },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        selectedTextColor = MaterialTheme.colorScheme.primary,
-                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val colors = MaterialTheme.colorScheme
+    val tabs = BottomNavTab.entries
+    Column(modifier = modifier.fillMaxWidth().background(colors.surface)) {
+        HorizontalDivider(thickness = 0.5.dp, color = colors.outlineVariant)
+        BoxWithConstraints(Modifier.fillMaxWidth().height(64.dp)) {
+            val slotWidth = maxWidth / tabs.size
+            val pillWidth = minOf(60.dp, slotWidth)
+            val targetOffset = slotWidth * tabs.indexOf(activeTab) + (slotWidth - pillWidth) / 2
+            val pillOffset by animateDpAsState(
+                targetValue = targetOffset,
+                animationSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing),
+                label = "bottom_navigation_indicator"
+            )
+            // A single shared indicator travels between the existing destinations.
+            Box(
+                Modifier.offset(x = pillOffset, y = 7.dp)
+                    .width(pillWidth).height(32.dp)
+                    .background(colors.primaryContainer, RoundedCornerShape(18.dp))
+            )
+            Row(Modifier.fillMaxSize().selectableGroup()) {
+                tabs.forEach { tab ->
+                    val selected = tab == activeTab
+                    val label = stringResource(tab.labelRes)
+                    val iconColor by animateColorAsState(
+                        if (selected) colors.primary else colors.onSurfaceVariant,
+                        animationSpec = tween(220), label = "nav_icon_color"
                     )
-                )
+                    val iconScale by animateFloatAsState(
+                        if (selected) 1.08f else 1f,
+                        animationSpec = tween(220, easing = FastOutSlowInEasing),
+                        label = "nav_icon_scale"
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f).fillMaxSize()
+                            .testTag(tab.testTag)
+                            .selectable(selected = selected, role = Role.Tab,
+                                onClick = { onTabSelected(tab) })
+                            .padding(top = 7.dp, bottom = 5.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Box(Modifier.height(32.dp), contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                contentDescription = label,
+                                tint = iconColor,
+                                modifier = Modifier.size(24.dp).scale(iconScale)
+                            )
+                        }
+                        Text(label, color = iconColor,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                            maxLines = 1)
+                    }
+                }
             }
         }
     }
