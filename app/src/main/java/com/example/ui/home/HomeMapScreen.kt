@@ -96,47 +96,7 @@ fun HomeMapScreen(
         onLocationPermissionResult(granted)
     }
 
-    Column(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        // Branded journey entry: one search action and one profile action.
-        Column(
-            modifier = Modifier.fillMaxWidth()
-                .background(Brush.horizontalGradient(listOf(Color(0xFF092C64), Color(0xFF005BDB))))
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.app_name), color = Color(0xFFEAF3FF),
-                    style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
-                IconButton(onClick = onOpenProfile,
-                    modifier = Modifier.size(48.dp).testTag("home_profile_button")) {
-                    GenderAvatar(gender = userProfile.effectiveGender(),
-                        modifier = Modifier.size(34.dp).clip(CircleShape))
-                }
-            }
-            Text("Plan your journey", style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.SemiBold, color = Color.White)
-            Surface(
-                onClick = onOpenSearch,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("home_floating_search_bar"),
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 2.dp
-            ) {
-                Row(Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Icon(Icons.Outlined.Search, contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                    Text(uiState.destinationLocation.ifBlank { "Where do you want to go?" },
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-        }
-        // The map keeps its own space: no floating promotional panels.
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-        // Hardware accelerated native MapLibre map engine
+    Box(modifier = modifier.fillMaxSize()) {
         HomeMapLibre(
             modifier = Modifier.fillMaxSize(),
             centerPoint = uiState.mapCenter,
@@ -153,11 +113,58 @@ fun HomeMapScreen(
             onViewportChanged = onViewportChanged
         )
 
+        // The actual map remains visible through the translucent blue scrim.
         Column(
-            modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth()
-                .widthIn(max = 640.dp).padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            Column(
+                modifier = Modifier.fillMaxWidth()
+                    .background(Brush.verticalGradient(listOf(
+                        Color(0xFF092C64).copy(alpha = 0.96f),
+                        Color(0xFF005BDB).copy(alpha = 0.76f),
+                        Color(0xFF005BDB).copy(alpha = 0.08f)
+                    )))
+                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.app_name),
+                            color = Color.White, style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("Context-Aware Intelligent Navigation",
+                            color = Color(0xFFEAF3FF), style = MaterialTheme.typography.labelSmall)
+                    }
+                    Surface(shape = CircleShape, color = Color(0xFF092C64).copy(alpha = 0.55f),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.8f))) {
+                        IconButton(onClick = onOpenProfile,
+                            modifier = Modifier.size(48.dp).testTag("home_profile_button")) {
+                            GenderAvatar(gender = userProfile.effectiveGender(),
+                                modifier = Modifier.size(34.dp).clip(CircleShape))
+                        }
+                    }
+                }
+                Surface(onClick = onOpenSearch,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("home_floating_search_bar"),
+                    shape = RoundedCornerShape(28.dp),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    shadowElevation = 2.dp) {
+                    Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Icon(Icons.Outlined.Search, contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+                        Text(uiState.destinationLocation.ifBlank { "Where do you want to go?" },
+                            style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+            Column(Modifier.fillMaxWidth().widthIn(max = 640.dp).padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)) {
             // Status Banners
             when (val gps = uiState.gpsStatus) {
                 GpsBannerStatus.PermissionDenied -> {
@@ -214,22 +221,66 @@ fun HomeMapScreen(
                     onActionClick = {}
                 )
             }
+
+            }
+        }
+
+        Column(
+            modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (uiState.showLiveTraffic) {
+                Box {
+                    Surface(onClick = { trafficExpanded = !trafficExpanded },
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("home_traffic_status"),
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        shadowElevation = 2.dp) {
+                        Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Icon(Icons.Outlined.Traffic, contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                            Text("Traffic · " + uiState.trafficStatus.label,
+                                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
+                        }
+                    }
+                    DropdownMenu(expanded = trafficExpanded, onDismissRequest = { trafficExpanded = false }) {
+                        TrafficLegend(status = uiState.trafficStatus)
+                    }
+                }
+            }
+            Surface(onClick = onOpenEmergency,
+                modifier = Modifier.heightIn(min = 48.dp).testTag("home_emergency_button"),
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.96f),
+                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.65f)),
+                shadowElevation = 2.dp) {
+                Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(Icons.Outlined.LocalHospital, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Text("Emergency", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                }
+            }
         }
 
         // Map Controls: Zoom In, Zoom Out, Recenter
         Column(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(end = 16.dp, bottom = 20.dp),
+                .padding(end = 16.dp, bottom = 72.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
             horizontalAlignment = Alignment.End
         ) {
             if (settings.showMapZoomControls) {
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surface,
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                    shadowElevation = 3.dp
+                    shadowElevation = 2.dp
                 ) {
                     Column {
                         IconButton(
@@ -238,7 +289,7 @@ fun HomeMapScreen(
                                 onZoomIn()
                             },
                             modifier = Modifier
-                                .minimumInteractiveComponentSize()
+                                .size(48.dp)
                                 .testTag("map_zoom_in_button")
                         ) {
                             Icon(
@@ -247,13 +298,14 @@ fun HomeMapScreen(
                                 tint = MaterialTheme.colorScheme.onSurface
                             )
                         }
+                        androidx.compose.material3.HorizontalDivider(modifier = Modifier.padding(horizontal = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
                         IconButton(
                             onClick = {
                                 zoomOutTrigger++
                                 onZoomOut()
                             },
                             modifier = Modifier
-                                .minimumInteractiveComponentSize()
+                                .size(48.dp)
                                 .testTag("map_zoom_out_button")
                         ) {
                             Icon(
@@ -268,9 +320,9 @@ fun HomeMapScreen(
 
             Surface(
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.surface,
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                shadowElevation = 3.dp
+                shadowElevation = 2.dp
             ) {
                 IconButton(
                     onClick = {
@@ -288,7 +340,7 @@ fun HomeMapScreen(
                         }
                     },
                     modifier = Modifier
-                        .minimumInteractiveComponentSize()
+                        .size(52.dp)
                         .testTag("map_recenter_button")
                 ) {
                     Icon(
@@ -299,52 +351,6 @@ fun HomeMapScreen(
                 }
             }
         }
-        }
-        // A compact functional strip. Traffic status and emergency remain accessible.
-        Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
-            Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                if (uiState.showLiveTraffic) {
-                    Box(Modifier.weight(1f)) {
-                        Surface(onClick = { trafficExpanded = !trafficExpanded },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("home_traffic_status"),
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                            Row(Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Icon(Icons.Outlined.Traffic, contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Text("Traffic", style = MaterialTheme.typography.labelLarge)
-                                    Text(uiState.trafficStatus.label, style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                            }
-                        }
-                        DropdownMenu(expanded = trafficExpanded, onDismissRequest = { trafficExpanded = false }) {
-                            TrafficLegend(status = uiState.trafficStatus)
-                        }
-                    }
-                }
-                Surface(onClick = onOpenEmergency,
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("home_emergency_button"),
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    contentColor = MaterialTheme.colorScheme.error,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f))) {
-                    Row(Modifier.padding(horizontal = 10.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center) {
-                        Icon(Icons.Outlined.LocalHospital, contentDescription = null, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Emergency", style = MaterialTheme.typography.labelLarge)
-                    }
-                }
-            }
-        }
-
     }
 }
 

@@ -111,38 +111,26 @@ fun RouteAlternativesScreen(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            Column(
+            Row(
                 modifier = Modifier.fillMaxWidth().background(
                     Brush.horizontalGradient(listOf(Color(0xFF092C64), Color(0xFF005BDB))))
+                    .padding(start = 4.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = onBackClick) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.back_content_desc),
-                            tint = Color.White)
-                    }
-                    Text("Route Alternatives", style = MaterialTheme.typography.titleMedium,
+                IconButton(onClick = onBackClick) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.back_content_desc), tint = Color.White)
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("Route Alternatives", style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold, color = Color.White)
+                    Text("${uiState.startingLocation.ifBlank { "GPS Location" }} → ${uiState.destinationLocation}",
+                        style = MaterialTheme.typography.bodySmall, color = Color(0xFFEAF3FF),
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
-                Box(Modifier.fillMaxWidth().height(92.dp)) {
-                    Image(painter = painterResource(R.drawable.journey_priority_approved),
-                        contentDescription = null, contentScale = ContentScale.Crop,
-                        modifier = Modifier.align(Alignment.CenterEnd).fillMaxWidth(0.46f).height(92.dp))
-                    Box(Modifier.align(Alignment.CenterEnd).fillMaxWidth(0.46f).height(92.dp)
-                        .background(Brush.horizontalGradient(listOf(Color(0xFF10458F), Color.Transparent))))
-                    Column(Modifier.align(Alignment.CenterStart).fillMaxWidth(0.57f)
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Choose your route", style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold, color = Color.White)
-                        Text("${uiState.startingLocation.ifBlank { "GPS Location" }} → ${uiState.destinationLocation}",
-                            style = MaterialTheme.typography.bodySmall, color = Color(0xFFEAF3FF),
-                            maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    }
-                }
+                Image(painter = painterResource(R.drawable.journey_priority_approved),
+                    contentDescription = null, contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(width = 64.dp, height = 48.dp).clip(RoundedCornerShape(10.dp)))
             }
         }
     ) { padding ->
@@ -155,13 +143,12 @@ fun RouteAlternativesScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .widthIn(max = 840.dp)
             ) {
                 // Interactive map preview
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(0.28f)
+                        .weight(if (routes.isEmpty()) 0.58f else 0.50f)
                         .background(MaterialTheme.colorScheme.surfaceVariant)
                 ) {
                     HomeMapLibre(
@@ -192,7 +179,7 @@ fun RouteAlternativesScreen(
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(0.72f),
+                        .weight(if (routes.isEmpty()) 0.42f else 0.50f),
                     shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
                     color = MaterialTheme.colorScheme.surface,
                     shadowElevation = 4.dp
@@ -494,7 +481,7 @@ private fun RouteSearchMotion() {
     val phase by transition.animateFloat(0f, 1f,
         animationSpec = infiniteRepeatable(tween(2600, easing = LinearEasing), RepeatMode.Restart),
         label = "route_search_phase")
-    Canvas(Modifier.fillMaxWidth().height(108.dp)) {
+    Canvas(Modifier.fillMaxWidth().height(76.dp)) {
         val w = size.width
         val h = size.height
         for (index in 0..5) {
@@ -529,12 +516,12 @@ private fun RouteUnavailableMotion(offline: Boolean) {
     val scale by pulse.animateFloat(0.82f, 1f,
         animationSpec = infiniteRepeatable(tween(1600), RepeatMode.Reverse),
         label = "ambient_ring")
-    Box(Modifier.size(96.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             drawCircle(colors.primary.copy(alpha = 0.10f), radius = size.minDimension * 0.47f * scale)
             drawCircle(colors.primary.copy(alpha = 0.13f), radius = size.minDimension * 0.35f)
         }
-        Surface(shape = CircleShape, color = colors.surface, modifier = Modifier.size(50.dp)) {
+        Surface(shape = CircleShape, color = colors.surface, modifier = Modifier.size(42.dp)) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(if (offline) Icons.Outlined.WifiOff else Icons.Outlined.WarningAmber,
                     contentDescription = null, tint = colors.primary, modifier = Modifier.size(25.dp))
