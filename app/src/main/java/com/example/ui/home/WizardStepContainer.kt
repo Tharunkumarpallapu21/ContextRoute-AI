@@ -52,6 +52,7 @@ import com.example.R
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.ui.theme.ContextRouteActionButton
 
 /**
  * Reusable container for wizard steps.
@@ -350,27 +351,12 @@ fun WizardBottomActionBar(
             }
         }
 
-        Button(
+        ContextRouteActionButton(
+            label = primaryButtonText,
             onClick = onPrimaryClick,
             enabled = isPrimaryEnabled,
-            shape = RoundedCornerShape(12.dp),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
-            ),
-            modifier = Modifier
-                .weight(if (onBackClick != null) 1.2f else 1f)
-                .heightIn(min = 48.dp)
-                .testTag(primaryButtonTag)
-        ) {
-            Text(
-                text = primaryButtonText,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center
-            )
-        }
+            modifier = Modifier.weight(if (onBackClick != null) 1.2f else 1f).testTag(primaryButtonTag)
+        )
     }
 }
 

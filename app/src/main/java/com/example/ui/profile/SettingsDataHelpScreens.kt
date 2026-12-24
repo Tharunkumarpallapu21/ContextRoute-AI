@@ -63,6 +63,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.example.ui.theme.ContextRouteCard
 import com.example.BuildConfig
 import com.example.R
 import com.example.data.local.IndiaFormatters
@@ -640,7 +641,7 @@ fun HelpAboutScreen(
                     InfoCard(
                         icon = Icons.Outlined.Security,
                         title = "Privacy notice",
-                        body = "Location and place searches may be sent to online map, geocoding, routing or traffic providers to answer your request. During active navigation, a location foreground service may continue while the screen is not visible. Profile photos selected from your device are stored in app-private storage. Saved places, search history and local hazard reports are stored on the device. Android permission settings control access. No mandatory sign-in."
+                        body = "Location and place searches may be sent to online map, geocoding, routing or traffic providers to answer your request. During active navigation, a location foreground service may continue while the screen is not visible. Profile photos selected from your device are stored in app-private storage. If you choose an emergency contact, its name and number are stored on the device. Sharing your location opens the system share chooser. Saved places, search history and local hazard reports are stored on the device. Android permission settings control access. No mandatory sign-in."
                     )
                 }
             }
@@ -654,14 +655,9 @@ private fun InfoCard(
     title: String,
     body: String
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-    ) {
+    ContextRouteCard(modifier = Modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {

@@ -3,6 +3,11 @@ package com.example.ui.explore
 import com.example.data.model.UserProfile
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.res.stringResource
+import com.example.R
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -78,13 +83,22 @@ fun ExploreHomeScreen(
             }
 
             item(key = "category_grid") {
-                CategoryGrid(
-                    categories = uiState.categories,
-                    columns = gridColumns,
-                    onCategoryClick = onCategoryClick
-                )
-                Spacer(modifier = Modifier.height(24.dp))
+                Text(stringResource(R.string.discover_by_category_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 12.dp))
             }
+            // Each row is a separate lazy item; below-fold photos are not composed at launch.
+            items(uiState.categories.chunked(gridColumns), key = { row -> "categories_" + row.first().id }) { row ->
+                Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    row.forEach { category ->
+                        CategoryImageCard(category, { onCategoryClick(category) }, Modifier.weight(1f))
+                    }
+                    repeat(gridColumns - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+            item(key = "category_spacing") { Spacer(Modifier.height(24.dp)) }
 
             item(key = "featured_destinations") {
                 FeaturedDestinationsSection(

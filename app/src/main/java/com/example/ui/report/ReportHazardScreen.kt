@@ -661,7 +661,7 @@ private fun ReviewHazardReportView(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    text = "Review Road Hazard Report",
+                    text = "Review Report",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground
@@ -705,6 +705,11 @@ private fun ReviewHazardReportView(
                     )
                 }
 
+                Text(
+                    "This report is saved on your device, including any location and photo you selected. It is not a verified public alert.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 uiState.saveErrorMessage?.let { err ->
                     Text(
                         text = err,

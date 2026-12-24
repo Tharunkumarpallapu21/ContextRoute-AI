@@ -43,3 +43,10 @@ Privacy and trust:
 - Deletion: existing local controls and clear app data guidance; authenticated active API DELETE /devices/me added (not deployed, no production data touched), server/client integration and deletion isolation tests required before release. External provider and backup retention not erased by local deletion.
 
 Icon ideas if user later approves a change: map pin, route turn, or road marker; current original icon locked.
+
+## Follow-up implementation
+- Lazy Explore category rows replace the eager nested grid; featured and result photos use 4:3 crops.
+- Reversible bookmark toggles update immediately and roll back on persistence failure with a message; pending operations are guarded. Other saves require individual failure-handling tests.
+- Shared ContextRouteCard and ContextRouteActionButton introduced for Help and wizard, not yet migrated everywhere. Solid navy also used on Route Alternatives.
+- Explicit hazard review disclosure and emergency-contact privacy disclosure added.
+- Backend active-suite CI, index/migration tests and device-deletion authorization tests added. Real PostgreSQL staging execution remains required.

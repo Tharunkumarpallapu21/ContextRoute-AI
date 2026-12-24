@@ -113,7 +113,7 @@ fun RouteAlternativesScreen(
         topBar = {
             Row(
                 modifier = Modifier.fillMaxWidth().background(
-                    Brush.horizontalGradient(listOf(Color(0xFF092C64), Color(0xFF005BDB))))
+                    Color(0xFF092C64))
                     .padding(start = 4.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
