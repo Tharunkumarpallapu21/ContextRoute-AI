@@ -209,7 +209,7 @@ fun IconSelectionCard(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                SemanticIllustration(icon, Modifier.size(width = 64.dp, height = 48.dp), label)
+                SemanticIllustration(icon, Modifier.size(width = 74.dp, height = 54.dp), label)
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = label,

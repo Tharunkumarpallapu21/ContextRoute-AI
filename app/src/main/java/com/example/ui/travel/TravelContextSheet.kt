@@ -195,12 +195,12 @@ fun TravelContextOptionRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            SemanticIllustration(icon, Modifier.size(width = 60.dp, height = 44.dp), label)
+            SemanticIllustration(icon, Modifier.size(width = 68.dp, height = 48.dp), label)
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     label,
                     style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+                    fontWeight = FontWeight.SemiBold
                 )
                 description?.let {
                     Text(

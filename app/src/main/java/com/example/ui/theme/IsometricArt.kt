@@ -57,6 +57,7 @@ internal fun isometricResource(key: String): Int? = when (key) {
     "pilgrimage" -> R.drawable.iso_pilgrimage
     "access" -> R.drawable.iso_access
     "searching" -> R.drawable.iso_searching
+    "offline" -> R.drawable.iso_offline
     else -> null
 }
 

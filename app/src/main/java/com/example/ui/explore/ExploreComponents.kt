@@ -1,5 +1,6 @@
 package com.example.ui.explore
 
+import com.example.ui.theme.PremiumBlue
 import com.example.ui.theme.ContextRouteBrand
 import com.example.ui.profile.ProfilePhoto
 import com.example.data.model.UserProfile
@@ -89,7 +90,7 @@ fun ExploreHeader(
     val page = MaterialTheme.colorScheme.background
     Box(modifier.fillMaxWidth().height(190.dp)
         .background(Brush.verticalGradient(0f to Color(0xFF092C64),
-            0.5f to Color(0xFF0759BD), 1f to page))) {
+            0.5f to PremiumBlue, 1f to page))) {
         featuredDestination?.let { destination ->
             DestinationPhotoBox(imageRes = destination.images.firstOrNull(),
                 contentDescription = destination.destinationName,

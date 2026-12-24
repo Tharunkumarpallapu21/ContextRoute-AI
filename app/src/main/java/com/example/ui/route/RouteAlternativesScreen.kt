@@ -1,5 +1,8 @@
 package com.example.ui.route
 
+import com.example.ui.theme.PremiumBlue
+import com.example.ui.theme.PremiumNavy
+import com.example.ui.theme.MapHeaderFeather
 import androidx.compose.material3.LinearProgressIndicator
 import com.example.ui.theme.IsometricArt
 import androidx.compose.foundation.shape.CircleShape
@@ -113,7 +116,8 @@ fun RouteAlternativesScreen(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            Column(Modifier.fillMaxWidth().background(Color(0xFF092C64))
+            Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(
+                listOf(PremiumNavy, Color(0xFF10458E), PremiumBlue)))
                 .padding(bottom = 10.dp)) {
                 Row(Modifier.fillMaxWidth().padding(end = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -125,8 +129,7 @@ fun RouteAlternativesScreen(
                     Text("Route Alternatives", style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold, color = Color.White,
                         modifier = Modifier.weight(1f))
-                    Image(painterResource(R.drawable.journey_priority_approved), contentDescription = null,
-                        contentScale = ContentScale.Fit, modifier = Modifier.size(40.dp))
+                    IsometricArt("route", Modifier.size(width = 66.dp, height = 48.dp))
                 }
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -150,7 +153,7 @@ fun RouteAlternativesScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(if (routes.isEmpty()) 0.52f else 0.45f)
+                        .weight(if (routes.isEmpty()) 0.46f else 0.43f)
                         .background(MaterialTheme.colorScheme.surfaceVariant)
                 ) {
                     HomeMapLibre(
@@ -166,7 +169,7 @@ fun RouteAlternativesScreen(
                         showLiveTraffic = uiState.showLiveTraffic,
                         trafficRefreshEpoch = uiState.trafficRefreshEpoch
                     )
-
+                    MapHeaderFeather(Modifier.align(Alignment.TopCenter), height = 56.dp)
                 }
 
                 // The legend is outside the map and cannot obscure attribution or map gestures.
@@ -182,7 +185,7 @@ fun RouteAlternativesScreen(
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(if (routes.isEmpty()) 0.48f else 0.55f),
+                        .weight(if (routes.isEmpty()) 0.54f else 0.57f),
                     shape = androidx.compose.ui.graphics.RectangleShape,
                     color = MaterialTheme.colorScheme.background,
                     shadowElevation = 0.dp
@@ -452,9 +455,10 @@ private fun RouteRequestState(
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(24.dp),
             color = colors.surface,
-            border = BorderStroke(1.dp, colors.outlineVariant)
+            border = BorderStroke(1.dp, colors.outlineVariant),
+            shadowElevation = 2.dp
         ) {
             Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -503,21 +507,5 @@ private fun RouteSearchMotion() {
 
 @Composable
 private fun RouteUnavailableMotion(offline: Boolean) {
-    val colors = MaterialTheme.colorScheme
-    val pulse = rememberInfiniteTransition(label = "unavailable_ambient")
-    val scale by pulse.animateFloat(0.82f, 1f,
-        animationSpec = infiniteRepeatable(tween(1600), RepeatMode.Reverse),
-        label = "ambient_ring")
-    Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxSize()) {
-            drawCircle(colors.primary.copy(alpha = 0.10f), radius = size.minDimension * 0.47f * scale)
-            drawCircle(colors.primary.copy(alpha = 0.13f), radius = size.minDimension * 0.35f)
-        }
-        Surface(shape = CircleShape, color = colors.surface, modifier = Modifier.size(42.dp)) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(if (offline) Icons.Outlined.WifiOff else Icons.Outlined.WarningAmber,
-                    contentDescription = null, tint = colors.primary, modifier = Modifier.size(25.dp))
-            }
-        }
-    }
+    IsometricArt(if (offline) "offline" else "report", Modifier.size(width = 112.dp, height = 78.dp))
 }

@@ -1,5 +1,6 @@
 package com.example.ui.report
 
+import com.example.ui.theme.premiumHeader
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Color
@@ -270,8 +271,7 @@ fun ReportHazardScreen(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(
-                listOf(Color(0xFF092C64), Color(0xFF0759BD))))) {
+            Column(Modifier.fillMaxWidth().premiumHeader()) {
                 ContextRouteBrand(onBlue = true, style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 2.dp))
             TopAppBar(

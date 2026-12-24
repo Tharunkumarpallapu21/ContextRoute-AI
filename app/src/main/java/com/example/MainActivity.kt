@@ -1,5 +1,6 @@
 package com.example
 
+import androidx.core.view.WindowCompat
 import android.app.PictureInPictureParams
 import android.os.Build
 import android.os.Bundle
@@ -41,6 +42,10 @@ class MainActivity : ComponentActivity() {
             SideEffect {
                 val bars = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
                 enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = true
+                    isAppearanceLightNavigationBars = true
+                }
             }
             ContextRouteTheme {
                 MainRootContent(

@@ -1,5 +1,10 @@
 package com.example.ui.home
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
+import com.example.ui.theme.premiumHero
 import com.example.ui.theme.IsometricArt
 import com.example.ui.theme.SemanticIllustration
 import androidx.compose.animation.core.tween
@@ -101,13 +106,12 @@ fun WizardStepContainer(
         // The white form flows directly into the hero, as in the approved reference.
         // The coloured strip behind its rounded corners is decorative, not another card.
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            Box(Modifier.fillMaxWidth().height(24.dp).background(
-                Color(0xFF092C64)))
+            // The hero already feathers to the page colour; no hard navy strip.
             if (currentStep == 1) {
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp, vertical = 0.dp)) {
-                    Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface,
-                        shadowElevation = 0.dp, modifier = Modifier.fillMaxWidth()) {
+                    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surface,
+                        shadowElevation = 2.dp, modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (headerExtraContent != null) headerExtraContent()
                             content()
@@ -119,7 +123,8 @@ fun WizardStepContainer(
                 Surface(
                     modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
                     color = MaterialTheme.colorScheme.surface,
-                    shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+                    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                    shadowElevation = 2.dp
                 ) {
                     Column(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 8.dp)) {
                         if (headerExtraContent != null) headerExtraContent()
@@ -231,24 +236,27 @@ fun WizardSelectableChip(
         modifier = modifier
             .fillMaxWidth()
             .minimumInteractiveComponentSize()
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
+            .clip(RoundedCornerShape(14.dp))
+            .selectable(selected = selected, role = if (isMultiSelect) Role.Checkbox else Role.RadioButton, onClick = onClick)
             .testTag(testTag),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(14.dp),
         color = selectionFill,
         border = BorderStroke(
-            width = if (selected) 1.5.dp else 0.5.dp,
+            width = if (selected) 2.dp else 0.8.dp,
             color = selectionBorder
         )
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .height(IntrinsicSize.Min)
+                .padding(horizontal = 10.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (icon != null) {
-                SemanticIllustration(icon, Modifier.size(width = 60.dp, height = 44.dp), label)
+                SemanticIllustration(icon, Modifier.size(width = 72.dp, height = 50.dp), label)
+                Spacer(Modifier.width(8.dp))
+                Box(Modifier.fillMaxHeight().width(1.dp).background(selectionBorder.copy(alpha = 0.68f)))
                 Spacer(Modifier.width(10.dp))
             }
             Column(
@@ -258,7 +266,7 @@ fun WizardSelectableChip(
                 Text(
                     text = label,
                     style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                    fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 if (!description.isNullOrBlank()) {
@@ -287,7 +295,7 @@ fun WizardSelectableChip(
                         modifier = Modifier.size(16.dp)
                     )
                 }
-            } else if (isMultiSelect) {
+            } else {
                 Box(
                     modifier = Modifier
                         .size(20.dp)
@@ -356,39 +364,25 @@ fun JourneyVisualHeader(
     modifier: Modifier = Modifier,
     integrated: Boolean = false
 ) {
-    val illustration = when (step) {
-        1 -> R.drawable.journey_location_approved
-        2 -> R.drawable.journey_context
-        3 -> R.drawable.journey_vehicle
-        4 -> R.drawable.journey_road
-        else -> R.drawable.journey_priority_approved
-    }
-    val navy = Color(0xFF092C64)
+    val keys = listOf("location", "context", "vehicle", "road", "route")
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = if (integrated) androidx.compose.ui.graphics.RectangleShape else RoundedCornerShape(20.dp),
-        color = navy
+        shape = if (integrated) androidx.compose.ui.graphics.RectangleShape else RoundedCornerShape(22.dp),
+        color = Color.Transparent
     ) {
-        Box(Modifier.fillMaxWidth().heightIn(min = if (step == 1) 144.dp else 104.dp)
-            .background(navy)) {
-            if (step == 1) {
-                Image(painterResource(illustration), contentDescription = null, contentScale = ContentScale.Crop,
-                    modifier = Modifier.align(Alignment.CenterEnd).fillMaxWidth(0.60f).height(144.dp))
-                Box(Modifier.align(Alignment.CenterEnd).fillMaxWidth(0.60f).height(144.dp)
-                    .background(Brush.horizontalGradient(0f to navy, 0.38f to navy.copy(alpha = 0.18f), 1f to Color.Transparent)))
-            } else {
-                IsometricArt(listOf("location", "context", "vehicle", "road", "route")[(step - 1).coerceIn(0, 4)],
-                    Modifier.align(Alignment.CenterEnd).padding(end = 8.dp).size(width = 124.dp, height = 96.dp))
-            }
-            Column(Modifier.align(Alignment.CenterStart).fillMaxWidth(if (step == 1 || step == 5) 0.51f else 0.65f)
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(title, style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold, color = Color.White)
-                if (subtitle.isNotBlank()) {
-                    Text(subtitle, style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFFEAF3FF))
+        Box(Modifier.fillMaxWidth().premiumHero()) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 136.dp)
+                .padding(start = 16.dp, end = 10.dp, top = 8.dp, bottom = 28.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(title, style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold, color = Color.White)
+                    if (subtitle.isNotBlank()) Text(subtitle,
+                        style = MaterialTheme.typography.bodyMedium, color = Color(0xFFEAF3FF))
                 }
+                IsometricArt(keys[(step - 1).coerceIn(0, 4)],
+                    Modifier.size(width = 118.dp, height = 90.dp))
             }
         }
     }

@@ -283,7 +283,7 @@ fun LocationSearchScreen(
                 topBar = {
                     Column(
                         modifier = Modifier.fillMaxWidth().background(Color(0xFF092C64))
-                            .padding(bottom = 10.dp)
+                            .padding(bottom = 4.dp)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(end = 16.dp),
@@ -307,7 +307,7 @@ fun LocationSearchScreen(
                             }
                         }
                         JourneyStepRail(step = uiState.wizardStep,
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp))
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
                     }
                 }
             ) { padding ->
@@ -1553,9 +1553,9 @@ private fun JourneyStepRail(step: Int, modifier: Modifier = Modifier) {
                 val fill by animateColorAsState(
                     if (active) Color.White else Color.White.copy(alpha = 0.10f),
                     animationSpec = tween(220), label = "step_fill")
-                Box(Modifier.size(44.dp).background(fill, CircleShape),
+                Box(Modifier.size(46.dp).background(fill, CircleShape),
                     contentAlignment = Alignment.Center) {
-                    IsometricArt(key, Modifier.size(42.dp),
+                    IsometricArt(key, Modifier.size(45.dp),
                         "${names[index]}: ${if (active) "current" else if (complete) "completed" else "upcoming"}")
                     if (complete) {
                         Box(Modifier.align(Alignment.BottomEnd).size(14.dp).background(Color(0xFF27A64F), CircleShape),
@@ -1573,7 +1573,7 @@ private fun JourneyStepRail(step: Int, modifier: Modifier = Modifier) {
                 val line by animateColorAsState(
                     if (complete) Color(0xFF9CCAFF) else Color.White.copy(alpha = 0.25f),
                     animationSpec = tween(220), label = "step_connector")
-                Box(Modifier.padding(top = 21.dp).weight(0.20f).height(2.dp).background(line, RoundedCornerShape(2.dp)))
+                Box(Modifier.padding(top = 22.dp).weight(0.20f).height(2.dp).background(line, RoundedCornerShape(2.dp)))
             }
         }
     }
