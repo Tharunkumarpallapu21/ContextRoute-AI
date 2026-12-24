@@ -1,5 +1,8 @@
 package com.example.ui.report
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -45,15 +48,17 @@ fun HazardBadgeIcon(
     Surface(
         modifier = modifier.size(size),
         shape = CircleShape,
-        color = background
+        color = colors.surface,
+        border = BorderStroke(2.dp, background)
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = icon,
-                contentDescription = category.label,
-                tint = foreground,
-                modifier = Modifier.size(size * 0.55f)
-            )
+        Box(Modifier.semantics { contentDescription = category.label }, contentAlignment = Alignment.Center) {
+            IsometricHazardIcon(category.hazardCategory, Modifier.size(size * 0.88f))
+            if (displaySeverity == ReportSeverity.CONFIRMED) {
+                Surface(modifier = Modifier.align(Alignment.BottomEnd).size(size * 0.32f),
+                    shape = CircleShape, color = ConfirmedGreen) {
+                    Icon(Icons.Rounded.Check, contentDescription = "Confirmed", tint = Color.White)
+                }
+            }
         }
     }
 }

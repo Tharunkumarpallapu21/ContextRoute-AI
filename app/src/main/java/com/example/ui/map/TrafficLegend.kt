@@ -1,5 +1,6 @@
 package com.example.ui.map
 
+import com.example.ui.theme.IsometricArt
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -59,7 +60,10 @@ fun TrafficLegend(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
+                IsometricArt("traffic", Modifier.size(28.dp))
+                Spacer(Modifier.width(6.dp))
                 Text(
+                    modifier = Modifier.weight(1f, fill = false),
                     text = "Live Traffic Conditions",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,

@@ -1,5 +1,6 @@
 package com.example.ui.profile
 
+import com.example.ui.theme.IsometricArt
 import com.example.ui.theme.SemanticIllustration
 import android.content.Intent
 import android.net.Uri
@@ -456,11 +457,7 @@ private fun DataMetricRow(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = Icons.Outlined.Storage,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
-            )
+            IsometricArt("storage", Modifier.size(36.dp))
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleSmall)

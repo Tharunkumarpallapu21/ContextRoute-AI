@@ -303,16 +303,16 @@ fun EmergencyAssistanceScreen(
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(24.dp),
-                        color = Color(0xFF092C64)
+                        color = Color(0xFFEAF3FF)
                     ) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 IsometricArt("urgent", Modifier.size(width = 70.dp, height = 58.dp))
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text("Need emergency help?", color = Color.White,
+                                    Text("Need emergency help?", color = Color(0xFF092C64),
                                         style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                                    Text("Police, fire and medical assistance", color = Color(0xFFD8E7FF),
+                                    Text("Police, fire and medical assistance", color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         style = MaterialTheme.typography.bodySmall)
                                 }
                             }
@@ -327,7 +327,7 @@ fun EmergencyAssistanceScreen(
                             OutlinedButton(onClick = { shareCurrentLocation() },
                                 shape = RoundedCornerShape(14.dp),
                                 border = BorderStroke(1.dp, Color(0xFF93BBF4)),
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                                 Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
