@@ -1,5 +1,6 @@
 package com.example.ui.explore
 
+import com.example.ui.theme.premiumHeader
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -263,7 +264,7 @@ private fun CategoryResultsHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.background)
+            .premiumHeader()
             .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -276,13 +277,13 @@ private fun CategoryResultsHeader(
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                 contentDescription = stringResource(R.string.back_content_desc),
-                tint = MaterialTheme.colorScheme.onBackground
+                tint = Color.White
             )
         }
         Text(
             text = title,
             style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onBackground,
+            color = Color.White,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
@@ -298,7 +299,7 @@ private fun CategoryResultsHeader(
             Icon(
                 imageVector = if (isSearchExpanded) Icons.Rounded.Close else Icons.Rounded.Search,
                 contentDescription = stringResource(R.string.search_in_category_desc),
-                tint = MaterialTheme.colorScheme.primary
+                tint = Color.White
             )
         }
     }

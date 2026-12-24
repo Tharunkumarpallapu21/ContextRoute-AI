@@ -1,5 +1,7 @@
 package com.example.ui.explore
 
+import androidx.compose.ui.graphics.Color
+import com.example.ui.theme.premiumHeader
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -116,7 +118,7 @@ fun NearbyPlacesScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.background)
+            .premiumHeader()
                     .padding(horizontal = 8.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -129,13 +131,13 @@ fun NearbyPlacesScreen(
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = stringResource(R.string.back_content_desc),
-                        tint = MaterialTheme.colorScheme.onBackground
+                        tint = Color.White
                     )
                 }
                 Text(
                     text = stringResource(R.string.nearby_places_title),
                     style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
+                    color = Color.White,
                     modifier = Modifier
                         .weight(1f)
                         .padding(horizontal = 4.dp)

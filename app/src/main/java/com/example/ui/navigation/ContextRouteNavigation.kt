@@ -1057,14 +1057,14 @@ fun ContextRouteBottomBar(
                             if (selected) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp),
                                     verticalAlignment = Alignment.CenterVertically) {
-                                    IsometricArt(tab.name.lowercase(), Modifier.size(30.dp).scale(iconScale))
+                                    IsometricArt(tab.name.lowercase(), Modifier.size(36.dp).scale(iconScale))
                                     Text(label, color = iconColor, style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             } else {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    IsometricArt(tab.name.lowercase(), Modifier.size(28.dp))
+                                    IsometricArt(tab.name.lowercase(), Modifier.size(33.dp))
                                     Text(label, color = iconColor, style = MaterialTheme.typography.labelSmall,
                                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }

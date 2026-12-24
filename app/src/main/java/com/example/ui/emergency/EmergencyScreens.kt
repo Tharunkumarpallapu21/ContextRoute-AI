@@ -1,5 +1,6 @@
 package com.example.ui.emergency
 
+import com.example.ui.theme.premiumHeader
 import com.example.ui.theme.SemanticIllustration
 import com.example.ui.theme.IsometricArt
 import androidx.compose.ui.text.style.TextOverflow
@@ -250,6 +251,7 @@ fun EmergencyAssistanceScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
+                modifier = Modifier.premiumHeader(),
                 windowInsets = WindowInsets(0, 0, 0, 0),
                 title = {
                     Column {
@@ -261,7 +263,7 @@ fun EmergencyAssistanceScreen(
                         Text(
                             text = "India • Emergency services",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = Color(0xFFD8E7FF)
                         )
                     }
                 },
@@ -277,10 +279,11 @@ fun EmergencyAssistanceScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    titleContentColor = MaterialTheme.colorScheme.onBackground,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
-                    actionIconContentColor = MaterialTheme.colorScheme.primary
+                    containerColor = Color.Transparent,
+                    scrolledContainerColor = Color.Transparent,
+                    titleContentColor = Color.White,
+                    navigationIconContentColor = Color.White,
+                    actionIconContentColor = Color.White
                 )
             )
         }
@@ -709,6 +712,7 @@ fun NearbyEmergencyFacilitiesScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
+                modifier = Modifier.premiumHeader(),
                 windowInsets = WindowInsets(0, 0, 0, 0),
                 title = {
                     Text(
@@ -729,10 +733,11 @@ fun NearbyEmergencyFacilitiesScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    titleContentColor = MaterialTheme.colorScheme.onBackground,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
-                    actionIconContentColor = MaterialTheme.colorScheme.primary
+                    containerColor = Color.Transparent,
+                    scrolledContainerColor = Color.Transparent,
+                    titleContentColor = Color.White,
+                    navigationIconContentColor = Color.White,
+                    actionIconContentColor = Color.White
                 )
             )
         }
