@@ -277,6 +277,7 @@ fun HomeMapScreen(
         ) {
             if (settings.showMapZoomControls) {
                 Surface(
+                    modifier = Modifier.width(48.dp),
                     shape = RoundedCornerShape(24.dp),
                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
