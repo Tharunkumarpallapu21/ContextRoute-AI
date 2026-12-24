@@ -57,21 +57,22 @@ fun ExploreHomeScreen(
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
             item(key = "header") {
-                ExploreHeader(onProfileClick = onProfileClick, featuredDestination = uiState.featuredDestinations.firstOrNull())
-            }
-
-            item(key = "search_bar") {
-                Spacer(modifier = Modifier.height(12.dp))
-                DestinationSearchBar(
+                Box(Modifier.fillMaxWidth()) {
+                    ExploreHeader(onProfileClick = onProfileClick, featuredDestination = uiState.featuredDestinations.firstOrNull())
+                    // Continue the hero into the search surface without a separate banner card.
+                    Box(Modifier.fillMaxWidth().padding(top = 84.dp)) {
+                        DestinationSearchBar(
                     query = uiState.searchQuery,
                     onQueryChange = onSearchQueryChange,
                     onClearQuery = onClearSearch,
                     suggestions = uiState.suggestions,
                     isSearchActive = uiState.isSearchActive,
                     onDestinationSelected = onFeaturedDestinationClick,
-                    onCategorySelected = onCategoryClick
-                )
-                Spacer(modifier = Modifier.height(14.dp))
+                            onCategorySelected = onCategoryClick
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(16.dp))
             }
 
             item(key = "category_grid") {

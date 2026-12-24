@@ -48,6 +48,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -102,7 +106,8 @@ fun ProfileScreen(
         var selectedColorIdx by remember { mutableIntStateOf(uiState.userProfile.avatarColorIndex) }
         AlertDialog(
             onDismissRequest = { showEditDialog = false },
-            title = { Text("Edit Local Profile") },
+            containerColor = MaterialTheme.colorScheme.surface,
+            title = { Text("Edit Profile", style = MaterialTheme.typography.headlineSmall) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
@@ -122,16 +127,18 @@ fun ProfileScreen(
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.fillMaxWidth().selectableGroup()) {
                         listOf("Auto (Name)", "Male", "Female").forEachIndexed { idx, label ->
-                            OutlinedButton(
-                                onClick = { selectedColorIdx = idx },
-                                border = BorderStroke(
-                                    width = if (selectedColorIdx == idx) 2.dp else 1.dp,
-                                    color = if (selectedColorIdx == idx) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
-                                )
+                            Row(
+                                modifier = Modifier.fillMaxWidth()
+                                    .selectable(selected = selectedColorIdx == idx,
+                                        onClick = { selectedColorIdx = idx }, role = Role.RadioButton)
+                                    .minimumInteractiveComponentSize().padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(label, style = MaterialTheme.typography.labelSmall)
+                                RadioButton(selected = selectedColorIdx == idx, onClick = null)
+                                Spacer(Modifier.width(12.dp))
+                                Text(label, style = MaterialTheme.typography.bodyMedium)
                             }
                         }
                     }
@@ -201,47 +208,28 @@ fun ProfileScreen(
             ) {
                 // Social Media & Travel App Hero Profile Header
                 item(key = "profile_hero_header") {
-                    val displayName = uiState.userProfile.displayName.ifBlank { "Traveller" }
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        color = androidx.compose.ui.graphics.Color(0xFF092C64)
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth()
-                                .background(androidx.compose.ui.graphics.Brush.horizontalGradient(
-                                    listOf(androidx.compose.ui.graphics.Color(0xFF092C64),
-                                        androidx.compose.ui.graphics.Color(0xFF005BDB))))
-                                .padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Surface(modifier = Modifier.size(64.dp), shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.surface,
-                                    border = BorderStroke(1.dp, androidx.compose.ui.graphics.Color.White)) {
-                                    GenderAvatar(gender = uiState.userProfile.effectiveGender(),
-                                        modifier = Modifier.fillMaxSize().clip(CircleShape))
+                    val colors = MaterialTheme.colorScheme
+                    Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(contentAlignment = Alignment.BottomEnd) {
+                            GenderAvatar(gender = uiState.userProfile.effectiveGender(),
+                                modifier = Modifier.size(104.dp).clip(CircleShape))
+                            Surface(shape = CircleShape, color = colors.primary,
+                                contentColor = colors.onPrimary,
+                                border = BorderStroke(2.dp, colors.background)) {
+                                IconButton(onClick = { showEditDialog = true },
+                                    modifier = Modifier.size(48.dp).testTag("edit_profile_button")) {
+                                    Icon(Icons.Outlined.Edit, contentDescription = "Edit Profile",
+                                        modifier = Modifier.size(20.dp))
                                 }
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Text(displayName, style = MaterialTheme.typography.headlineSmall,
-                                        fontWeight = FontWeight.Bold, color = androidx.compose.ui.graphics.Color.White)
-                                    Text("ContextRoute AI • Local Profile", style = MaterialTheme.typography.bodySmall,
-                                        color = androidx.compose.ui.graphics.Color(0xFFEAF3FF))
-                                }
-                            }
-                            OutlinedButton(onClick = { showEditDialog = true },
-                                shape = RoundedCornerShape(12.dp),
-                                colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
-                                    contentColor = androidx.compose.ui.graphics.Color.White),
-                                border = BorderStroke(1.dp, androidx.compose.ui.graphics.Color(0xFF9CCAFF)),
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                                modifier = Modifier.align(Alignment.End).testTag("edit_profile_button")) {
-                                Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text("Edit Profile", style = MaterialTheme.typography.labelLarge)
                             }
                         }
+                        Text(uiState.userProfile.displayName.ifBlank { "Traveller" },
+                            style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold,
+                            color = colors.onBackground)
+                        Text("ContextRoute AI • Local Profile",
+                            style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     }
                 }
 
@@ -261,10 +249,8 @@ fun ProfileScreen(
 
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(18.dp),
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
-                            shadowElevation = 1.dp
+                            shape = RoundedCornerShape(0.dp),
+                            color = MaterialTheme.colorScheme.background
                         ) {
                             Column(modifier = Modifier.fillMaxWidth()) {
                                 ProfileGroupedItem(
@@ -278,7 +264,7 @@ fun ProfileScreen(
 
                                 HorizontalDivider(
                                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                                    modifier = Modifier.padding(start = 68.dp, end = 16.dp)
+                                    modifier = Modifier.padding(start = 52.dp)
                                 )
 
                                 ProfileGroupedItem(
@@ -292,7 +278,7 @@ fun ProfileScreen(
 
                                 HorizontalDivider(
                                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                                    modifier = Modifier.padding(start = 68.dp, end = 16.dp)
+                                    modifier = Modifier.padding(start = 52.dp)
                                 )
 
                                 ProfileGroupedItem(
@@ -306,7 +292,7 @@ fun ProfileScreen(
 
                                 HorizontalDivider(
                                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                                    modifier = Modifier.padding(start = 68.dp, end = 16.dp)
+                                    modifier = Modifier.padding(start = 52.dp)
                                 )
 
                                 ProfileGroupedItem(
@@ -320,7 +306,7 @@ fun ProfileScreen(
 
                                 HorizontalDivider(
                                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                                    modifier = Modifier.padding(start = 68.dp, end = 16.dp)
+                                    modifier = Modifier.padding(start = 52.dp)
                                 )
 
                                 ProfileGroupedItem(
@@ -356,10 +342,8 @@ fun ProfileScreen(
 
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(18.dp),
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
-                            shadowElevation = 1.dp
+                            shape = RoundedCornerShape(0.dp),
+                            color = MaterialTheme.colorScheme.background
                         ) {
                             Column(modifier = Modifier.fillMaxWidth()) {
                                 ProfileGroupedItem(
@@ -372,7 +356,7 @@ fun ProfileScreen(
 
                                 HorizontalDivider(
                                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                                    modifier = Modifier.padding(start = 68.dp, end = 16.dp)
+                                    modifier = Modifier.padding(start = 52.dp)
                                 )
 
                                 ProfileGroupedItem(
@@ -405,13 +389,12 @@ private fun ProfileGroupedItem(
             .fillMaxWidth()
             .minimumInteractiveComponentSize()
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 4.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
-                .size(40.dp)
-                .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                .size(32.dp),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -421,7 +404,7 @@ private fun ProfileGroupedItem(
                 modifier = Modifier.size(20.dp)
             )
         }
-        Spacer(modifier = Modifier.width(14.dp))
+        Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
@@ -433,7 +416,7 @@ private fun ProfileGroupedItem(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }

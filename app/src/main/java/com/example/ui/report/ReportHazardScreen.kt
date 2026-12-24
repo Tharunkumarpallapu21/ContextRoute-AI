@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -584,7 +586,7 @@ private fun HazardCategoryGrid(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         HazardCategory.entries.chunked(3).forEach { rowCategories ->
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 rowCategories.forEach { cat ->
@@ -592,6 +594,7 @@ private fun HazardCategoryGrid(
                     Surface(
                         modifier = Modifier
                             .weight(1f)
+                            .fillMaxHeight()
                             .clip(RoundedCornerShape(16.dp))
                             .clickable { onSelectCategory(cat) },
                         shape = RoundedCornerShape(16.dp),

@@ -83,21 +83,22 @@ fun ExploreHeader(
     featuredDestination: Destination? = null
 ) {
     Box(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
-            .clip(RoundedCornerShape(22.dp)).background(Color(0xFF092C64)).height(124.dp)
+        modifier = modifier.fillMaxWidth()
+            .background(Color(0xFF092C64)).height(104.dp)
     ) {
         featuredDestination?.let { destination ->
             DestinationPhotoBox(imageRes = destination.images.firstOrNull(),
                 contentDescription = destination.destinationName,
-                modifier = Modifier.align(Alignment.CenterEnd).fillMaxWidth(0.58f).fillMaxSize(0.95f))
+                modifier = Modifier.align(Alignment.CenterEnd).fillMaxWidth(0.65f).height(104.dp))
         }
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(
-            listOf(Color(0xFF092C64), Color(0xFF092C64).copy(alpha = 0.92f), Color(0xFF005BDB).copy(alpha = 0.12f)))))
+            listOf(Color(0xFF092C64), Color(0xFF092C64).copy(alpha = 0.94f),
+                Color(0xFF092C64).copy(alpha = 0.22f)))))
         Text(stringResource(R.string.explore_title), color = Color.White,
-            style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
-            modifier = Modifier.align(Alignment.CenterStart).padding(16.dp).fillMaxWidth(0.60f))
+            style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.align(Alignment.CenterStart).padding(start = 16.dp))
         IconButton(onClick = onProfileClick,
-            modifier = Modifier.align(Alignment.TopEnd).testTag("profile_button")) {
+            modifier = Modifier.align(Alignment.TopEnd).padding(end = 8.dp).testTag("profile_button")) {
             Icon(Icons.Outlined.AccountCircle, contentDescription = stringResource(R.string.profile_content_desc),
                 tint = Color.White)
         }
@@ -541,40 +542,29 @@ fun CategoryImageCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        modifier = modifier
-            .minimumInteractiveComponentSize()
-            .clip(RoundedCornerShape(18.dp))
+    Box(
+        modifier = modifier.aspectRatio(1.28f)
+            .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
-            .testTag("category_card_${category.id}"),
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-        shadowElevation = 1.dp
+            .testTag("category_card_${category.id}")
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            DestinationPhotoBox(
-                imageRes = category.imageRes,
-                contentDescription = category.title,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(4f / 3f)
+        DestinationPhotoBox(
+            imageRes = category.imageRes,
+            contentDescription = category.title,
+            modifier = Modifier.fillMaxSize()
+        )
+        Box(Modifier.fillMaxSize().background(
+            Brush.verticalGradient(
+                listOf(Color.Transparent, Color(0x22000000), Color(0xD910141B)),
+                startY = 0f
             )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 11.dp),
-                contentAlignment = Alignment.CenterStart
-            ) {
-                Text(
-                    text = category.title,
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onBackground,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
+        ))
+        Text(
+            text = category.title,
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+            color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(10.dp)
+        )
     }
 }
 
