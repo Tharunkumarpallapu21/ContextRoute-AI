@@ -1,6 +1,10 @@
 package com.example.ui.route
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -88,42 +92,39 @@ fun RouteAlternativesScreen(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                windowInsets = WindowInsets(0, 0, 0, 0),
-                title = {
-                    Column {
-                        Text(
-                            text = "Route Alternatives",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = "${uiState.startingLocation.ifBlank { "GPS Location" }} → ${uiState.destinationLocation}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+            Column(
+                modifier = Modifier.fillMaxWidth().background(
+                    Brush.horizontalGradient(listOf(Color(0xFF092C64), Color(0xFF005BDB))))
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = onBackClick) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.back_content_desc),
+                            tint = Color.White)
                     }
-                },
-                navigationIcon = {
-                    IconButton(
-                        onClick = onBackClick,
-                        modifier = Modifier.minimumInteractiveComponentSize()
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.back_content_desc)
-                        )
+                    Text("Route Alternatives", style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold, color = Color.White)
+                }
+                Box(Modifier.fillMaxWidth().height(92.dp)) {
+                    Image(painter = painterResource(R.drawable.journey_priority_approved),
+                        contentDescription = null, contentScale = ContentScale.Crop,
+                        modifier = Modifier.align(Alignment.CenterEnd).fillMaxWidth(0.46f).height(92.dp))
+                    Box(Modifier.align(Alignment.CenterEnd).fillMaxWidth(0.46f).height(92.dp)
+                        .background(Brush.horizontalGradient(listOf(Color(0xFF10458F), Color.Transparent))))
+                    Column(Modifier.align(Alignment.CenterStart).fillMaxWidth(0.57f)
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Choose your route", style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold, color = Color.White)
+                        Text("${uiState.startingLocation.ifBlank { "GPS Location" }} → ${uiState.destinationLocation}",
+                            style = MaterialTheme.typography.bodySmall, color = Color(0xFFEAF3FF),
+                            maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    titleContentColor = MaterialTheme.colorScheme.onBackground,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
-                    actionIconContentColor = MaterialTheme.colorScheme.primary
-                )
-            )
+                }
+            }
         }
     ) { padding ->
         BoxWithConstraints(

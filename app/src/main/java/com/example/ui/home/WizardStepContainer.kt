@@ -378,7 +378,7 @@ fun JourneyVisualHeader(
         2 -> R.drawable.journey_context
         3 -> R.drawable.journey_vehicle
         4 -> R.drawable.journey_road
-        else -> R.drawable.journey_priority
+        else -> R.drawable.journey_priority_approved
     }
     val navy = Color(0xFF092C64)
     val blue = Color(0xFF005BDB)
@@ -389,17 +389,17 @@ fun JourneyVisualHeader(
     ) {
         Box(Modifier.fillMaxWidth().heightIn(min = if (step == 1) 144.dp else 104.dp)
             .background(Brush.horizontalGradient(listOf(navy, blue)))) {
-            if (step == 1) {
+            if (step == 1 || step == 5) {
                 Image(painter = painterResource(illustration), contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.align(Alignment.CenterEnd).fillMaxWidth(0.55f).height(144.dp))
-                Box(Modifier.align(Alignment.CenterEnd).fillMaxWidth(0.55f).height(144.dp)
+                    modifier = Modifier.align(Alignment.CenterEnd).fillMaxWidth(0.55f).height(if (step == 1) 144.dp else 104.dp))
+                Box(Modifier.align(Alignment.CenterEnd).fillMaxWidth(0.55f).height(if (step == 1) 144.dp else 104.dp)
                     .background(Brush.horizontalGradient(listOf(Color(0xFF10458F), Color.Transparent))))
             } else {
                 Image(painter = painterResource(illustration), contentDescription = null,
                     modifier = Modifier.align(Alignment.CenterEnd).padding(end = 8.dp).size(104.dp))
             }
-            Column(Modifier.align(Alignment.CenterStart).fillMaxWidth(if (step == 1) 0.51f else 0.65f)
+            Column(Modifier.align(Alignment.CenterStart).fillMaxWidth(if (step == 1 || step == 5) 0.51f else 0.65f)
                 .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(title, style = MaterialTheme.typography.headlineSmall,
