@@ -1,5 +1,6 @@
 package com.example.ui.explore
 
+import com.example.data.model.UserProfile
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -35,7 +36,8 @@ fun ExploreHomeScreen(
     onCategoryClick: (ExploreCategoryType) -> Unit,
     onRegionClick: (IndiaRegion) -> Unit,
     onProfileClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    userProfile: UserProfile = UserProfile()
 ) {
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
@@ -58,7 +60,7 @@ fun ExploreHomeScreen(
         ) {
             item(key = "header") {
                 Box(Modifier.fillMaxWidth()) {
-                    ExploreHeader(onProfileClick = onProfileClick, featuredDestination = uiState.featuredDestinations.firstOrNull())
+                    ExploreHeader(onProfileClick = onProfileClick, featuredDestination = uiState.featuredDestinations.firstOrNull(), userProfile = userProfile)
                     // Continue the hero into the search surface without a separate banner card.
                     Box(Modifier.fillMaxWidth().padding(top = 84.dp)) {
                         DestinationSearchBar(

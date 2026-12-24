@@ -1,5 +1,17 @@
 package com.example.ui.navigation
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.Surface
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.scale
@@ -328,6 +340,8 @@ fun ContextRouteApp(
         }
     }
 
+    val floatingOverMap = showBottomBar && activeTab == BottomNavTab.HOME && currentHomeRoute == HomeRoutes.HOME_MAP
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
@@ -338,7 +352,7 @@ fun ContextRouteApp(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.surface)
+                        .background(if (floatingOverMap) Color.Transparent else MaterialTheme.colorScheme.background)
                 ) {
                     if (showBottomBar) {
                         ContextRouteBottomBar(
@@ -371,7 +385,7 @@ fun ContextRouteApp(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .then(if (floatingOverMap) Modifier.padding(top = innerPadding.calculateTopPadding()) else Modifier.padding(innerPadding))
                 .consumeWindowInsets(innerPadding)
         ) {
             when (activeTab) {
@@ -401,6 +415,7 @@ fun ContextRouteApp(
                                 uiState = routePlannerUiState,
                                 settings = profileUiState.settings,
                                 userProfile = profileUiState.userProfile,
+                                bottomOverlayPadding = if (floatingOverMap) innerPadding.calculateBottomPadding() else 0.dp,
                                 onViewportChanged = routePlannerViewModel::onMapViewportChanged,
                                 onZoomIn = routePlannerViewModel::zoomIn,
                                 onZoomOut = routePlannerViewModel::zoomOut,
@@ -681,6 +696,7 @@ fun ContextRouteApp(
                                 travelPrefs = travelPrefsState,
                                 onBackClick = { homeNavController.popBackStack() },
                                 onSaveProfile = profileViewModel::saveDisplayNameAndAvatar,
+                                onSaveProfilePhoto = profileViewModel::saveProfileWithPhoto,
                                 onOpenSavedPlaces = {
                                     homeNavController.navigate(HomeRoutes.SAVED_PLACES)
                                 },
@@ -837,6 +853,7 @@ fun ContextRouteApp(
                         composable(ExploreRoutes.EXPLORE_HOME) {
                             ExploreHomeScreen(
                                 uiState = exploreUiState,
+                                userProfile = profileUiState.userProfile,
                                 onSearchQueryChange = exploreViewModel::onSearchQueryChange,
                                 onClearSearch = exploreViewModel::onClearSearch,
                                 onFeaturedDestinationClick = { destination ->
@@ -982,57 +999,54 @@ fun ContextRouteBottomBar(
 ) {
     val colors = MaterialTheme.colorScheme
     val tabs = BottomNavTab.entries
-    Column(modifier = modifier.fillMaxWidth().background(colors.surface)) {
-        HorizontalDivider(thickness = 0.5.dp, color = colors.outlineVariant)
-        BoxWithConstraints(Modifier.fillMaxWidth().height(64.dp)) {
-            val slotWidth = maxWidth / tabs.size
-            val pillWidth = minOf(60.dp, slotWidth)
-            val targetOffset = slotWidth * tabs.indexOf(activeTab) + (slotWidth - pillWidth) / 2
-            val pillOffset by animateDpAsState(
-                targetValue = targetOffset,
-                animationSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing),
-                label = "bottom_navigation_indicator"
-            )
-            // A single shared indicator travels between the existing destinations.
-            Box(
-                Modifier.offset(x = pillOffset, y = 7.dp)
-                    .width(pillWidth).height(32.dp)
-                    .background(colors.primaryContainer, RoundedCornerShape(18.dp))
-            )
-            Row(Modifier.fillMaxSize().selectableGroup()) {
-                tabs.forEach { tab ->
-                    val selected = tab == activeTab
-                    val label = stringResource(tab.labelRes)
-                    val iconColor by animateColorAsState(
-                        if (selected) colors.primary else colors.onSurfaceVariant,
-                        animationSpec = tween(220), label = "nav_icon_color"
-                    )
-                    val iconScale by animateFloatAsState(
-                        if (selected) 1.08f else 1f,
-                        animationSpec = tween(220, easing = FastOutSlowInEasing),
-                        label = "nav_icon_scale"
-                    )
-                    Column(
-                        modifier = Modifier.weight(1f).fillMaxSize()
-                            .testTag(tab.testTag)
-                            .selectable(selected = selected, role = Role.Tab,
-                                onClick = { onTabSelected(tab) })
-                            .padding(top = 7.dp, bottom = 5.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Box(Modifier.height(32.dp), contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                contentDescription = label,
-                                tint = iconColor,
-                                modifier = Modifier.size(24.dp).scale(iconScale)
-                            )
+    Box(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center) {
+        Surface(
+            modifier = Modifier.fillMaxWidth().widthIn(max = 440.dp),
+            shape = RoundedCornerShape(32.dp),
+            color = colors.surface.copy(alpha = 0.94f),
+            border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.85f)),
+            shadowElevation = 6.dp,
+            tonalElevation = 0.dp
+        ) {
+            BoxWithConstraints(Modifier.fillMaxWidth().height(58.dp).padding(5.dp)) {
+                val slotWidth = maxWidth / tabs.size
+                val pillWidth = slotWidth - 4.dp
+                val targetOffset = slotWidth * tabs.indexOf(activeTab) + 2.dp
+                val pillOffset by animateDpAsState(targetOffset,
+                    animationSpec = tween(320, easing = FastOutSlowInEasing),
+                    label = "floating_indicator")
+                Box(Modifier.offset(x = pillOffset).width(pillWidth).height(48.dp)
+                    .background(Color(0xFF005BDB), RoundedCornerShape(28.dp)))
+                Row(Modifier.fillMaxSize().selectableGroup()) {
+                    tabs.forEach { tab ->
+                        val selected = tab == activeTab
+                        val label = stringResource(tab.labelRes)
+                        val iconColor by animateColorAsState(
+                            if (selected) Color.White else colors.onSurfaceVariant,
+                            animationSpec = tween(220), label = "floating_icon_color")
+                        val iconScale by animateFloatAsState(if (selected) 1.06f else 1f,
+                            animationSpec = tween(220), label = "floating_icon_scale")
+                        Row(
+                            modifier = Modifier.weight(1f).fillMaxSize().testTag(tab.testTag)
+                                .semantics { contentDescription = label }
+                                .selectable(selected = selected, role = Role.Tab,
+                                    onClick = { onTabSelected(tab) }),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                contentDescription = null, tint = iconColor,
+                                modifier = Modifier.size(23.dp).scale(iconScale))
+                            AnimatedVisibility(visible = selected,
+                                enter = expandHorizontally(animationSpec = tween(240)) + fadeIn(tween(220)),
+                                exit = shrinkHorizontally(animationSpec = tween(200)) + fadeOut(tween(160))) {
+                                Text(label, modifier = Modifier.padding(start = 6.dp),
+                                    color = Color.White, style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold, maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis)
+                            }
                         }
-                        Text(label, color = iconColor,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                            maxLines = 1)
                     }
                 }
             }

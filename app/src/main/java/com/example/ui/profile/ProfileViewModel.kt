@@ -1,5 +1,11 @@
 package com.example.ui.profile
 
+import java.io.File
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import android.widget.Toast
+import android.net.Uri
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -114,6 +120,33 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
                     avatarColorIndex = avatarColorIndex
                 )
             )
+        }
+    }
+
+    // Store a bounded copy in app-private storage. No external photo permissions or upload.
+    fun saveProfileWithPhoto(displayName: String, selectedPhoto: String?) {
+        viewModelScope.launch {
+            val context = getApplication<Application>()
+            val previous = _uiState.value.userProfile
+            var imported: String? = null
+            try {
+                val uri = when {
+                    selectedPhoto.isNullOrBlank() -> ""
+                    selectedPhoto == previous.photoUri -> previous.photoUri
+                    else -> withContext(Dispatchers.IO) {
+                        importProfilePhoto(context, Uri.parse(selectedPhoto))
+                    }.also { imported = it }
+                }
+                profileSettingsStore.saveProfile(previous.copy(displayName = displayName.trim(), photoUri = uri))
+                if (previous.photoUri != uri) withContext(Dispatchers.IO) {
+                    deletePrivateProfilePhoto(context, previous.photoUri)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                imported?.let { photo -> withContext(Dispatchers.IO) { deletePrivateProfilePhoto(context, photo) } }
+                Toast.makeText(context, "Could not save profile photo. Please try again.", Toast.LENGTH_LONG).show()
+            }
         }
     }
 

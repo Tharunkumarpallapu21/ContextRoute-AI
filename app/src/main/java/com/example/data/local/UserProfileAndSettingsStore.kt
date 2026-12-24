@@ -21,6 +21,7 @@ private val Context.profileSettingsDataStore: DataStore<Preferences> by preferen
 class UserProfileAndSettingsStore(private val context: Context) {
 
     private val displayNameKey = stringPreferencesKey("profile_display_name")
+    private val photoUriKey = stringPreferencesKey("profile_photo_uri")
     private val avatarColorKey = intPreferencesKey("profile_avatar_color_index")
     private val emergencyContactNameKey = stringPreferencesKey("emergency_contact_name")
     private val emergencyContactPhoneKey = stringPreferencesKey("emergency_contact_phone")
@@ -34,7 +35,8 @@ class UserProfileAndSettingsStore(private val context: Context) {
             displayName = prefs[displayNameKey].orEmpty(),
             avatarColorIndex = prefs[avatarColorKey] ?: 0,
             emergencyContactName = prefs[emergencyContactNameKey].orEmpty(),
-            emergencyContactPhone = prefs[emergencyContactPhoneKey].orEmpty()
+            emergencyContactPhone = prefs[emergencyContactPhoneKey].orEmpty(),
+            photoUri = prefs[photoUriKey].orEmpty()
         )
     }
 
@@ -52,6 +54,7 @@ class UserProfileAndSettingsStore(private val context: Context) {
         context.profileSettingsDataStore.edit { prefs ->
             prefs[displayNameKey] = profile.displayName.trim()
             prefs[avatarColorKey] = profile.avatarColorIndex
+            prefs[photoUriKey] = profile.photoUri
             prefs[emergencyContactNameKey] = profile.emergencyContactName.trim()
             prefs[emergencyContactPhoneKey] = profile.emergencyContactPhone.trim()
         }

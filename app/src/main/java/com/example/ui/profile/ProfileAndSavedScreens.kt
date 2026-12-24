@@ -1,5 +1,9 @@
 package com.example.ui.profile
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -48,10 +52,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -61,7 +61,6 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -97,24 +96,37 @@ fun ProfileScreen(
     onOpenTravelPreferences: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenHelpAbout: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onSaveProfilePhoto: ((String, String?) -> Unit)? = null
 ) {
-    var showEditDialog by remember { mutableStateOf(false) }
+    var showEditDialog by rememberSaveable { mutableStateOf(false) }
 
     if (showEditDialog) {
-        var nameInput by remember { mutableStateOf(uiState.userProfile.displayName) }
-        var selectedColorIdx by remember { mutableIntStateOf(uiState.userProfile.avatarColorIndex) }
+        var nameInput by rememberSaveable { mutableStateOf(uiState.userProfile.displayName) }
+        var photoInput by rememberSaveable { mutableStateOf(uiState.userProfile.photoUri) }
+        val choosePhoto = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) photoInput = uri.toString()
+        }
         AlertDialog(
             onDismissRequest = { showEditDialog = false },
             containerColor = MaterialTheme.colorScheme.surface,
             title = { Text("Edit Profile", style = MaterialTheme.typography.headlineSmall) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        text = "Optional local profile stored on this device. No account or sign-in required.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        ProfilePhoto(photoUri = photoInput, displayName = nameInput,
+                            modifier = Modifier.size(96.dp))
+                        TextButton(onClick = { choosePhoto.launch(arrayOf("image/*")) },
+                            modifier = Modifier.testTag("choose_profile_photo")) {
+                            Text(if (photoInput.isBlank()) "Choose photo" else "Change photo")
+                        }
+                        if (photoInput.isNotBlank()) {
+                            TextButton(onClick = { photoInput = "" },
+                                modifier = Modifier.testTag("remove_profile_photo")) {
+                                Text("Remove photo", color = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                    }
                     OutlinedTextField(
                         value = nameInput,
                         onValueChange = { nameInput = it },
@@ -122,32 +134,14 @@ fun ProfileScreen(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    Text(
-                        text = "Avatar Mode / Gender Override:",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Column(Modifier.fillMaxWidth().selectableGroup()) {
-                        listOf("Auto (Name)", "Male", "Female").forEachIndexed { idx, label ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth()
-                                    .selectable(selected = selectedColorIdx == idx,
-                                        onClick = { selectedColorIdx = idx }, role = Role.RadioButton)
-                                    .minimumInteractiveComponentSize().padding(vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                RadioButton(selected = selectedColorIdx == idx, onClick = null)
-                                Spacer(Modifier.width(12.dp))
-                                Text(label, style = MaterialTheme.typography.bodyMedium)
-                            }
-                        }
-                    }
+
                 }
             },
             confirmButton = {
                 Button(
                     onClick = {
-                        onSaveProfile(nameInput, selectedColorIdx)
+                        if (onSaveProfilePhoto != null) onSaveProfilePhoto(nameInput, photoInput.takeIf { it.isNotBlank() })
+                        else onSaveProfile(nameInput, uiState.userProfile.avatarColorIndex)
                         showEditDialog = false
                     }
                 ) {
@@ -213,8 +207,8 @@ fun ProfileScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Box(contentAlignment = Alignment.BottomEnd) {
-                            GenderAvatar(gender = uiState.userProfile.effectiveGender(),
-                                modifier = Modifier.size(104.dp).clip(CircleShape))
+                            ProfilePhoto(photoUri = uiState.userProfile.photoUri, displayName = uiState.userProfile.displayName,
+                                modifier = Modifier.size(104.dp))
                             Surface(shape = CircleShape, color = colors.primary,
                                 contentColor = colors.onPrimary,
                                 border = BorderStroke(2.dp, colors.background)) {
@@ -228,7 +222,7 @@ fun ProfileScreen(
                         Text(uiState.userProfile.displayName.ifBlank { "Traveller" },
                             style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold,
                             color = colors.onBackground)
-                        Text("ContextRoute AI • Local Profile",
+                        Text("ContextRoute AI",
                             style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     }
                 }

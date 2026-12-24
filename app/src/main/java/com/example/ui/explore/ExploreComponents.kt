@@ -1,5 +1,7 @@
 package com.example.ui.explore
 
+import com.example.ui.profile.ProfilePhoto
+import com.example.data.model.UserProfile
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -80,7 +82,8 @@ import com.example.data.model.SearchSuggestionItem
 fun ExploreHeader(
     onProfileClick: () -> Unit,
     modifier: Modifier = Modifier,
-    featuredDestination: Destination? = null
+    featuredDestination: Destination? = null,
+    userProfile: UserProfile = UserProfile()
 ) {
     Box(
         modifier = modifier.fillMaxWidth()
@@ -99,8 +102,9 @@ fun ExploreHeader(
             modifier = Modifier.align(Alignment.CenterStart).padding(start = 16.dp))
         IconButton(onClick = onProfileClick,
             modifier = Modifier.align(Alignment.TopEnd).padding(end = 8.dp).testTag("profile_button")) {
-            Icon(Icons.Outlined.AccountCircle, contentDescription = stringResource(R.string.profile_content_desc),
-                tint = Color.White)
+            ProfilePhoto(photoUri = userProfile.photoUri, displayName = userProfile.displayName,
+                modifier = Modifier.size(34.dp),
+                contentDescription = stringResource(R.string.profile_content_desc))
         }
     }
 }

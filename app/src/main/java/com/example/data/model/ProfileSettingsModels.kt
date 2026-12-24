@@ -25,7 +25,8 @@ data class UserProfile(
     val displayName: String = "",
     val avatarColorIndex: Int = 0, // 0 = Auto (Name-based), 1 = Male, 2 = Female
     val emergencyContactName: String = "",
-    val emergencyContactPhone: String = ""
+    val emergencyContactPhone: String = "",
+    val photoUri: String = ""
 ) {
     fun effectiveGender(): com.example.ui.profile.AvatarGender {
         return when (avatarColorIndex) {

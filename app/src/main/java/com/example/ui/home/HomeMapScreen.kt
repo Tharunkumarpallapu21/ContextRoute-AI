@@ -64,7 +64,8 @@ import com.example.data.model.UserProfile
 import com.example.ui.map.HomeMapLibre
 import com.example.ui.navigation.GpsBannerStatus
 import com.example.ui.navigation.RoutePlannerUiState
-import com.example.ui.profile.GenderAvatar
+import com.example.ui.profile.ProfilePhoto
+import androidx.compose.ui.unit.Dp
 
 @Composable
 fun HomeMapScreen(
@@ -80,7 +81,8 @@ fun HomeMapScreen(
     onLocationPermissionResult: (Boolean) -> Unit,
     onRetryGps: () -> Unit,
     modifier: Modifier = Modifier,
-    onOpenEmergency: () -> Unit = {}
+    onOpenEmergency: () -> Unit = {},
+    bottomOverlayPadding: Dp = 0.dp
 ) {
     val context = LocalContext.current
     var zoomInTrigger by remember { mutableIntStateOf(0) }
@@ -141,7 +143,7 @@ fun HomeMapScreen(
                         border = BorderStroke(1.dp, Color.White.copy(alpha = 0.8f))) {
                         IconButton(onClick = onOpenProfile,
                             modifier = Modifier.size(48.dp).testTag("home_profile_button")) {
-                            GenderAvatar(gender = userProfile.effectiveGender(),
+                            ProfilePhoto(photoUri = userProfile.photoUri, displayName = userProfile.displayName,
                                 modifier = Modifier.size(34.dp).clip(CircleShape))
                         }
                     }
@@ -226,7 +228,7 @@ fun HomeMapScreen(
         }
 
         Column(
-            modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 16.dp),
+            modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, bottom = 16.dp + bottomOverlayPadding),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (uiState.showLiveTraffic) {
@@ -271,7 +273,7 @@ fun HomeMapScreen(
         Column(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(end = 16.dp, bottom = 72.dp),
+                .padding(end = 16.dp, bottom = 72.dp + bottomOverlayPadding),
             verticalArrangement = Arrangement.spacedBy(10.dp),
             horizontalAlignment = Alignment.End
         ) {
