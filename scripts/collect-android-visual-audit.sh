@@ -24,6 +24,7 @@ methods=(
     screen16Hazard screen17Profile screen18Saved screen19Recent
     screen20Vehicle screen21Preferences screen22Settings screen23Offline screen24Help
     wizardStep01 wizardStep02 wizardStep03 wizardStep04 wizardStep05
+    routeLoadingState routeOfflineState
 )
 status=0
 for method in "${methods[@]}"; do
@@ -41,5 +42,5 @@ for method in "${methods[@]}"; do
 done
 count=$(find visual-audit -maxdepth 1 -type f -name '*.png' | wc -l)
 echo "Native PNG count: $count"
-if [ "$count" -ne 30 ]; then status=1; fi
+if [ "$count" -ne 32 ]; then status=1; fi
 exit "$status"

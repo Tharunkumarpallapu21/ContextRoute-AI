@@ -1,5 +1,24 @@
 package com.example.ui.route
 
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.material.icons.outlined.WifiOff
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.draw.alpha
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.Brush
@@ -180,86 +199,25 @@ fun RouteAlternativesScreen(
                 ) {
                     when {
                         uiState.isLoadingRoutes -> {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(24.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    CircularProgressIndicator()
-                                    Text(
-                                        text = "Requesting real routes from OSRM...",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
+                            RouteRequestState(
+                                loading = true, offline = !uiState.isNetworkAvailable,
+                                title = if (uiState.isNetworkAvailable) "Finding your routes" else "Checking saved routes",
+                                message = if (uiState.isNetworkAvailable) "Checking available routes and saved route data."
+                                    else "Looking for a saved route for this journey.",
+                                onEditLocations = onEditLocations, onRetry = onRetryFindRoutes
+                            )
                         }
 
                         uiState.routingResult is RoutingResult.Unavailable -> {
                             val unavailable = uiState.routingResult
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(20.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Surface(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(16.dp),
-                                    color = MaterialTheme.colorScheme.surfaceContainerLow
-                                ) {
-                                    Column(
-                                        modifier = Modifier.padding(20.dp),
-                                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                                    ) {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Icon(
-                                                imageVector = Icons.Outlined.WarningAmber,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.primary
-                                            )
-                                            Spacer(modifier = Modifier.width(8.dp))
-                                            Text(
-                                                text = unavailable.title,
-                                                style = MaterialTheme.typography.titleMedium,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = MaterialTheme.colorScheme.onBackground
-                                            )
-                                        }
-                                        Text(
-                                            text = unavailable.reason,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                        ) {
-                                            OutlinedButton(
-                                                onClick = onEditLocations,
-                                                shape = RoundedCornerShape(10.dp),
-                                                modifier = Modifier.weight(1f)
-                                            ) {
-                                                Text("Edit Locations")
-                                            }
-                                            Button(
-                                                onClick = onRetryFindRoutes,
-                                                shape = RoundedCornerShape(10.dp),
-                                                modifier = Modifier.weight(1f)
-                                            ) {
-                                                Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
-                                                Spacer(modifier = Modifier.width(6.dp))
-                                                Text("Retry")
-                                            }
-                                        }
-                                    }
-                                }
-                            }
+                            RouteRequestState(
+                                loading = false,
+                                offline = !uiState.isNetworkAvailable ||
+                                    unavailable.title.contains("offline", ignoreCase = true) ||
+                                    unavailable.title.contains("connection", ignoreCase = true),
+                                title = unavailable.title, message = unavailable.reason,
+                                onEditLocations = onEditLocations, onRetry = onRetryFindRoutes
+                            )
                         }
 
                         routes.isNotEmpty() -> {
@@ -332,6 +290,13 @@ fun RouteAlternativesScreen(
                                 }
 
                                 itemsIndexed(routes, key = { _, route -> route.routeId }) { index, route ->
+                                    var shown by remember(route.routeId) { mutableStateOf(false) }
+                                    LaunchedEffect(route.routeId) { shown = true }
+                                    val opacity by animateFloatAsState(
+                                        targetValue = if (shown) 1f else 0f,
+                                        animationSpec = tween(220, delayMillis = (index * 35).coerceAtMost(140)),
+                                        label = "route_card_appearance")
+                                    Box(Modifier.alpha(opacity)) {
                                     RouteAlternativeCard(
                                         route = route,
                                         index = index,
@@ -340,6 +305,7 @@ fun RouteAlternativesScreen(
                                         onViewDetails = { onOpenRouteDetails(index) },
                                         onPreview = { onOpenRoutePreview(index) }
                                     )
+                                    }
                                 }
                             }
                         }
@@ -462,5 +428,117 @@ private fun RouteGeometryThumbnail(points: List<GeoPoint>, modifier: Modifier = 
         drawCircle(colors.primary, 3.dp.toPx(), pos(points.first()))
         drawCircle(colors.primary, 5.dp.toPx(), pos(points.last()))
         drawCircle(colors.surface, 2.dp.toPx(), pos(points.last()))
+    }
+}
+
+/** UI-only animation. It never changes routing state, delays results or invents a route. */
+@Composable
+private fun RouteRequestState(
+    loading: Boolean,
+    offline: Boolean,
+    title: String,
+    message: String,
+    onEditLocations: () -> Unit,
+    onRetry: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 14.dp)
+            .testTag(if (loading) "route_loading_state" else "route_unavailable_state"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            color = if (loading) Color(0xFF092C64) else colors.surfaceContainerLow,
+            border = if (loading) null else BorderStroke(1.dp, colors.outlineVariant)
+        ) {
+            Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (loading) {
+                    RouteSearchMotion()
+                } else {
+                    RouteUnavailableMotion(offline)
+                }
+                Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
+                    color = if (loading) Color.White else colors.onSurface, textAlign = TextAlign.Center)
+                Text(message, style = MaterialTheme.typography.bodyMedium,
+                    color = if (loading) Color(0xFFEAF3FF) else colors.onSurfaceVariant,
+                    textAlign = TextAlign.Center)
+                if (!loading) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = onEditLocations,
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                            shape = RoundedCornerShape(12.dp), modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                            Text("Edit Locations", style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+                        }
+                        Button(onClick = onRetry, shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                            Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Retry", style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RouteSearchMotion() {
+    val transition = rememberInfiniteTransition(label = "route_search_motion")
+    val phase by transition.animateFloat(0f, 1f,
+        animationSpec = infiniteRepeatable(tween(2600, easing = LinearEasing), RepeatMode.Restart),
+        label = "route_search_phase")
+    Canvas(Modifier.fillMaxWidth().height(108.dp)) {
+        val w = size.width
+        val h = size.height
+        for (index in 0..5) {
+            val x = w * index / 5f
+            drawLine(Color.White.copy(alpha = 0.08f), Offset(x, 0f), Offset(x + w * 0.24f, h), 1.dp.toPx())
+            val y = h * index / 5f
+            drawLine(Color.White.copy(alpha = 0.08f), Offset(0f, y), Offset(w, y), 1.dp.toPx())
+        }
+        val points = listOf(Offset(w*.10f,h*.78f), Offset(w*.25f,h*.78f),
+            Offset(w*.38f,h*.34f), Offset(w*.57f,h*.62f), Offset(w*.74f,h*.25f), Offset(w*.90f,h*.25f))
+        val track = Path().apply {
+            moveTo(points.first().x, points.first().y)
+            points.drop(1).forEach { lineTo(it.x, it.y) }
+        }
+        drawPath(track, Color(0xFF438FFF), style = Stroke(5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        val segment = (phase * (points.size - 1)).coerceIn(0f, points.size - 1.0001f)
+        val index = segment.toInt().coerceIn(0, points.lastIndex - 1)
+        val fraction = segment - index
+        val dot = points[index] + (points[index + 1] - points[index]) * fraction
+        drawCircle(Color(0xFF9CCAFF).copy(alpha = 0.35f), 11.dp.toPx(), dot)
+        drawCircle(Color.White, 4.5.dp.toPx(), dot)
+        drawCircle(Color(0xFF9CCAFF), 6.dp.toPx(), points.first())
+        drawCircle(Color.White, 7.dp.toPx(), points.last())
+        drawCircle(Color(0xFF005BDB), 3.dp.toPx(), points.last())
+    }
+}
+
+@Composable
+private fun RouteUnavailableMotion(offline: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    val pulse = rememberInfiniteTransition(label = "unavailable_ambient")
+    val scale by pulse.animateFloat(0.82f, 1f,
+        animationSpec = infiniteRepeatable(tween(1600), RepeatMode.Reverse),
+        label = "ambient_ring")
+    Box(Modifier.size(96.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            drawCircle(colors.primary.copy(alpha = 0.10f), radius = size.minDimension * 0.47f * scale)
+            drawCircle(colors.primary.copy(alpha = 0.13f), radius = size.minDimension * 0.35f)
+        }
+        Surface(shape = CircleShape, color = colors.surface, modifier = Modifier.size(50.dp)) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(if (offline) Icons.Outlined.WifiOff else Icons.Outlined.WarningAmber,
+                    contentDescription = null, tint = colors.primary, modifier = Modifier.size(25.dp))
+            }
+        }
     }
 }

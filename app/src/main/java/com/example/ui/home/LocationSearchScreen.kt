@@ -1,5 +1,6 @@
 package com.example.ui.home
 
+import androidx.compose.animation.animateColorAsState
 import android.Manifest
 import android.content.Intent
 import android.provider.Settings
@@ -278,49 +279,21 @@ fun LocationSearchScreen(
                 modifier = modifier.fillMaxSize(),
                 containerColor = MaterialTheme.colorScheme.background,
                 topBar = {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        TopAppBar(
-                            windowInsets = WindowInsets(0, 0, 0, 0),
-                            title = {
-                                Text(
-                                    text = "Step ${uiState.wizardStep} of 5",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = Color.White
-                                )
-                            },
-                            navigationIcon = {
-                                IconButton(
-                                    onClick = {
-                                        if (uiState.wizardStep > 1) {
-                                            onWizardStepChange(uiState.wizardStep - 1)
-                                        } else {
-                                            onBackClick()
-                                        }
-                                    },
-                                    modifier = Modifier.minimumInteractiveComponentSize()
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                        contentDescription = stringResource(R.string.back_content_desc)
-                                    )
-                                }
-                            },
-                            colors = TopAppBarDefaults.topAppBarColors(
-                                containerColor = Color(0xFF092C64),
-                                titleContentColor = Color.White,
-                                navigationIconContentColor = Color.White,
-                                actionIconContentColor = Color.White
-                            )
-                        )
-                        LinearProgressIndicator(
-                            progress = { uiState.wizardStep / 5f },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(3.dp),
-                            color = Color(0xFF9CCAFF),
-                            trackColor = Color(0xFF174B91)
-                        )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().background(
+                            androidx.compose.ui.graphics.Brush.horizontalGradient(
+                                listOf(Color(0xFF092C64), Color(0xFF005BDB))))
+                            .padding(start = 4.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(onClick = {
+                            if (uiState.wizardStep > 1) onWizardStepChange(uiState.wizardStep - 1)
+                            else onBackClick()
+                        }) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.back_content_desc), tint = Color.White)
+                        }
+                        JourneyStepRail(step = uiState.wizardStep, modifier = Modifier.weight(1f))
                     }
                 }
             ) { padding ->
@@ -1549,5 +1522,41 @@ private fun Step5RoutePreferencesContent(
                 )
             }
         }
+    }
+}
+
+/** Non-interactive step rail: only the existing back/next actions change wizard state. */
+@Composable
+private fun JourneyStepRail(step: Int, modifier: Modifier = Modifier) {
+    val icons = listOf(Icons.Outlined.LocationOn, Icons.Outlined.Groups,
+        Icons.Outlined.DirectionsCar, Icons.Outlined.AltRoute, Icons.Outlined.Tune)
+    val names = listOf("Location", "Travel context", "Vehicle", "Road preferences", "Route preferences")
+    Row(modifier = modifier.testTag("wizard_progress_indicator"),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        icons.forEachIndexed { index, icon ->
+            val stage = index + 1
+            val active = stage == step
+            val complete = stage < step
+            val fill by animateColorAsState(
+                targetValue = if (active) Color.White else if (complete) Color(0xFF438FFF)
+                    else Color.White.copy(alpha = 0.14f),
+                animationSpec = tween(220), label = "step_fill")
+            Box(Modifier.size(28.dp).background(fill, CircleShape),
+                contentAlignment = Alignment.Center) {
+                Icon(if (complete) Icons.Filled.Check else icon,
+                    contentDescription = "${names[index]}: ${if (active) "current" else if (complete) "completed" else "upcoming"}",
+                    tint = if (active) Color(0xFF005BDB) else Color.White,
+                    modifier = Modifier.size(16.dp))
+            }
+            if (index < icons.lastIndex) {
+                val line by animateColorAsState(
+                    targetValue = if (complete) Color(0xFF9CCAFF) else Color.White.copy(alpha = 0.22f),
+                    animationSpec = tween(220), label = "step_connector")
+                Box(Modifier.weight(1f).height(2.dp).background(line, RoundedCornerShape(1.dp)))
+            }
+        }
+        Text("${step.toString().padStart(2, '0')} / 05", modifier = Modifier.padding(start = 5.dp)
+            .testTag("wizard_step_badge"),
+            style = MaterialTheme.typography.labelSmall, color = Color.White, maxLines = 1)
     }
 }

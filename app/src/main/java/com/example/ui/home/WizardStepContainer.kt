@@ -1,5 +1,8 @@
 package com.example.ui.home
 
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.getValue
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -214,6 +217,13 @@ fun WizardSelectableChip(
     testTag: String,
     modifier: Modifier = Modifier
 ) {
+    val selectionFill by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+            else MaterialTheme.colorScheme.surface,
+        animationSpec = tween(180), label = "selection_fill")
+    val selectionBorder by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+        animationSpec = tween(180), label = "selection_border")
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -222,10 +232,10 @@ fun WizardSelectableChip(
             .clickable(onClick = onClick)
             .testTag(testTag),
         shape = RoundedCornerShape(12.dp),
-        color = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f) else MaterialTheme.colorScheme.surface,
+        color = selectionFill,
         border = BorderStroke(
             width = if (selected) 1.5.dp else 0.5.dp,
-            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+            color = selectionBorder
         )
     ) {
         Row(

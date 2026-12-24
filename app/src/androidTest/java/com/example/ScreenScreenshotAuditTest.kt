@@ -201,6 +201,28 @@ class ScreenScreenshotAuditTest {
         )
     }
 
+    @Test fun routeLoadingState() = capture("route-loading") {
+        RouteAlternativesScreen(
+            uiState = state.copy(isLoadingRoutes = true, routingResult = null),
+            settings = settings, onBackClick = {}, onSelectRoute = {}, onOpenRouteDetails = {},
+            onOpenRoutePreview = {}, onRetryFindRoutes = {}, onEditLocations = {}, onViewportChanged = { _, _ -> }
+        )
+    }
+
+    @Test fun routeOfflineState() {
+        var retried = false
+        capture("route-offline") {
+            RouteAlternativesScreen(
+                uiState = state.copy(isNetworkAvailable = false, isLoadingRoutes = false,
+                    routingResult = RoutingResult.Unavailable("Offline", "No saved route available.")),
+                settings = settings, onBackClick = {}, onSelectRoute = {}, onOpenRouteDetails = {},
+                onOpenRoutePreview = {}, onRetryFindRoutes = { retried = true }, onEditLocations = {}, onViewportChanged = { _, _ -> }
+            )
+        }
+        compose.onNodeWithText("Retry").performClick()
+        assertTrue(retried)
+    }
+
     @Test fun screen06Details() = capture("06-route-details") {
         RouteDetailsScreen(uiState = state, onBackClick = {}, onContinueToPreview = {})
     }
