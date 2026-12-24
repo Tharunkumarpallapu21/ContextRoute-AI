@@ -7,6 +7,9 @@ import android.util.Rational
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.SystemBarStyle
+import androidx.compose.runtime.SideEffect
+import android.graphics.Color
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -45,6 +48,11 @@ class MainActivity : ComponentActivity() {
                 AppearanceMode.DARK -> true
             }
 
+            SideEffect {
+                val bars = if (isDark) SystemBarStyle.dark(Color.TRANSPARENT)
+                    else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+            }
             ContextRouteTheme(darkTheme = isDark) {
                 MainRootContent(
                     profileViewModel = profileViewModel,

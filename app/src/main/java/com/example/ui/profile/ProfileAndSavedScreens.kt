@@ -202,104 +202,45 @@ fun ProfileScreen(
                 // Social Media & Travel App Hero Profile Header
                 item(key = "profile_hero_header") {
                     val displayName = uiState.userProfile.displayName.ifBlank { "Traveller" }
-
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(androidx.compose.ui.graphics.Color(0xFF092C64))
-                            .padding(horizontal = 20.dp, vertical = 20.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        color = androidx.compose.ui.graphics.Color(0xFF092C64)
                     ) {
-                        // Large Avatar with Edit Badge
-                        Box(
-                            contentAlignment = Alignment.BottomEnd,
-                            modifier = Modifier.padding(bottom = 12.dp)
+                        Column(
+                            modifier = Modifier.fillMaxWidth()
+                                .background(androidx.compose.ui.graphics.Brush.horizontalGradient(
+                                    listOf(androidx.compose.ui.graphics.Color(0xFF092C64),
+                                        androidx.compose.ui.graphics.Color(0xFF005BDB))))
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Surface(
-                                modifier = Modifier.size(88.dp),
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.surface,
-                                shadowElevation = 3.dp,
-                                border = BorderStroke(2.dp, MaterialTheme.colorScheme.outlineVariant)
-                            ) {
-                                GenderAvatar(
-                                    gender = uiState.userProfile.effectiveGender(),
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .clip(CircleShape)
-                                )
-                            }
-                            Surface(
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.primary,
-                                border = BorderStroke(2.dp, MaterialTheme.colorScheme.surface),
-                                modifier = Modifier
-                                    .size(30.dp)
-                                    .clip(CircleShape)
-                                    .clickable { showEditDialog = true }
-                                    .testTag("edit_profile_avatar_badge")
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Edit,
-                                        contentDescription = "Edit profile",
-                                        tint = MaterialTheme.colorScheme.onPrimary,
-                                        modifier = Modifier.size(15.dp)
-                                    )
+                            Row(verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Surface(modifier = Modifier.size(64.dp), shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.surface,
+                                    border = BorderStroke(1.dp, androidx.compose.ui.graphics.Color.White)) {
+                                    GenderAvatar(gender = uiState.userProfile.effectiveGender(),
+                                        modifier = Modifier.fillMaxSize().clip(CircleShape))
+                                }
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(displayName, style = MaterialTheme.typography.headlineSmall,
+                                        fontWeight = FontWeight.Bold, color = androidx.compose.ui.graphics.Color.White)
+                                    Text("ContextRoute AI • Local Profile", style = MaterialTheme.typography.bodySmall,
+                                        color = androidx.compose.ui.graphics.Color(0xFFEAF3FF))
                                 }
                             }
-                        }
-
-                        Text(
-                            text = displayName,
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = androidx.compose.ui.graphics.Color.White
-                        )
-
-                        Spacer(modifier = Modifier.height(2.dp))
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            Image(
-                                painter = painterResource(id = R.drawable.ic_contextroute_logo),
-                                contentDescription = "ContextRoute AI Logo",
-                                modifier = Modifier
-                                    .size(18.dp)
-                                    .clip(RoundedCornerShape(4.dp))
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "ContextRoute AI • Local Profile",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = androidx.compose.ui.graphics.Color(0xFFEAF3FF)
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        OutlinedButton(
-                            onClick = { showEditDialog = true },
-                            shape = RoundedCornerShape(20.dp),
-                            colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = androidx.compose.ui.graphics.Color.White),
-                            border = BorderStroke(1.dp, androidx.compose.ui.graphics.Color(0xFF9CCAFF)),
-                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-                            modifier = Modifier.testTag("edit_profile_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Edit,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "Edit Profile",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold
-                            )
+                            OutlinedButton(onClick = { showEditDialog = true },
+                                shape = RoundedCornerShape(12.dp),
+                                colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
+                                    contentColor = androidx.compose.ui.graphics.Color.White),
+                                border = BorderStroke(1.dp, androidx.compose.ui.graphics.Color(0xFF9CCAFF)),
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                                modifier = Modifier.align(Alignment.End).testTag("edit_profile_button")) {
+                                Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Edit Profile", style = MaterialTheme.typography.labelLarge)
+                            }
                         }
                     }
                 }

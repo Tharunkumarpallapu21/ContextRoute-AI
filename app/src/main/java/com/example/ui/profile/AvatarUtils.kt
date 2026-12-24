@@ -68,9 +68,9 @@ fun GenderAvatar(
         val radius = minOf(w, h) / 2f
 
         val bgBrush = if (gender == AvatarGender.MALE) {
-            Brush.linearGradient(listOf(Color(0xFF1A73E8), Color(0xFF0D47A1)))
+            Brush.linearGradient(listOf(Color(0xFF005BDB), Color(0xFF0D47A1)))
         } else {
-            Brush.linearGradient(listOf(Color(0xFFE91E63), Color(0xFF880E4F)))
+            Brush.linearGradient(listOf(Color(0xFF438FFF), Color(0xFF092C64)))
         }
         drawCircle(brush = bgBrush, radius = radius, center = Offset(cx, cy))
 
@@ -160,7 +160,7 @@ fun GenderAvatar(
                 )
                 close()
             }
-            drawPath(path = torsoPath, color = Color(0xFFC2185B))
+            drawPath(path = torsoPath, color = Color(0xFF1254B5))
         }
     }
 }

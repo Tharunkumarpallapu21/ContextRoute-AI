@@ -356,7 +356,7 @@ fun WizardBottomActionBar(
         ) {
             Text(
                 text = primaryButtonText,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center
             )
@@ -387,17 +387,17 @@ fun JourneyVisualHeader(
         shape = if (integrated) androidx.compose.ui.graphics.RectangleShape else RoundedCornerShape(20.dp),
         color = navy
     ) {
-        Box(Modifier.fillMaxWidth().heightIn(min = if (step == 1) 156.dp else 112.dp)
+        Box(Modifier.fillMaxWidth().heightIn(min = if (step == 1) 144.dp else 104.dp)
             .background(Brush.horizontalGradient(listOf(navy, blue)))) {
             if (step == 1) {
                 Image(painter = painterResource(illustration), contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.align(Alignment.CenterEnd).fillMaxWidth(0.55f).height(156.dp))
-                Box(Modifier.align(Alignment.CenterEnd).fillMaxWidth(0.55f).height(156.dp)
+                    modifier = Modifier.align(Alignment.CenterEnd).fillMaxWidth(0.55f).height(144.dp))
+                Box(Modifier.align(Alignment.CenterEnd).fillMaxWidth(0.55f).height(144.dp)
                     .background(Brush.horizontalGradient(listOf(Color(0xFF10458F), Color.Transparent))))
             } else {
                 Image(painter = painterResource(illustration), contentDescription = null,
-                    modifier = Modifier.align(Alignment.CenterEnd).padding(end = 8.dp).size(112.dp))
+                    modifier = Modifier.align(Alignment.CenterEnd).padding(end = 8.dp).size(104.dp))
             }
             Column(Modifier.align(Alignment.CenterStart).fillMaxWidth(if (step == 1) 0.51f else 0.65f)
                 .padding(horizontal = 16.dp, vertical = 10.dp),

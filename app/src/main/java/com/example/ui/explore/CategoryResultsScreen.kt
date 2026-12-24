@@ -263,8 +263,8 @@ private fun CategoryResultsHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.primaryContainer)
-            .padding(horizontal = 8.dp, vertical = 8.dp),
+            .background(MaterialTheme.colorScheme.background)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconButton(
@@ -632,45 +632,41 @@ fun DestinationListItem(
     val colors = MaterialTheme.colorScheme
     Surface(
         modifier = modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onViewDetails)
+            .clip(RoundedCornerShape(16.dp)).clickable(onClick = onViewDetails)
             .testTag("destination_list_item_${dest.destinationId}"),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         color = colors.surface,
         border = BorderStroke(1.dp, colors.outlineVariant)
     ) {
-        Row(
-            modifier = Modifier.padding(10.dp),
-            verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            DestinationPhotoBox(
-                imageRes = dest.images.firstOrNull(),
-                contentDescription = "${dest.destinationName}, ${dest.cityAndState}",
-                modifier = Modifier.size(84.dp).clip(RoundedCornerShape(10.dp))
-            )
-            Column(modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(dest.destinationName, style = MaterialTheme.typography.titleMedium,
-                    color = colors.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(dest.cityAndState, style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                item.distanceKm?.let {
-                    Text(LocationHelper.formatDistanceKm(it), style = MaterialTheme.typography.labelMedium,
-                        color = colors.primary)
-                }
-                Text(dest.shortIntroduction, style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (dest.isDemoData) {
-                    Text(stringResource(R.string.local_demo_badge), style = MaterialTheme.typography.labelSmall,
+        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                DestinationPhotoBox(imageRes = dest.images.firstOrNull(),
+                    contentDescription = "${dest.destinationName}, ${dest.cityAndState}",
+                    modifier = Modifier.size(72.dp).clip(RoundedCornerShape(10.dp)))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(dest.destinationName, style = MaterialTheme.typography.titleMedium,
+                        color = colors.onSurface, fontWeight = FontWeight.SemiBold)
+                    Text(dest.cityAndState, style = MaterialTheme.typography.bodySmall,
                         color = colors.onSurfaceVariant)
+                    item.distanceKm?.let {
+                        Text(LocationHelper.formatDistanceKm(it), style = MaterialTheme.typography.labelMedium,
+                            color = colors.primary)
+                    }
+                    if (dest.isDemoData) {
+                        Text(stringResource(R.string.local_demo_badge), style = MaterialTheme.typography.labelSmall,
+                            color = colors.onSurfaceVariant)
+                    }
                 }
-                TextButton(onClick = onViewDetails, modifier = Modifier.testTag("view_details_${dest.destinationId}")) {
-                    Text(stringResource(R.string.view_details))
-                }
+                SavePlaceButton(isSaved = item.isSaved, onClick = onToggleSaved,
+                    modifier = Modifier.testTag("save_place_button_${dest.destinationId}"))
             }
-            SavePlaceButton(isSaved = item.isSaved, onClick = onToggleSaved,
-                modifier = Modifier.testTag("save_place_button_${dest.destinationId}"))
+            Text(dest.shortIntroduction, style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            TextButton(onClick = onViewDetails,
+                modifier = Modifier.align(Alignment.End).testTag("view_details_${dest.destinationId}"),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)) {
+                Text(stringResource(R.string.view_details), style = MaterialTheme.typography.labelLarge)
+            }
         }
     }
 }
@@ -684,12 +680,12 @@ fun SavePlaceButton(
     Surface(
         modifier = modifier.minimumInteractiveComponentSize(),
         shape = CircleShape,
-        color = Color.White.copy(alpha = 0.92f),
+        color = MaterialTheme.colorScheme.surfaceVariant,
         border = BorderStroke(
             width = 1.dp,
             color = if (isSaved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
         ),
-        shadowElevation = 2.dp
+        shadowElevation = 0.dp
     ) {
         IconButton(onClick = onClick) {
             Icon(
