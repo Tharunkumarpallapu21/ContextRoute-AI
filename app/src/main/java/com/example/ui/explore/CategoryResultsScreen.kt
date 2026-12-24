@@ -642,10 +642,11 @@ fun DestinationListItem(
             Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 DestinationPhotoBox(imageRes = dest.images.firstOrNull(),
                     contentDescription = "${dest.destinationName}, ${dest.cityAndState}",
-                    modifier = Modifier.size(72.dp).clip(RoundedCornerShape(10.dp)))
+                    modifier = Modifier.size(width = 80.dp, height = 60.dp).clip(RoundedCornerShape(12.dp)))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(dest.destinationName, style = MaterialTheme.typography.titleMedium,
-                        color = colors.onSurface, fontWeight = FontWeight.SemiBold)
+                        color = colors.onSurface, fontWeight = FontWeight.SemiBold,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(dest.cityAndState, style = MaterialTheme.typography.bodySmall,
                         color = colors.onSurfaceVariant)
                     item.distanceKm?.let {

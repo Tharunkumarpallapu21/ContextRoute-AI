@@ -16,8 +16,8 @@ def test_migration_graph_has_a_follow_up_to_initial_schema():
     scripts = ScriptDirectory.from_config(config)
 
     head = scripts.get_current_head()
-    assert head == "0005_device_recovery_hash"
-    assert scripts.get_revision(head).down_revision == "0004_device_token_lifecycle"
+    assert head == "0006_active_place_search"
+    assert scripts.get_revision(head).down_revision == "0005_device_recovery_hash"
 
     rev1 = scripts.get_revision("0001_initial_schema")
     assert rev1 is not None
@@ -154,3 +154,11 @@ def test_orm_metadata_includes_existing_integrity_constraints():
     assert {
         "ix_hazard_status_history_hazard_id"
     } <= {index.name for index in Base.metadata.tables["hazard_status_history"].indexes}
+
+
+def test_active_place_search_index_migration():
+    indexes = {index.name for index in Base.metadata.tables["places"].indexes}
+    assert {"ix_places_active_name_id", "ix_places_active_name_trgm"} <= indexes
+    source = (Path(__file__).resolve().parents[1] / "migrations/versions/0006_active_place_search.py").read_text()
+    assert "gin_trgm_ops" in source
+    assert "WHERE is_active = TRUE" in source

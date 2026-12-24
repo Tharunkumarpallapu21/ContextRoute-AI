@@ -462,7 +462,7 @@ fun FeaturedDestinationCard(
                 contentDescription = "${destination.destinationName}, ${destination.cityAndState}",
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(132.dp)
+                    .aspectRatio(4f / 3f)
             )
             Column(
                 modifier = Modifier
@@ -473,7 +473,7 @@ fun FeaturedDestinationCard(
                     text = destination.destinationName,
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onBackground,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(modifier = Modifier.height(4.dp))

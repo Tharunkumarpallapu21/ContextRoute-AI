@@ -11,7 +11,8 @@ import com.example.data.model.Destination
 import com.example.data.model.ExploreCategoryType
 import com.example.data.repository.ExploreRepository
 import com.example.data.repository.LocalExploreRepository
-import kotlinx.coroutines.delay
+import android.widget.Toast
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -77,6 +78,8 @@ class CategoryResultsViewModel(
     private val appContext: Context
 ) : ViewModel() {
 
+    private var persistedSavedIds = emptySet<String>()
+    private val pendingSaves = mutableMapOf<String, Boolean>()
     private val category: ExploreCategoryType =
         repository.getCategoryById(categoryId) ?: ExploreCategoryType.TOURIST_PLACES
 
@@ -104,10 +107,8 @@ class CategoryResultsViewModel(
     init {
         viewModelScope.launch {
             savedPlacesStore.savedDestinationIds.collect { savedIds ->
-                _uiState.update { current ->
-                    current.copy(savedIds = savedIds)
-                }
-                recomputeResults()
+                persistedSavedIds = savedIds
+                publishSavedIds()
             }
         }
         refreshLocationAndLoad()
@@ -122,8 +123,6 @@ class CategoryResultsViewModel(
             } else {
                 null
             }
-            // Brief yield so loading state renders cleanly for rapid category switches
-            delay(180)
             _uiState.update { current ->
                 val defaultSort = if (coords != null && current.filterState.sortOption == CategorySortOption.MOST_RELEVANT) {
                     CategorySortOption.NEARBY_FIRST
@@ -190,9 +189,30 @@ class CategoryResultsViewModel(
         recomputeResults()
     }
 
+    private fun publishSavedIds() {
+        var effective = persistedSavedIds
+        pendingSaves.forEach { (id, saved) -> effective = if (saved) effective + id else effective - id }
+        _uiState.update { it.copy(savedIds = effective) }
+        recomputeResults()
+    }
+
     fun onToggleSaved(destinationId: String) {
+        if (pendingSaves.containsKey(destinationId)) return
+        val desired = !_uiState.value.savedIds.contains(destinationId)
+        pendingSaves[destinationId] = desired
+        publishSavedIds()
         viewModelScope.launch {
-            savedPlacesStore.toggleSaved(destinationId)
+            try {
+                savedPlacesStore.setSaved(destinationId, desired)
+                persistedSavedIds = if (desired) persistedSavedIds + destinationId else persistedSavedIds - destinationId
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Toast.makeText(appContext, "Could not save place. Try again.", Toast.LENGTH_SHORT).show()
+            } finally {
+                pendingSaves.remove(destinationId)
+                publishSavedIds()
+            }
         }
     }
 

@@ -1,6 +1,8 @@
 package com.example.ui.explore
 
 import android.content.Context
+import android.widget.Toast
+import kotlinx.coroutines.CancellationException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -26,9 +28,11 @@ class DestinationDetailsViewModel(
     private val destinationId: String,
     private val repository: ExploreRepository,
     private val savedPlacesStore: SavedPlacesStore,
-    appContext: Context
+    private val appContext: Context
 ) : ViewModel() {
 
+    private var persistedSaved = false
+    private var pendingSaved: Boolean? = null
     private val destination: Destination? = repository.getDestinationById(destinationId)
     private val initialDistanceKm: Double? = destination?.let { dest ->
         val coords = LocationHelper.getLastKnownLocation(appContext)
@@ -54,16 +58,29 @@ class DestinationDetailsViewModel(
     init {
         viewModelScope.launch {
             savedPlacesStore.savedDestinationIds.collect { savedIds ->
-                _uiState.update { current ->
-                    current.copy(isSaved = savedIds.contains(destinationId))
-                }
+                persistedSaved = savedIds.contains(destinationId)
+                _uiState.update { it.copy(isSaved = pendingSaved ?: persistedSaved) }
             }
         }
     }
 
     fun onToggleSaved() {
+        if (pendingSaved != null || destination == null) return
+        val desired = !_uiState.value.isSaved
+        pendingSaved = desired
+        _uiState.update { it.copy(isSaved = desired) }
         viewModelScope.launch {
-            savedPlacesStore.toggleSaved(destinationId)
+            try {
+                savedPlacesStore.setSaved(destinationId, desired)
+                persistedSaved = desired
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Toast.makeText(appContext, "Could not save place. Try again.", Toast.LENGTH_SHORT).show()
+            } finally {
+                pendingSaved = null
+                _uiState.update { it.copy(isSaved = persistedSaved) }
+            }
         }
     }
 

@@ -36,6 +36,13 @@ class SavedPlacesStore(private val context: Context) {
         return nowSaved
     }
 
+    suspend fun setSaved(destinationId: String, saved: Boolean) {
+        context.exploreDataStore.edit { prefs ->
+            val current = prefs[savedIdsKey] ?: emptySet()
+            prefs[savedIdsKey] = if (saved) current + destinationId else current - destinationId
+        }
+    }
+
     suspend fun clearAll() {
         context.exploreDataStore.edit { prefs ->
             prefs.remove(savedIdsKey)

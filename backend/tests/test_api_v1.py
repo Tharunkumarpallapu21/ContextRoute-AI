@@ -1311,3 +1311,44 @@ def test_traffic_endpoint_marks_empty_provider_data_unavailable(client):
     assert response.status_code == 200
     assert response.json()["data"] == []
     assert response.json()["meta"]["freshness"] == "unavailable"
+
+
+class DeviceDeletionSession(DeviceLifecycleSession):
+    def __init__(self, device_id, token):
+        super().__init__(device_id, token)
+        self.deletions = []
+
+    def execute(self, statement, params=None):
+        sql = str(statement)
+        params = params or {}
+        if "SELECT id FROM device_installations" in sql:
+            assert params["device_id"] == self.device_id
+            return FakeResult(rows=[{"id": self.device_id}])
+        if sql.startswith("DELETE FROM "):
+            assert params == {"device_id": self.device_id}
+            self.deletions.append(sql)
+            if "device_installations" in sql:
+                self.revoked = True
+            return FakeResult()
+        if "SELECT token_hash, token_expires_at FROM device_installations" in sql and params.get("device_id") != self.device_id:
+            return FakeResult()
+        return super().execute(statement, params)
+
+
+def test_delete_device_data_requires_owner_and_deletes_hazards_first(client):
+    device_id, token = uuid4(), "device-secret-test"
+    session = DeviceDeletionSession(device_id, token)
+    app.dependency_overrides[get_db] = lambda: session
+    url = "/api/v1/devices/me"
+    assert client.delete(url).status_code == 401
+    assert client.delete(url, headers={"X-Device-ID": str(uuid4()), "Authorization": f"Bearer {token}"}).status_code == 401
+    assert not session.deletions
+    headers = {"X-Device-ID": str(device_id), "Authorization": f"Bearer {token}"}
+    result = client.delete(url, headers=headers)
+    assert result.status_code == 204
+    assert result.headers["cache-control"] == "no-store"
+    assert session.deletions == [
+        "DELETE FROM hazard_reports WHERE device_id = :device_id",
+        "DELETE FROM device_installations WHERE id = :device_id",
+    ]
+    assert client.delete(url, headers=headers).status_code == 401
