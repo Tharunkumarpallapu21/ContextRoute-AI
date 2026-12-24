@@ -1002,7 +1002,7 @@ fun ContextRouteBottomBar(
     Box(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center) {
         Surface(
-            modifier = Modifier.fillMaxWidth().widthIn(max = 440.dp),
+            modifier = Modifier.widthIn(max = 440.dp).fillMaxWidth(),
             shape = RoundedCornerShape(32.dp),
             color = colors.surface.copy(alpha = 0.94f),
             border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.85f)),

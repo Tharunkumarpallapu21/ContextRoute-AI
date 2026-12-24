@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.graphics.createBitmap
 import androidx.lifecycle.Lifecycle
@@ -144,10 +145,13 @@ fun HomeMapLibre(
     zoomInTrigger: Int = 0,
     zoomOutTrigger: Int = 0,
     recenterTrigger: Int = 0,
+    attributionBottomInset: Dp = 0.dp,
     onViewportChanged: (GeoPoint, Float) -> Unit
 ) {
     val context = LocalContext.current
     val markerHalfSizePx = with(LocalDensity.current) { 18.dp.roundToPx() }
+    val attributionBottomPx = with(LocalDensity.current) { (attributionBottomInset + 8.dp).roundToPx() }
+    val attributionSidePx = with(LocalDensity.current) { 8.dp.roundToPx() }
     val lifecycleOwner = LocalLifecycleOwner.current
     val currentPickerMode by rememberUpdatedState(isPickerMode)
 
@@ -232,6 +236,13 @@ fun HomeMapLibre(
             runCatching { mapView.onPause() }
             runCatching { mapView.onStop() }
             runCatching { mapView.onDestroy() }
+        }
+    }
+
+    // Keep the attribution control visible above the floating Home controls.
+    LaunchedEffect(mapLibreMap, attributionBottomPx, attributionSidePx) {
+        if (attributionBottomInset > 0.dp) {
+            mapLibreMap?.uiSettings?.setAttributionMargins(attributionSidePx, 0, attributionSidePx, attributionBottomPx)
         }
     }
 

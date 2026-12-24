@@ -112,6 +112,7 @@ fun HomeMapScreen(
             zoomInTrigger = zoomInTrigger,
             zoomOutTrigger = zoomOutTrigger,
             recenterTrigger = recenterTrigger,
+            attributionBottomInset = bottomOverlayPadding + 128.dp,
             onViewportChanged = onViewportChanged
         )
 
