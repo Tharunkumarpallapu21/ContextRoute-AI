@@ -1027,10 +1027,15 @@ fun ContextRouteBottomBar(
                         animationSpec = tween(320, easing = FastOutSlowInEasing), label = "tab_width")
                     animated
                 }
-                val totalWeight = weights.sum()
-                val pillWidth = maxWidth * (weights[activeIndex] / totalWeight) - 4.dp
-                val targetOffset = maxWidth * (weights.take(activeIndex).sum() / totalWeight) + 2.dp
-                Box(Modifier.offset(x = targetOffset).width(pillWidth).height(52.dp)
+                val targetWeights = tabs.map { if (it == activeTab) 1.42f else 1f }
+                val targetTotal = targetWeights.sum()
+                val pillWidth by animateDpAsState(
+                    maxWidth * (targetWeights[activeIndex] / targetTotal) - 4.dp,
+                    animationSpec = tween(320, easing = FastOutSlowInEasing), label = "pill_width")
+                val pillOffset by animateDpAsState(
+                    maxWidth * (targetWeights.take(activeIndex).sum() / targetTotal) + 2.dp,
+                    animationSpec = tween(320, easing = FastOutSlowInEasing), label = "pill_slide")
+                Box(Modifier.offset(x = pillOffset).width(pillWidth).height(52.dp)
                     .background(Color(0xFF005BDB), RoundedCornerShape(28.dp)))
                 Row(Modifier.fillMaxSize().selectableGroup()) {
                     tabs.forEachIndexed { index, tab ->

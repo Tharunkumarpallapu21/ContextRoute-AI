@@ -639,6 +639,7 @@ private fun HazardCategoryGrid(
                             IsometricHazardIcon(cat, Modifier.size(width = 82.dp, height = 49.dp))
                             Text(
                                 text = catConfig.label,
+                                modifier = Modifier.heightIn(min = 34.dp),
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                                 color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
