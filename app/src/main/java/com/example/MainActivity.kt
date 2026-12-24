@@ -15,16 +15,13 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.data.model.AppearanceMode
 import com.example.ui.navigation.ContextRouteApp
 import com.example.ui.profile.ProfileViewModel
 import com.example.ui.splash.ContextRouteSplashScreen
@@ -41,19 +38,11 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val profileViewModel: ProfileViewModel = viewModel()
-            val profileState by profileViewModel.uiState.collectAsStateWithLifecycle()
-            val isDark = when (profileState.settings.appearanceMode) {
-                AppearanceMode.SYSTEM -> isSystemInDarkTheme()
-                AppearanceMode.LIGHT -> false
-                AppearanceMode.DARK -> true
-            }
-
             SideEffect {
-                val bars = if (isDark) SystemBarStyle.dark(Color.TRANSPARENT)
-                    else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                val bars = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
                 enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
             }
-            ContextRouteTheme(darkTheme = isDark) {
+            ContextRouteTheme {
                 MainRootContent(
                     profileViewModel = profileViewModel,
                     onNavigatingChanged = { navigating ->

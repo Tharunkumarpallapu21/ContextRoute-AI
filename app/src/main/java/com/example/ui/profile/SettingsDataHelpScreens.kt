@@ -132,36 +132,6 @@ fun SettingsScreen(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                item(key = "appearance") {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Text(
-                                text = "Appearance",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onBackground
-                            )
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                AppearanceMode.entries.forEach { mode ->
-                                    FilterChip(
-                                        selected = uiState.settings.appearanceMode == mode,
-                                        onClick = { onAppearanceModeSelected(mode) },
-                                        label = { Text(mode.label) },
-                                        modifier = Modifier.testTag("appearance_${mode.id}")
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
                 item(key = "map_settings") {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),

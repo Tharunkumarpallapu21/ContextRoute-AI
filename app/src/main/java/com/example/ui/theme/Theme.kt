@@ -1,10 +1,8 @@
 package com.example.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
@@ -44,39 +42,6 @@ private val LightColorScheme = lightColorScheme(
     onErrorContainer = Color(0xFF7A271A)
 )
 
-private val DarkColorScheme = darkColorScheme(
-    primary = Color(0xFF9CC4FF),
-    onPrimary = Color(0xFF082B59),
-    primaryContainer = Color(0xFF183B69),
-    onPrimaryContainer = Color(0xFFDCEAFF),
-    secondary = Color(0xFFB3C9E6),
-    onSecondary = Color(0xFF17304E),
-    secondaryContainer = Color(0xFF253446),
-    onSecondaryContainer = Color(0xFFE1EBF9),
-    tertiary = Color(0xFF9CC4FF),
-    onTertiary = Color(0xFF082B59),
-    background = Color(0xFF10141B),
-    onBackground = Color(0xFFF4F6FA),
-    surface = Color(0xFF151B24),
-    onSurface = Color(0xFFF4F6FA),
-    surfaceVariant = Color(0xFF242D39),
-    onSurfaceVariant = Color(0xFFB8C3D1),
-    surfaceContainerLowest = Color(0xFF0C1016),
-    surfaceContainerLow = Color(0xFF151B24),
-    surfaceContainer = Color(0xFF1B222D),
-    surfaceContainerHigh = Color(0xFF222B37),
-    surfaceContainerHighest = Color(0xFF2C3745),
-    surfaceBright = Color(0xFF303A48),
-    surfaceDim = Color(0xFF10141B),
-    surfaceTint = Color(0xFF9CC4FF),
-    outline = Color(0xFF8492A4),
-    outlineVariant = Color(0xFF354151),
-    error = Color(0xFFFFB4AB),
-    onError = Color(0xFF690005),
-    errorContainer = Color(0xFF442326),
-    onErrorContainer = Color(0xFFFFDAD6)
-)
-
 val ContextRouteShapes = Shapes(
     small = RoundedCornerShape(10.dp),
     medium = RoundedCornerShape(12.dp),
@@ -86,10 +51,11 @@ val ContextRouteShapes = Shapes(
 
 @Composable
 fun ContextRouteTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    @Suppress("UNUSED_PARAMETER") darkTheme: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
+    // Retain the old argument for source compatibility with screenshot/test callers.
+    val colorScheme = LightColorScheme
 
     MaterialTheme(
         colorScheme = colorScheme,

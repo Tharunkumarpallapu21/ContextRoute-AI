@@ -44,7 +44,7 @@ enum class AppearanceMode(val id: String, val label: String) {
 }
 
 data class AppSettingsState(
-    val appearanceMode: AppearanceMode = AppearanceMode.SYSTEM,
+    val appearanceMode: AppearanceMode = AppearanceMode.LIGHT,
     val showOsmTiles: Boolean = true,
     val showMapZoomControls: Boolean = true
 )

@@ -41,10 +41,8 @@ class UserProfileAndSettingsStore(private val context: Context) {
     }
 
     val settingsFlow: Flow<AppSettingsState> = context.profileSettingsDataStore.data.map { prefs ->
-        val modeId = prefs[appearanceModeKey]
-        val mode = AppearanceMode.entries.firstOrNull { it.id == modeId } ?: AppearanceMode.SYSTEM
         AppSettingsState(
-            appearanceMode = mode,
+            appearanceMode = AppearanceMode.LIGHT,
             showOsmTiles = prefs[showOsmTilesKey] ?: true,
             showMapZoomControls = prefs[showZoomControlsKey] ?: true
         )
@@ -62,7 +60,7 @@ class UserProfileAndSettingsStore(private val context: Context) {
 
     suspend fun setAppearanceMode(mode: AppearanceMode) {
         context.profileSettingsDataStore.edit { prefs ->
-            prefs[appearanceModeKey] = mode.id
+            prefs[appearanceModeKey] = AppearanceMode.LIGHT.id
         }
     }
 

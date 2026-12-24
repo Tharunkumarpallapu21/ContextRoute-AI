@@ -111,26 +111,26 @@ fun RouteAlternativesScreen(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            Row(
-                modifier = Modifier.fillMaxWidth().background(
-                    Color(0xFF092C64))
-                    .padding(start = 4.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = onBackClick) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.back_content_desc), tint = Color.White)
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Column(Modifier.fillMaxWidth().background(Color(0xFF092C64))
+                .padding(bottom = 10.dp)) {
+                Row(Modifier.fillMaxWidth().padding(end = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    IconButton(onClick = onBackClick) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.back_content_desc), tint = Color.White)
+                    }
                     Text("Route Alternatives", style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold, color = Color.White)
-                    Text("${uiState.startingLocation.ifBlank { "GPS Location" }} → ${uiState.destinationLocation}",
-                        style = MaterialTheme.typography.bodySmall, color = Color(0xFFEAF3FF),
-                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        fontWeight = FontWeight.SemiBold, color = Color.White,
+                        modifier = Modifier.weight(1f))
+                    Image(painterResource(R.drawable.journey_priority_approved), contentDescription = null,
+                        contentScale = ContentScale.Fit, modifier = Modifier.size(40.dp))
                 }
-                Image(painter = painterResource(R.drawable.journey_priority_approved),
-                    contentDescription = null, contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(width = 64.dp, height = 48.dp).clip(RoundedCornerShape(10.dp)))
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    RouteEndpointLabel("From", uiState.startingLocation.ifBlank { "GPS Location" })
+                    RouteEndpointLabel("To", uiState.destinationLocation)
+                }
             }
         }
     ) { padding ->
@@ -148,7 +148,7 @@ fun RouteAlternativesScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(if (routes.isEmpty()) 0.58f else 0.50f)
+                        .weight(if (routes.isEmpty()) 0.52f else 0.45f)
                         .background(MaterialTheme.colorScheme.surfaceVariant)
                 ) {
                     HomeMapLibre(
@@ -165,24 +165,25 @@ fun RouteAlternativesScreen(
                         trafficRefreshEpoch = uiState.trafficRefreshEpoch
                     )
 
-                    // Persistent Traffic Legend Overlay on Alternative Routes screen
-                    if (uiState.showLiveTraffic) {
-                        TrafficLegend(
-                            status = uiState.trafficStatus,
-                            modifier = Modifier
-                                .align(Alignment.BottomStart)
-                                .padding(start = 12.dp, bottom = 12.dp)
-                        )
+                }
+
+                // The legend is outside the map and cannot obscure attribution or map gestures.
+                if (uiState.showLiveTraffic) {
+                    Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                            TrafficLegend(status = uiState.trafficStatus, modifier = Modifier.fillMaxWidth())
+                        }
                     }
                 }
+                androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(if (routes.isEmpty()) 0.42f else 0.50f),
-                    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    shadowElevation = 4.dp
+                        .weight(if (routes.isEmpty()) 0.48f else 0.55f),
+                    shape = androidx.compose.ui.graphics.RectangleShape,
+                    color = MaterialTheme.colorScheme.background,
+                    shadowElevation = 0.dp
                 ) {
                     when {
                         uiState.isLoadingRoutes -> {
@@ -317,6 +318,17 @@ fun RouteAlternativesScreen(
 }
 
 @Composable
+private fun RouteEndpointLabel(label: String, value: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.Top) {
+        Text(label, color = Color(0xFFB9DAFF), style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.width(36.dp))
+        Text(value, color = Color.White, style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
 private fun RouteAlternativeCard(
     route: RouteAlternative,
     index: Int,
@@ -439,8 +451,8 @@ private fun RouteRequestState(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
-            color = if (loading) Color(0xFF092C64) else colors.surfaceContainerLow,
-            border = if (loading) null else BorderStroke(1.dp, colors.outlineVariant)
+            color = colors.surface,
+            border = BorderStroke(1.dp, colors.outlineVariant)
         ) {
             Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -450,9 +462,9 @@ private fun RouteRequestState(
                     RouteUnavailableMotion(offline)
                 }
                 Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
-                    color = if (loading) Color.White else colors.onSurface, textAlign = TextAlign.Center)
+                    color = colors.onSurface, textAlign = TextAlign.Center)
                 Text(message, style = MaterialTheme.typography.bodyMedium,
-                    color = if (loading) Color(0xFFEAF3FF) else colors.onSurfaceVariant,
+                    color = colors.onSurfaceVariant,
                     textAlign = TextAlign.Center)
                 if (!loading) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -481,14 +493,14 @@ private fun RouteSearchMotion() {
     val phase by transition.animateFloat(0f, 1f,
         animationSpec = infiniteRepeatable(tween(2600, easing = LinearEasing), RepeatMode.Restart),
         label = "route_search_phase")
-    Canvas(Modifier.fillMaxWidth().height(76.dp)) {
+    Canvas(Modifier.fillMaxWidth().height(72.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFEAF3FF))) {
         val w = size.width
         val h = size.height
         for (index in 0..5) {
             val x = w * index / 5f
-            drawLine(Color.White.copy(alpha = 0.08f), Offset(x, 0f), Offset(x + w * 0.24f, h), 1.dp.toPx())
+            drawLine(Color(0xFF005BDB).copy(alpha = 0.09f), Offset(x, 0f), Offset(x + w * 0.24f, h), 1.dp.toPx())
             val y = h * index / 5f
-            drawLine(Color.White.copy(alpha = 0.08f), Offset(0f, y), Offset(w, y), 1.dp.toPx())
+            drawLine(Color(0xFF005BDB).copy(alpha = 0.09f), Offset(0f, y), Offset(w, y), 1.dp.toPx())
         }
         val points = listOf(Offset(w*.10f,h*.78f), Offset(w*.25f,h*.78f),
             Offset(w*.38f,h*.34f), Offset(w*.57f,h*.62f), Offset(w*.74f,h*.25f), Offset(w*.90f,h*.25f))
@@ -496,13 +508,13 @@ private fun RouteSearchMotion() {
             moveTo(points.first().x, points.first().y)
             points.drop(1).forEach { lineTo(it.x, it.y) }
         }
-        drawPath(track, Color(0xFF438FFF), style = Stroke(5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawPath(track, Color(0xFF005BDB), style = Stroke(5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
         val segment = (phase * (points.size - 1)).coerceIn(0f, points.size - 1.0001f)
         val index = segment.toInt().coerceIn(0, points.lastIndex - 1)
         val fraction = segment - index
         val dot = points[index] + (points[index + 1] - points[index]) * fraction
         drawCircle(Color(0xFF9CCAFF).copy(alpha = 0.35f), 11.dp.toPx(), dot)
-        drawCircle(Color.White, 4.5.dp.toPx(), dot)
+        drawCircle(Color(0xFF005BDB), 4.5.dp.toPx(), dot)
         drawCircle(Color(0xFF9CCAFF), 6.dp.toPx(), points.first())
         drawCircle(Color.White, 7.dp.toPx(), points.last())
         drawCircle(Color(0xFF005BDB), 3.dp.toPx(), points.last())
