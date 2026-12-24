@@ -1,5 +1,6 @@
 package com.example.ui.travel
 
+import com.example.ui.theme.SemanticIllustration
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -134,12 +135,7 @@ fun TravelPreferencesScreen(
                                 .padding(horizontal = 14.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                imageVector = vehicleIconFor(uiState.selectedVehicle),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(22.dp)
-                            )
+                            SemanticIllustration(vehicleIconFor(uiState.selectedVehicle), Modifier.size(44.dp))
                             Spacer(modifier = Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(

@@ -1,5 +1,6 @@
 package com.example.ui.home
 
+import com.example.ui.theme.IsometricArt
 import com.example.ui.theme.ContextRouteBrand
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Color
@@ -246,8 +247,7 @@ fun HomeMapScreen(
                         Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Icon(Icons.Outlined.Traffic, contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                            IsometricArt("traffic", Modifier.size(30.dp))
                             Text("Traffic · " + uiState.trafficStatus.label,
                                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
                         }
@@ -267,7 +267,7 @@ fun HomeMapScreen(
                 Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(Icons.Outlined.LocalHospital, contentDescription = null, modifier = Modifier.size(20.dp))
+                    IsometricArt("urgent", Modifier.size(30.dp))
                     Text("Emergency", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                 }
             }

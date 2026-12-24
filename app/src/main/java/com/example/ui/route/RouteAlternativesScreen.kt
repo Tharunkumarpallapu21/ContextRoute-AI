@@ -1,5 +1,7 @@
 package com.example.ui.route
 
+import androidx.compose.material3.LinearProgressIndicator
+import com.example.ui.theme.IsometricArt
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.text.style.TextAlign
@@ -489,35 +491,13 @@ private fun RouteRequestState(
 
 @Composable
 private fun RouteSearchMotion() {
-    val transition = rememberInfiniteTransition(label = "route_search_motion")
-    val phase by transition.animateFloat(0f, 1f,
-        animationSpec = infiniteRepeatable(tween(2600, easing = LinearEasing), RepeatMode.Restart),
-        label = "route_search_phase")
-    Canvas(Modifier.fillMaxWidth().height(72.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFEAF3FF))) {
-        val w = size.width
-        val h = size.height
-        for (index in 0..5) {
-            val x = w * index / 5f
-            drawLine(Color(0xFF005BDB).copy(alpha = 0.09f), Offset(x, 0f), Offset(x + w * 0.24f, h), 1.dp.toPx())
-            val y = h * index / 5f
-            drawLine(Color(0xFF005BDB).copy(alpha = 0.09f), Offset(0f, y), Offset(w, y), 1.dp.toPx())
-        }
-        val points = listOf(Offset(w*.10f,h*.78f), Offset(w*.25f,h*.78f),
-            Offset(w*.38f,h*.34f), Offset(w*.57f,h*.62f), Offset(w*.74f,h*.25f), Offset(w*.90f,h*.25f))
-        val track = Path().apply {
-            moveTo(points.first().x, points.first().y)
-            points.drop(1).forEach { lineTo(it.x, it.y) }
-        }
-        drawPath(track, Color(0xFF005BDB), style = Stroke(5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-        val segment = (phase * (points.size - 1)).coerceIn(0f, points.size - 1.0001f)
-        val index = segment.toInt().coerceIn(0, points.lastIndex - 1)
-        val fraction = segment - index
-        val dot = points[index] + (points[index + 1] - points[index]) * fraction
-        drawCircle(Color(0xFF9CCAFF).copy(alpha = 0.35f), 11.dp.toPx(), dot)
-        drawCircle(Color(0xFF005BDB), 4.5.dp.toPx(), dot)
-        drawCircle(Color(0xFF9CCAFF), 6.dp.toPx(), points.first())
-        drawCircle(Color.White, 7.dp.toPx(), points.last())
-        drawCircle(Color(0xFF005BDB), 3.dp.toPx(), points.last())
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        IsometricArt("searching", Modifier.fillMaxWidth().height(108.dp))
+        // Indeterminate native animation, never imply real percentage or found routes.
+        LinearProgressIndicator(modifier = Modifier.fillMaxWidth(0.62f).height(4.dp)
+            .clip(RoundedCornerShape(4.dp)), color = MaterialTheme.colorScheme.primary,
+            trackColor = MaterialTheme.colorScheme.primaryContainer)
     }
 }
 

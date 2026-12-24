@@ -1,5 +1,6 @@
 package com.example.ui.travel
 
+import com.example.ui.theme.SemanticIllustration
 import androidx.compose.foundation.background
 
 import androidx.compose.foundation.clickable
@@ -194,17 +195,7 @@ fun TravelContextOptionRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Surface(
-                shape = RoundedCornerShape(9.dp),
-                color = if (selected) colors.surface else colors.surfaceContainerHigh
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = if (selected) colors.primary else colors.onSurfaceVariant,
-                    modifier = Modifier.padding(7.dp).size(20.dp)
-                )
-            }
+            SemanticIllustration(icon, Modifier.size(width = 60.dp, height = 44.dp), label)
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     label,

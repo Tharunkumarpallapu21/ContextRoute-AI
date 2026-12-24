@@ -1,5 +1,6 @@
 package com.example.ui.profile
 
+import com.example.ui.theme.SemanticIllustration
 import com.example.ui.theme.ContextRouteBrand
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -388,15 +389,10 @@ private fun ProfileGroupedItem(
     ) {
         Box(
             modifier = Modifier
-                .size(32.dp),
+                .size(40.dp),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp)
-            )
+            SemanticIllustration(icon, Modifier.size(36.dp), title)
         }
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {

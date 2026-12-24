@@ -1,5 +1,7 @@
 package com.example.ui.home
 
+import com.example.ui.theme.IsometricArt
+import com.example.ui.theme.SemanticIllustration
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.getValue
 import androidx.compose.animation.animateColorAsState
@@ -246,23 +248,8 @@ fun WizardSelectableChip(
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (icon != null) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .background(
-                            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                            shape = CircleShape
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(10.dp))
+                SemanticIllustration(icon, Modifier.size(width = 60.dp, height = 44.dp), label)
+                Spacer(Modifier.width(10.dp))
             }
             Column(
                 modifier = Modifier.weight(1f),
@@ -384,15 +371,14 @@ fun JourneyVisualHeader(
     ) {
         Box(Modifier.fillMaxWidth().heightIn(min = if (step == 1) 144.dp else 104.dp)
             .background(navy)) {
-            if (step == 1 || step == 5) {
-                Image(painter = painterResource(illustration), contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.align(Alignment.CenterEnd).fillMaxWidth(0.55f).height(if (step == 1) 144.dp else 104.dp))
-                Box(Modifier.align(Alignment.CenterEnd).fillMaxWidth(0.55f).height(if (step == 1) 144.dp else 104.dp)
-                    .background(Color(0x22092C64)))
+            if (step == 1) {
+                Image(painterResource(illustration), contentDescription = null, contentScale = ContentScale.Crop,
+                    modifier = Modifier.align(Alignment.CenterEnd).fillMaxWidth(0.60f).height(144.dp))
+                Box(Modifier.align(Alignment.CenterEnd).fillMaxWidth(0.60f).height(144.dp)
+                    .background(Brush.horizontalGradient(0f to navy, 0.38f to navy.copy(alpha = 0.18f), 1f to Color.Transparent)))
             } else {
-                Image(painter = painterResource(illustration), contentDescription = null,
-                    modifier = Modifier.align(Alignment.CenterEnd).padding(end = 8.dp).size(104.dp))
+                IsometricArt(listOf("location", "context", "vehicle", "road", "route")[(step - 1).coerceIn(0, 4)],
+                    Modifier.align(Alignment.CenterEnd).padding(end = 8.dp).size(width = 124.dp, height = 96.dp))
             }
             Column(Modifier.align(Alignment.CenterStart).fillMaxWidth(if (step == 1 || step == 5) 0.51f else 0.65f)
                 .padding(horizontal = 16.dp, vertical = 10.dp),

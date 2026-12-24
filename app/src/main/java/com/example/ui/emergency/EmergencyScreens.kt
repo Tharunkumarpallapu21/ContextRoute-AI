@@ -1,5 +1,7 @@
 package com.example.ui.emergency
 
+import com.example.ui.theme.SemanticIllustration
+import com.example.ui.theme.IsometricArt
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
@@ -306,11 +308,7 @@ fun EmergencyAssistanceScreen(
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Box(Modifier.size(52.dp).background(Color(0xFFB42318), CircleShape),
-                                    contentAlignment = Alignment.Center) {
-                                    Text("SOS", color = Color.White, style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold)
-                                }
+                                IsometricArt("urgent", Modifier.size(width = 70.dp, height = 58.dp))
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text("Need emergency help?", color = Color.White,
                                         style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
@@ -599,7 +597,7 @@ private fun HelplineCard(
         Box(Modifier.size(38.dp).background(
             if (isRed) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer,
             RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
+            IsometricArt(when (number) { "112" -> "urgent"; "108" -> "ambulance"; "100" -> "police"; else -> "highway" }, Modifier.size(44.dp))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
@@ -630,7 +628,7 @@ private fun EmergencyFacilityCard(item: EmergencyFacilityWithDistance, onPlanDir
             Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.size(40.dp).background(accent.copy(alpha = 0.11f), RoundedCornerShape(12.dp)),
                     contentAlignment = Alignment.Center) {
-                    Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(24.dp))
+                    SemanticIllustration(icon, Modifier.size(46.dp))
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(facility.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)

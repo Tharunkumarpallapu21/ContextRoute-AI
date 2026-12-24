@@ -1,5 +1,6 @@
 package com.example.ui.profile
 
+import com.example.ui.theme.SemanticIllustration
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -631,7 +632,7 @@ private fun InfoCard(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                SemanticIllustration(icon, Modifier.size(34.dp), title)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = title,

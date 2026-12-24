@@ -1,5 +1,7 @@
 package com.example.ui.travel
 
+import androidx.compose.foundation.layout.width
+import com.example.ui.theme.SemanticIllustration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -207,23 +209,7 @@ fun IconSelectionCard(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                Surface(
-                    shape = CircleShape,
-                    color = if (selected) {
-                        MaterialTheme.colorScheme.surface
-                    } else {
-                        MaterialTheme.colorScheme.surfaceVariant
-                    }
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = iconTint,
-                        modifier = Modifier
-                            .padding(10.dp)
-                            .size(26.dp)
-                    )
-                }
+                SemanticIllustration(icon, Modifier.size(width = 64.dp, height = 48.dp), label)
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = label,

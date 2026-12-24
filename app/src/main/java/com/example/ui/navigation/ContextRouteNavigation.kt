@@ -1,5 +1,6 @@
 package com.example.ui.navigation
 
+import com.example.ui.theme.IsometricArt
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
@@ -1056,16 +1057,14 @@ fun ContextRouteBottomBar(
                             if (selected) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp),
                                     verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(tab.selectedIcon, contentDescription = null, tint = iconColor,
-                                        modifier = Modifier.size(23.dp).scale(iconScale))
+                                    IsometricArt(tab.name.lowercase(), Modifier.size(30.dp).scale(iconScale))
                                     Text(label, color = iconColor, style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             } else {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Icon(tab.unselectedIcon, contentDescription = null, tint = iconColor,
-                                        modifier = Modifier.size(22.dp))
+                                    IsometricArt(tab.name.lowercase(), Modifier.size(28.dp))
                                     Text(label, color = iconColor, style = MaterialTheme.typography.labelSmall,
                                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }

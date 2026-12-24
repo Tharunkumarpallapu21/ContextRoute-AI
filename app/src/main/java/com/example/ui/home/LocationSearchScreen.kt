@@ -1,5 +1,7 @@
 package com.example.ui.home
 
+import com.example.ui.theme.SemanticIllustration
+import com.example.ui.theme.IsometricArt
 import androidx.compose.animation.animateColorAsState
 import android.Manifest
 import android.content.Intent
@@ -1213,10 +1215,7 @@ private fun LocationSlotButton(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
-                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.padding(9.dp).size(22.dp))
-            }
+            SemanticIllustration(icon, Modifier.size(width = 58.dp, height = 44.dp), label)
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(label, style = MaterialTheme.typography.labelMedium,
@@ -1540,38 +1539,42 @@ private fun Step5RoutePreferencesContent(
 /** Non-interactive step rail: only the existing back/next actions change wizard state. */
 @Composable
 private fun JourneyStepRail(step: Int, modifier: Modifier = Modifier) {
-    val icons = listOf(Icons.Outlined.LocationOn, Icons.Outlined.Groups,
-        Icons.Outlined.DirectionsCar, Icons.Outlined.AltRoute, Icons.Outlined.Tune)
+    val keys = listOf("location", "context", "vehicle", "road", "route")
     val names = listOf("Location", "Context", "Vehicle", "Road", "Route")
-    Column(modifier = modifier.testTag("wizard_progress_indicator"),
-        verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        // All available width belongs to the five steps; the numeric badge is above.
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            icons.forEachIndexed { index, icon ->
-                val stage = index + 1
-                val active = stage == step
-                val complete = stage < step
+    Row(modifier.fillMaxWidth().testTag("wizard_progress_indicator"),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.Top) {
+        keys.forEachIndexed { index, key ->
+            val stage = index + 1
+            val active = stage == step
+            val complete = stage < step
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 val fill by animateColorAsState(
-                    if (active) Color.White else if (complete) Color(0xFF438FFF)
-                    else Color.White.copy(alpha = 0.14f),
+                    if (active) Color.White else Color.White.copy(alpha = 0.10f),
                     animationSpec = tween(220), label = "step_fill")
-                Box(Modifier.size(32.dp).background(fill, CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(if (complete) Icons.Filled.Check else icon,
-                        contentDescription = "${names[index]}: ${if (active) "current" else if (complete) "completed" else "upcoming"}",
-                        tint = if (active) Color(0xFF005BDB) else Color.White,
-                        modifier = Modifier.size(17.dp))
+                Box(Modifier.size(44.dp).background(fill, CircleShape),
+                    contentAlignment = Alignment.Center) {
+                    IsometricArt(key, Modifier.size(42.dp),
+                        "${names[index]}: ${if (active) "current" else if (complete) "completed" else "upcoming"}")
+                    if (complete) {
+                        Box(Modifier.align(Alignment.BottomEnd).size(14.dp).background(Color(0xFF27A64F), CircleShape),
+                            contentAlignment = Alignment.Center) {
+                            Icon(Icons.Filled.Check, contentDescription = null, tint = Color.White,
+                                modifier = Modifier.size(10.dp))
+                        }
+                    }
                 }
-                if (index < icons.lastIndex) {
-                    val line by animateColorAsState(
-                        if (complete) Color(0xFF9CCAFF) else Color.White.copy(alpha = 0.25f),
-                        animationSpec = tween(220), label = "step_connector")
-                    Box(Modifier.weight(1f).height(3.dp).background(line, RoundedCornerShape(2.dp)))
-                }
+                Text(names[index], style = MaterialTheme.typography.labelSmall, color = Color.White,
+                    fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (index < keys.lastIndex) {
+                val line by animateColorAsState(
+                    if (complete) Color(0xFF9CCAFF) else Color.White.copy(alpha = 0.25f),
+                    animationSpec = tween(220), label = "step_connector")
+                Box(Modifier.padding(top = 21.dp).weight(0.20f).height(2.dp).background(line, RoundedCornerShape(2.dp)))
             }
         }
-        Text(names[(step - 1).coerceIn(0, names.lastIndex)],
-            style = MaterialTheme.typography.labelMedium, color = Color(0xFFB9DAFF),
-            fontWeight = FontWeight.Medium, modifier = Modifier.align(Alignment.CenterHorizontally))
     }
 }
