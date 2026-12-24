@@ -1,5 +1,7 @@
 package com.example.ui.travel
 
+import androidx.compose.ui.graphics.Color
+import com.example.ui.theme.premiumHeader
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -64,7 +66,7 @@ fun VehiclePreferencesScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.background)
+            .premiumHeader()
                     .padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -77,13 +79,13 @@ fun VehiclePreferencesScreen(
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = stringResource(R.string.back_content_desc),
-                        tint = MaterialTheme.colorScheme.onBackground
+                        tint = Color.White
                     )
                 }
                 Text(
                     text = "Vehicle Preferences",
                     style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
+                    color = Color.White,
                     modifier = Modifier
                         .weight(1f)
                         .padding(horizontal = 4.dp)
@@ -93,7 +95,7 @@ fun VehiclePreferencesScreen(
                         onClick = onClearClick,
                         modifier = Modifier.testTag("vehicle_prefs_clear_button")
                     ) {
-                        Text("Clear")
+                        Text("Clear", color = Color.White)
                     }
                 }
             }

@@ -1,5 +1,6 @@
 package com.example.ui.navigation
 
+import com.example.ui.theme.SemanticIllustration
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -321,12 +322,7 @@ private fun HomeQuickPreferenceTile(
                 .padding(horizontal = 10.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(24.dp)
-            )
+            SemanticIllustration(icon, Modifier.size(48.dp), title)
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = title,

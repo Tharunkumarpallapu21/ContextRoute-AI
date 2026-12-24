@@ -1,5 +1,7 @@
 package com.example.ui.route
 
+import com.example.ui.theme.IsometricArt
+import com.example.ui.theme.premiumHeader
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.BorderStroke
@@ -313,6 +315,7 @@ fun NavigationAssistanceScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
+                modifier = Modifier.premiumHeader(),
                 windowInsets = WindowInsets(0, 0, 0, 0),
                 title = {
                     Text(
@@ -332,10 +335,11 @@ fun NavigationAssistanceScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    titleContentColor = MaterialTheme.colorScheme.onBackground,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
-                    actionIconContentColor = MaterialTheme.colorScheme.primary
+                    containerColor = Color.Transparent,
+                    scrolledContainerColor = Color.Transparent,
+                    titleContentColor = Color.White,
+                    navigationIconContentColor = Color.White,
+                    actionIconContentColor = Color.White
                 )
             )
         }
@@ -435,12 +439,12 @@ private fun AssistanceActionCard(
                 shape = RoundedCornerShape(16.dp),
                 color = if (isUrgent) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer
             ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = if (isUrgent) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(9.dp).size(22.dp)
-                )
+                IsometricArt(when (title) {
+                    "Nearby Facilities" -> "location"
+                    "Report Hazard" -> "report"
+                    "Emergency Assistance" -> "urgent"
+                    else -> "route"
+                }, Modifier.padding(4.dp).size(48.dp))
             }
             Spacer(modifier = Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {

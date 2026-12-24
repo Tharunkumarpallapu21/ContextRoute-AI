@@ -1,5 +1,7 @@
 package com.example.ui.travel
 
+import androidx.compose.ui.graphics.Color
+import com.example.ui.theme.premiumHeader
 import com.example.ui.theme.SemanticIllustration
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -71,7 +73,7 @@ fun TravelPreferencesScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.background)
+            .premiumHeader()
                     .padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -84,13 +86,13 @@ fun TravelPreferencesScreen(
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = stringResource(R.string.back_content_desc),
-                        tint = MaterialTheme.colorScheme.onBackground
+                        tint = Color.White
                     )
                 }
                 Text(
                     text = "Travel Preferences",
                     style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
+                    color = Color.White,
                     modifier = Modifier
                         .weight(1f)
                         .padding(horizontal = 4.dp)
@@ -100,7 +102,7 @@ fun TravelPreferencesScreen(
                         onClick = onClearClick,
                         modifier = Modifier.testTag("travel_prefs_clear_button")
                     ) {
-                        Text("Clear")
+                        Text("Clear", color = Color.White)
                     }
                 }
             }
