@@ -131,7 +131,7 @@ fun HomeMapScreen(
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.app_name),
+                        Text(stringResource(R.string.app_brand_name),
                             color = Color.White, style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text("Context-Aware Intelligent Navigation",
