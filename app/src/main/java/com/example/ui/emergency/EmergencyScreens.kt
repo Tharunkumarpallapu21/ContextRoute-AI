@@ -458,8 +458,9 @@ fun EmergencyAssistanceScreen(
                                 Icons.Outlined.MedicalServices, true, { openDialer("108") })
                             HelplineCard("100", "Police helpline", "Law enforcement",
                                 Icons.Outlined.LocalPolice, false, { openDialer("100") })
-                            HelplineCard("1073", "Highway helpline", "NHAI roadside assistance",
-                                Icons.Outlined.Shield, false, { openDialer("1073") })
+                            // NHAI national highway assistance: official MoRTH/PIB announcement, 14 Sep 2026.
+                            HelplineCard("1033", "Highway helpline", "NHAI roadside assistance",
+                                Icons.Outlined.Shield, false, { openDialer("1033") })
                         }
                     }
                 }
