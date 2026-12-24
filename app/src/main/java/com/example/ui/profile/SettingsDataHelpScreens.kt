@@ -592,7 +592,7 @@ fun HelpAboutScreen(
                                 text = "Context-Aware Intelligent Route Recommendation System for Personalized and Safety-Aware Travel Planning across India.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center
+                                textAlign = TextAlign.Start
                             )
                         }
                     }
@@ -622,11 +622,25 @@ fun HelpAboutScreen(
                     )
                 }
 
+                item(key = "use_terms") {
+                    InfoCard(
+                        icon = Icons.Outlined.Info,
+                        title = "Use & limitations",
+                        body = "Route times and safety recommendations are estimates, not guarantees. Follow road signs, closures and official emergency instructions. Use the app only when safe. Catalog listings may be incomplete or outdated. The current app does not offer purchases or subscriptions."
+                    )
+                }
+                item(key = "data_controls") {
+                    InfoCard(
+                        icon = Icons.Outlined.Security,
+                        title = "Manage your data",
+                        body = "Remove your photo or name in Profile. Clear saved places, recent searches, hazard history and map caches in Offline & Data. Android Settings also lets you clear the app's device data. Clearing device data does not automatically erase records already sent to external providers or a server."
+                    )
+                }
                 item(key = "privacy") {
                     InfoCard(
                         icon = Icons.Outlined.Security,
-                        title = "Permissions & Privacy",
-                        body = "• Location (Fine/Coarse): Used only while active in the app for map centering, nearby distances, and live navigation.\n• Photos: Uses Android's zero-permission Photo Picker; only photos you explicitly attach are copied to app storage.\n• No background location, no microphone recording, no contacts access, and no mandatory sign-in."
+                        title = "Privacy notice",
+                        body = "Location and place searches may be sent to online map, geocoding, routing or traffic providers to answer your request. During active navigation, a location foreground service may continue while the screen is not visible. Profile photos selected from your device are stored in app-private storage. Saved places, search history and local hazard reports are stored on the device. Android permission settings control access. No mandatory sign-in."
                     )
                 }
             }

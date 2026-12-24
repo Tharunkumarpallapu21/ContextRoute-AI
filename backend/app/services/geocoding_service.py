@@ -41,6 +41,16 @@ class GeocodingService:
                 )
 
         parsed_places: List[GeocodedPlaceSchema] = []
+        valid_titles = []
+        for dto in raw_dtos:
+            try:
+                float(dto.get("lat"))
+                float(dto.get("lon"))
+            except (ValueError, TypeError):
+                continue
+            display = (dto.get("display_name") or "").strip()
+            valid_titles.append((dto.get("name") or "").strip() or display.split(",")[0].strip() or "Selected Place")
+        linked_ids = CatalogRepository.match_destination_ids(db, valid_titles)
         for i, dto in enumerate(raw_dtos):
             try:
                 lat = float(dto.get("lat"))
@@ -56,10 +66,7 @@ class GeocodingService:
             subtitle = display_name.split(",", 1)[-1].strip() if "," in display_name else "India"
 
             # Check if this matches a local catalog destination
-            linked_dest_id = None
-            dests, _ = CatalogRepository.get_destinations(db, query=title, limit=1)
-            if dests:
-                linked_dest_id = dests[0].destination_id
+            linked_dest_id = linked_ids.get(title)
 
             parsed_places.append(
                 GeocodedPlaceSchema(

@@ -55,6 +55,8 @@ class Place(Base):
         UniqueConstraint("source", "source_id"),
         Index("ix_places_location", "location", postgresql_using="gist"),
         Index("ix_places_category_active", "category_id", "is_active"),
+        Index("ix_places_active_name_id", "name", "id", postgresql_where=text("is_active = TRUE")),
+        Index("ix_places_active_name_trgm", "name", postgresql_using="gin", postgresql_ops={"name": "gin_trgm_ops"}, postgresql_where=text("is_active = TRUE")),
     )
 
     id: Mapped[UUID] = mapped_column(PostgreSQLUUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()"))

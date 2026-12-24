@@ -19,9 +19,11 @@ interface ExploreRepository {
 
 class LocalExploreRepository : ExploreRepository {
 
-    private val categories: List<ExploreCategoryType> = ExploreCategoryType.entries
+    // Immutable bundled catalog: reuse across view models for the process lifetime.
+    private companion object {
+    val categories: List<ExploreCategoryType> = ExploreCategoryType.entries
 
-    private val destinations: List<Destination> = listOf(
+    val destinations: List<Destination> by lazy { listOf(
         Destination(
             destinationId = "dest_taj_mahal",
             destinationName = "Taj Mahal",
@@ -561,7 +563,11 @@ class LocalExploreRepository : ExploreRepository {
             nearbyAttractions = listOf("Padmanabhaswamy Temple", "Veli Lake"),
             isFamilyFriendly = true
         )
-    )
+    ) }
+    val featured by lazy { destinations.filter { it.isFeatured } }
+    val byId by lazy { destinations.associateBy { it.destinationId } }
+    val byCategory by lazy { categories.associateWith { category -> destinations.filter { it.matchesCategory(category) } } }
+    }
 
     override fun getCategories(): List<ExploreCategoryType> = categories
 
@@ -569,15 +575,15 @@ class LocalExploreRepository : ExploreRepository {
         categories.firstOrNull { it.id == categoryId }
 
     override fun getFeaturedDestinations(): List<Destination> =
-        destinations.filter { it.isFeatured }
+        featured
 
     override fun getAllDestinations(): List<Destination> = destinations
 
     override fun getDestinationsByCategory(category: ExploreCategoryType): List<Destination> =
-        destinations.filter { it.matchesCategory(category) }
+        byCategory[category].orEmpty()
 
     override fun getDestinationById(destinationId: String): Destination? =
-        destinations.firstOrNull { it.destinationId == destinationId }
+        byId[destinationId]
 
     override fun search(query: String): List<SearchSuggestionItem> {
         val normalized = query.trim().lowercase()

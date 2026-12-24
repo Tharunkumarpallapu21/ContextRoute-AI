@@ -3,15 +3,27 @@ package com.example.data.local
 import com.example.data.model.GeoPoint
 import java.text.SimpleDateFormat
 import java.util.Date
+import java.util.Calendar
 import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
 
 object IndiaFormatters {
 
-    fun formatIndiaDateTime(millis: Long): String {
-        val formatter = SimpleDateFormat("dd/MM/yyyy hh:mm a", Locale.ENGLISH)
-        return formatter.format(Date(millis))
+    fun formatIndiaDateTime(millis: Long, nowMillis: Long = System.currentTimeMillis()): String {
+        val now = Calendar.getInstance().apply { timeInMillis = nowMillis }
+        val date = Calendar.getInstance().apply { timeInMillis = millis }
+        fun sameDay(a: Calendar, b: Calendar) =
+            a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
+        val tomorrow = (now.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, 1) }
+        val yesterday = (now.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -1) }
+        val clock = SimpleDateFormat("h:mm a", Locale.ENGLISH).format(Date(millis))
+        return when {
+            sameDay(date, now) -> "Today, $clock"
+            sameDay(date, tomorrow) -> "Tomorrow, $clock"
+            sameDay(date, yesterday) -> "Yesterday, $clock"
+            else -> SimpleDateFormat("EEE, d MMM yyyy, h:mm a", Locale.ENGLISH).format(Date(millis))
+        }
     }
 
     fun computePlusCode(lat: Double, lon: Double, locality: String? = null): String {
@@ -53,7 +65,7 @@ object IndiaFormatters {
             minutes < 1L -> "Just now"
             minutes < 60L -> "$minutes min ago"
             hours < 24L -> "$hours hr ago"
-            else -> formatIndiaDateTime(createdMillis)
+            else -> formatIndiaDateTime(createdMillis, nowMillis)
         }
     }
 

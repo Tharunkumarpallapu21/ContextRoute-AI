@@ -216,6 +216,26 @@ def revoke_device_token(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
+@router.delete("/devices/me", status_code=status.HTTP_204_NO_CONTENT, summary="Delete this device's server data")
+def delete_my_device_data(
+    device_id: UUID = Depends(require_guest_device),
+    db: Session = Depends(get_db),
+) -> Response:
+    # Synchronize with the existing device row lock used by /sync.
+    row = db.execute(
+        text("SELECT id FROM device_installations WHERE id = :device_id FOR UPDATE"),
+        {"device_id": device_id},
+    ).first()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Device installation not found.")
+    # Hazard reports otherwise use SET NULL; explicitly remove this device's reports
+    # and their cascading status history. Other devices' records are unaffected.
+    db.execute(text("DELETE FROM hazard_reports WHERE device_id = :device_id"), {"device_id": device_id})
+    db.execute(text("DELETE FROM device_installations WHERE id = :device_id"), {"device_id": device_id})
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT, headers={"Cache-Control": "no-store"})
+
+
 @router.post("/sync", response_model=ApiResponse[list[SyncEventResult]])
 def synchronize(
     payload: SyncRequest,

@@ -547,7 +547,7 @@ fun CategoryImageCard(
     modifier: Modifier = Modifier
 ) {
     Box(
-        modifier = modifier.aspectRatio(1.28f)
+        modifier = modifier.aspectRatio(4f / 3f)
             .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
             .testTag("category_card_${category.id}")

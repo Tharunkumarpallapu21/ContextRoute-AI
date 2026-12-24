@@ -1,6 +1,6 @@
 import math
 from typing import List, Optional
-from sqlalchemy import func, select, or_
+from sqlalchemy import func, select, or_, literal, union_all
 from sqlalchemy.orm import Session
 
 from app.models.catalog import Destination, EmergencyFacility, NearbyPlace
@@ -47,6 +47,29 @@ class CatalogRepository:
         stmt = stmt.order_by(Destination.destination_name.asc()).offset(offset).limit(limit)
         items = list(db.execute(stmt).scalars().all())
         return items, total
+
+    @staticmethod
+    def match_destination_ids(db: Session, titles: List[str]) -> dict[str, str]:
+        # Each branch keeps the original broad catalog matching and first-name ordering.
+        branches = []
+        for title in dict.fromkeys(titles):
+            q = f"%{title.strip().lower()}%"
+            match = (
+                select(Destination.destination_id)
+                .where(or_(
+                    func.lower(Destination.destination_name).like(q),
+                    func.lower(Destination.city).like(q),
+                    func.lower(Destination.state).like(q),
+                    func.lower(Destination.description).like(q),
+                ))
+                .order_by(Destination.destination_name.asc(), Destination.destination_id.asc())
+                .limit(1).subquery()
+            )
+            branches.append(select(literal(title).label("title"), match.c.destination_id))
+        if not branches:
+            return {}
+        stmt = branches[0] if len(branches) == 1 else union_all(*branches)
+        return {row.title: row.destination_id for row in db.execute(stmt)}
 
     @staticmethod
     def get_destination_by_id(db: Session, destination_id: str) -> Optional[Destination]:

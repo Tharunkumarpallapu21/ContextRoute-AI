@@ -91,7 +91,7 @@ fun WizardStepContainer(
     Column(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         if (showStepIndicatorHeader) {
             WizardStepProgressHeader(currentStep = currentStep, totalSteps = totalSteps,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
         }
         JourneyVisualHeader(step = currentStep, title = title, subtitle = subtitle, integrated = true)
 
@@ -99,13 +99,13 @@ fun WizardStepContainer(
         // The coloured strip behind its rounded corners is decorative, not another card.
         Box(Modifier.weight(1f).fillMaxWidth()) {
             Box(Modifier.fillMaxWidth().height(24.dp).background(
-                Brush.horizontalGradient(listOf(Color(0xFF092C64), Color(0xFF005BDB)))))
+                Color(0xFF092C64)))
             if (currentStep == 1) {
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp, vertical = 0.dp)) {
                     Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface,
-                        shadowElevation = 3.dp, modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        shadowElevation = 0.dp, modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             if (headerExtraContent != null) headerExtraContent()
                             content()
                             action()
@@ -128,7 +128,7 @@ fun WizardStepContainer(
         if (currentStep != 1) {
             Surface(color = MaterialTheme.colorScheme.surface,
                 modifier = Modifier.fillMaxWidth()) {
-                Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { action() }
+                Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { action() }
             }
         }
     }
@@ -145,7 +145,7 @@ fun WizardStepProgressHeader(
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -162,7 +162,7 @@ fun WizardStepProgressHeader(
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                 )
             }
             Text(
@@ -197,7 +197,7 @@ fun WizardSelectionChipsLayout(
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(5.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
         contentPadding = contentPadding,
         content = content
     )
@@ -241,7 +241,7 @@ fun WizardSelectableChip(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 8.dp),
+                .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (icon != null) {
@@ -265,7 +265,7 @@ fun WizardSelectableChip(
             }
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
                     text = label,
@@ -337,7 +337,7 @@ fun WizardBottomActionBar(
             OutlinedButton(
                 onClick = onBackClick,
                 shape = RoundedCornerShape(12.dp),
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
                 modifier = Modifier
                     .weight(0.55f)
                     .heightIn(min = 48.dp)
@@ -354,7 +354,7 @@ fun WizardBottomActionBar(
             onClick = onPrimaryClick,
             enabled = isPrimaryEnabled,
             shape = RoundedCornerShape(12.dp),
-            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary
@@ -391,27 +391,26 @@ fun JourneyVisualHeader(
         else -> R.drawable.journey_priority_approved
     }
     val navy = Color(0xFF092C64)
-    val blue = Color(0xFF005BDB)
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = if (integrated) androidx.compose.ui.graphics.RectangleShape else RoundedCornerShape(20.dp),
         color = navy
     ) {
         Box(Modifier.fillMaxWidth().heightIn(min = if (step == 1) 144.dp else 104.dp)
-            .background(Brush.horizontalGradient(listOf(navy, blue)))) {
+            .background(navy)) {
             if (step == 1 || step == 5) {
                 Image(painter = painterResource(illustration), contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.align(Alignment.CenterEnd).fillMaxWidth(0.55f).height(if (step == 1) 144.dp else 104.dp))
                 Box(Modifier.align(Alignment.CenterEnd).fillMaxWidth(0.55f).height(if (step == 1) 144.dp else 104.dp)
-                    .background(Brush.horizontalGradient(listOf(Color(0xFF10458F), Color.Transparent))))
+                    .background(Color(0x22092C64)))
             } else {
                 Image(painter = painterResource(illustration), contentDescription = null,
                     modifier = Modifier.align(Alignment.CenterEnd).padding(end = 8.dp).size(104.dp))
             }
             Column(Modifier.align(Alignment.CenterStart).fillMaxWidth(if (step == 1 || step == 5) 0.51f else 0.65f)
                 .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(title, style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold, color = Color.White)
                 if (subtitle.isNotBlank()) {
