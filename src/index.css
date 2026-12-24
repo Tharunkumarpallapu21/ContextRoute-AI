@@ -1,0 +1,129 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/fonts/plus_jakarta_sans.ttf") format("truetype");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/inter.ttf") format("truetype");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+:root {
+  --cr-primary: #005BDB;
+  --cr-navy: #092C64;
+  --cr-blue-mid: #10458E;
+  --cr-blue-light: #126AD3;
+  --cr-primary-container: #EAF3FF;
+  --cr-bg: #F5F8FC;
+  --cr-surface: #FFFFFF;
+  --cr-surface-variant: #E8F0FA;
+  --cr-surface-container: #EFF4FC;
+  --cr-text: #101C32;
+  --cr-text-muted: #465873;
+  --cr-outline: #7285A0;
+  --cr-outline-variant: #C9D8ED;
+  --cr-error: #B42318;
+  --cr-error-container: #FEE4E2;
+  --cr-error-on-container: #7A271A;
+}
+
+.dark {
+  --cr-primary: #8AB4F8;
+  --cr-navy: #092C64;
+  --cr-blue-mid: #0F2544;
+  --cr-blue-light: #174EA6;
+  --cr-primary-container: #174EA6;
+  --cr-bg: #0D1520;
+  --cr-surface: #131E2E;
+  --cr-surface-variant: #172233;
+  --cr-surface-container: #1B293D;
+  --cr-text: #F1F3F4;
+  --cr-text-muted: #BDC1C6;
+  --cr-outline: #4B5E78;
+  --cr-outline-variant: #25364E;
+  --cr-error: #F97066;
+  --cr-error-container: #3D1A18;
+  --cr-error-on-container: #FEE4E2;
+}
+
+@layer base {
+  html, body, #root {
+    height: 100%;
+    font-family: "Inter", system-ui, -apple-system, sans-serif;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  }
+}
+
+.cr-premium-header {
+  background: linear-gradient(90deg, #092C64 0%, #10458E 50%, #092C64 100%);
+}
+
+.cr-premium-hero {
+  background: linear-gradient(180deg, #092C64 0%, #10458E 30%, #126AD3 63%, #4295ED 82%, #F5F8FC 100%);
+}
+
+.dark .cr-premium-hero {
+  background: linear-gradient(180deg, #092C64 0%, #0E2A55 38%, #133B78 68%, #0D1520 100%);
+}
+
+.cr-home-scrim {
+  background: linear-gradient(
+    180deg,
+    #092C64 0%,
+    rgba(7, 83, 182, 0.90) 32%,
+    rgba(35, 125, 229, 0.52) 58%,
+    rgba(54, 139, 231, 0.12) 82%,
+    rgba(54, 139, 231, 0) 100%
+  );
+}
+
+.leaflet-container {
+  font-family: "Inter", system-ui, sans-serif;
+  background-color: #e8eef5;
+}
+
+.dark .leaflet-container {
+  background-color: #0d1520;
+}
+
+.dark .leaflet-tile-pane {
+  filter: invert(92%) hue-rotate(180deg) brightness(0.9) contrast(0.9);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Clean custom scrollbars */
+.cr-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.cr-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.cr-scroll::-webkit-scrollbar-thumb {
+  background: rgba(114, 133, 160, 0.35);
+  border-radius: 9999px;
+}
+.cr-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(114, 133, 160, 0.55);
+}

@@ -1,4 +1,0 @@
-# Isometric visual system
-Approved reference: three-screen collage (Trip Purpose & Context, Vehicle Selection, Route Alternatives).
-Native original layered vector illustrations are the implementation, not the generated screenshot or its text. The 22 wizard choice icons and five step icons are distinct; related semantics share art across saved travel preferences, emergency, profile, map actions and bottom navigation. Small back/close/search/zoom/check controls remain glyphs for legibility. Existing report hazard artwork, photos, real maps, light-only theme, launcher and splash assets are unchanged. Route search uses native indeterminate progress and miniature road art; no fabricated route data or completion percentage.
-This is a source implementation, not a claim of exact pixel match. Verify physical-device layouts, all five steps and all other screens, including font scaling and offline states, before approval.
