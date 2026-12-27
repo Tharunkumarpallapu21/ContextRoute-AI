@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Home, Compass, AlertTriangle } from 'lucide-react';
 import type {
   AppSettingsState,
   BottomNavTab,
@@ -52,6 +51,7 @@ import {
   TravelPrefsScreen,
 } from './screens/ProfileScreens';
 import { TeamAtsFooter } from './components/BrandAndIcons';
+import { IsoNavExplore, IsoNavHome, IsoNavReport } from './components/IsometricIllustrations';
 
 const DEFAULT_INDIA_CENTER: GeoPoint = { latitude: 22.5937, longitude: 78.9629 };
 
@@ -444,6 +444,7 @@ export function App() {
                 routingResult={routingResult}
                 selectedRouteIndex={selectedRouteIndex}
                 isLoading={isLoadingRoutes}
+                isOnline={isOnline}
                 hazards={hazards}
                 showOsmTiles={settings.showOsmTiles}
                 onBack={popHome}
@@ -701,6 +702,10 @@ export function App() {
           <ReportHazardScreen
             reports={hazards}
             userGpsLocation={userGpsLocation}
+            showOsmTiles={settings.showOsmTiles}
+            onBack={() => setActiveTab('HOME')}
+            onOpenEmergency={() => pushHome({ name: 'EMERGENCY_ASSISTANCE' })}
+            onRequestGps={() => requestGps(false)}
             onSubmitReport={addHazardReport}
             onDeleteReport={(id) => {
               setHazards((prev) => prev.filter((h) => h.reportId !== id));
@@ -714,26 +719,26 @@ export function App() {
       {/* Toast Feedback */}
       {toast && (
         <div className="fixed bottom-24 inset-x-0 flex justify-center px-4 pointer-events-none z-[900]">
-          <div className="px-4 py-2.5 rounded-xl bg-[#092C64] text-white text-xs font-medium shadow-xl max-w-sm text-center">
+          <div className="px-4 py-2.5 rounded-xl bg-[#0D47A1] text-white text-xs font-medium shadow-xl max-w-sm text-center">
             {toast}
           </div>
         </div>
       )}
 
-      {/* Floating Variable-Width Pill Bottom Navigation (approved design) */}
-      {showBottomBar && (
+      {/* Floating White Pill Bottom Navigation (3D isometric icons) */}
+      {showBottomBar ? (
         <div className="pointer-events-none fixed bottom-0 inset-x-0 z-[500] flex flex-col items-center pb-safe px-4 pb-2">
           <nav
             aria-label="Primary navigation"
-            className="pointer-events-auto flex items-center gap-1.5 p-1.5 rounded-full bg-white/94 dark:bg-[#131E2E]/94 backdrop-blur-md border border-[#C9D8ED] dark:border-[#25364E] shadow-xl"
+            className="pointer-events-auto w-full max-w-[360px] flex items-center justify-between gap-1 p-1.5 rounded-full bg-white/95 dark:bg-[#131E2E]/95 backdrop-blur-md border border-[#DCE6F3] dark:border-[#25364E] shadow-[0_10px_30px_rgba(13,71,161,0.16)]"
           >
             {(
               [
-                { id: 'HOME' as const, label: 'Home', Icon: Home },
-                { id: 'EXPLORE' as const, label: 'Explore', Icon: Compass },
-                { id: 'REPORT' as const, label: 'Report', Icon: AlertTriangle },
+                { id: 'HOME' as const, label: 'Home', Iso: IsoNavHome },
+                { id: 'EXPLORE' as const, label: 'Explore', Iso: IsoNavExplore },
+                { id: 'REPORT' as const, label: 'Report', Iso: IsoNavReport },
               ] as const
-            ).map(({ id, label, Icon }) => {
+            ).map(({ id, label, Iso }) => {
               const selected = activeTab === id;
               return (
                 <button
@@ -747,21 +752,25 @@ export function App() {
                     }
                     setActiveTab(id);
                   }}
-                  className={`min-h-[44px] px-4 rounded-full flex items-center gap-2 text-xs font-semibold transition-all duration-200 cursor-pointer whitespace-nowrap ${
+                  className={`cursor-pointer transition-all duration-200 whitespace-nowrap ${
                     selected
-                      ? 'bg-[#005BDB] text-white shadow-sm'
-                      : 'text-[#465873] dark:text-[#BDC1C6] hover:bg-[#EAF3FF] dark:hover:bg-[#1B293D]'
+                      ? 'flex-[1.35] h-[48px] px-4 rounded-full bg-[#1A73E8] text-white shadow-md flex items-center justify-center gap-2 text-[13px] font-semibold'
+                      : 'flex-1 h-[48px] px-2 rounded-full text-[#5F6368] dark:text-[#BDC1C6] hover:bg-[#EBF3FF]/70 dark:hover:bg-[#1B293D] flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium'
                   }`}
                 >
-                  <Icon className="w-[18px] h-[18px]" strokeWidth={selected ? 2.4 : 1.9} />
+                  <Iso active={selected} size={selected ? 24 : 22} />
                   <span>{label}</span>
                 </button>
               );
             })}
           </nav>
 
-          <TeamAtsFooter className="pointer-events-auto mt-1 px-2.5 py-0.5 rounded-full bg-white/85 dark:bg-[#131E2E]/85 backdrop-blur-sm text-[10px]" />
+          <TeamAtsFooter className="pointer-events-auto mt-1 px-2.5 py-0.5 rounded-full bg-white/85 dark:bg-[#131E2E]/85 backdrop-blur-sm text-[10px] text-[#5F6368]" />
         </div>
+      ) : (
+        <footer className="shrink-0 bg-white dark:bg-[#131E2E] border-t border-[#E6EDF7] dark:border-[#25364E] pb-safe">
+          <TeamAtsFooter className="py-1.5 text-[11px] text-[#5F6368] dark:text-[#94A3B8]" />
+        </footer>
       )}
     </div>
   );

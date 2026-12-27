@@ -15,6 +15,7 @@ import {
   Sliders,
   Navigation,
 } from 'lucide-react';
+import { Iso3DAsset } from '../data/iconRegistry';
 import type {
   AppearanceMode,
   AppSettingsState,
@@ -201,7 +202,7 @@ export const SavedPlacesScreen: React.FC<{
         <div className="max-w-4xl mx-auto p-4 pb-12 space-y-3">
           {destinations.length === 0 ? (
             <div className="bg-white dark:bg-[#131E2E] rounded-2xl p-8 border border-[#C9D8ED] dark:border-[#25364E] text-center space-y-3">
-              <Bookmark className="w-8 h-8 text-[#7285A0] mx-auto" />
+              <Iso3DAsset id="saved_favourite" size={120} className="mx-auto" />
               <p className="font-semibold text-sm text-[#101C32] dark:text-white">
                 No saved places yet
               </p>
@@ -290,8 +291,11 @@ export const RecentSearchesScreen: React.FC<{
           </div>
         )}
         {entries.length === 0 ? (
-          <div className="bg-white dark:bg-[#131E2E] rounded-2xl p-8 border border-[#C9D8ED] dark:border-[#25364E] text-center text-sm text-[#465873] dark:text-[#BDC1C6]">
-            No recent searches yet.
+          <div className="bg-white dark:bg-[#131E2E] rounded-2xl p-8 border border-[#C9D8ED] dark:border-[#25364E] text-center space-y-2.5 text-sm text-[#465873] dark:text-[#BDC1C6]">
+            <Iso3DAsset id="recent_searches" size={120} className="mx-auto" />
+            <p className="font-semibold text-[#101C32] dark:text-white">
+              No recent searches yet.
+            </p>
           </div>
         ) : (
           <div className="bg-white dark:bg-[#131E2E] rounded-2xl border border-[#C9D8ED] dark:border-[#25364E] divide-y divide-[#E8F0FA] dark:divide-[#25364E]">

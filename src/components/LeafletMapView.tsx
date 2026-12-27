@@ -15,6 +15,8 @@ interface LeafletMapViewProps {
   showOsmTiles?: boolean;
   showTrafficOverlay?: boolean;
   pickerMode?: boolean;
+  navigationMode?: boolean;
+  recenterTrigger?: number;
   onViewportChanged?: (center: GeoPoint, zoom: number) => void;
   onMapClick?: (point: GeoPoint) => void;
   className?: string;
@@ -32,6 +34,8 @@ export const LeafletMapView: React.FC<LeafletMapViewProps> = ({
   showOsmTiles = true,
   showTrafficOverlay = false,
   pickerMode = false,
+  navigationMode = false,
+  recenterTrigger = 0,
   onViewportChanged,
   onMapClick,
   className = '',
@@ -110,11 +114,11 @@ export const LeafletMapView: React.FC<LeafletMapViewProps> = ({
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    const key = `${center.latitude.toFixed(4)}_${center.longitude.toFixed(4)}_${Math.round(zoom)}`;
+    const key = `${center.latitude.toFixed(4)}_${center.longitude.toFixed(4)}_${Math.round(zoom)}_${recenterTrigger}`;
     if (key === lastProgrammaticRef.current) return;
     lastProgrammaticRef.current = key;
     map.setView([center.latitude, center.longitude], zoom, { animate: true });
-  }, [center.latitude, center.longitude, zoom]);
+  }, [center.latitude, center.longitude, zoom, recenterTrigger]);
 
   // Render routes, pins, GPS dot, and hazards
   useEffect(() => {
@@ -141,43 +145,70 @@ export const LeafletMapView: React.FC<LeafletMapViewProps> = ({
       }).addTo(layer);
     });
 
-    // Draw selected route on top
+    // Resolve app theme tokens from CSS custom properties (respects Day & Night)
+    const rootStyle = getComputedStyle(document.documentElement);
+    const primaryLineColor =
+      rootStyle.getPropertyValue('--cr-primary-bold').trim() ||
+      rootStyle.getPropertyValue('--cr-primary').trim() ||
+      '#1A73E8';
+    const casingLineColor =
+      rootStyle.getPropertyValue('--cr-navy').trim() || '#0D47A1';
+    const surfaceColor =
+      rootStyle.getPropertyValue('--cr-surface').trim() || '#FFFFFF';
+
+    // Draw selected route on top with theme-derived casing/outline
     const selected = routes[selectedRouteIndex];
     if (selected && selected.geometry.length >= 2) {
       const latlngs = selected.geometry.map((p) => [p.latitude, p.longitude] as [number, number]);
       L.polyline(latlngs, {
-        color: '#092C64',
-        weight: 9,
-        opacity: 0.25,
+        color: casingLineColor,
+        weight: navigationMode ? 11 : 9,
+        opacity: navigationMode ? 0.36 : 0.25,
+        lineCap: 'round',
+        lineJoin: 'round',
       }).addTo(layer);
       L.polyline(latlngs, {
-        color: '#005BDB',
-        weight: 6,
-        opacity: 0.95,
+        color: primaryLineColor,
+        weight: navigationMode ? 7 : 6,
+        opacity: 0.96,
+        lineCap: 'round',
+        lineJoin: 'round',
       }).addTo(layer);
     }
 
-    // Fit bounds when routes change
-    if (selected && selected.geometry.length >= 2) {
+    // Fit bounds when routes change (skip during active navigation to keep driving view locked)
+    if (!navigationMode && selected && selected.geometry.length >= 2) {
       const bounds = L.latLngBounds(
         selected.geometry.map((p) => [p.latitude, p.longitude] as [number, number])
       );
       map.fitBounds(bounds, { padding: [48, 48], maxZoom: 15 });
     }
 
-    // User GPS marker
+    // User GPS marker (or directional navigation arrow in navigationMode)
     if (userGpsLocation) {
-      const gpsIcon = L.divIcon({
-        className: 'cr-gps-dot',
-        html: `<div style="position:relative;width:22px;height:22px;">
-          <div style="position:absolute;inset:0;border-radius:9999px;background:rgba(0,91,219,0.22);"></div>
-          <div style="position:absolute;inset:4px;border-radius:9999px;background:#005BDB;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.25);"></div>
-        </div>`,
-        iconSize: [22, 22],
-        iconAnchor: [11, 11],
-      });
+      const gpsIcon = navigationMode
+        ? L.divIcon({
+            className: 'cr-nav-puck',
+            html: `<div style="position:relative;width:36px;height:36px;display:flex;align-items:center;justify-content:center;">
+              <div style="position:absolute;inset:0;border-radius:9999px;background:${surfaceColor};box-shadow:0 4px 12px rgba(0,0,0,0.28);"></div>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="${primaryLineColor}" style="position:relative;z-index:1;">
+                <path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z"/>
+              </svg>
+            </div>`,
+            iconSize: [36, 36],
+            iconAnchor: [18, 18],
+          })
+        : L.divIcon({
+            className: 'cr-gps-dot',
+            html: `<div style="position:relative;width:22px;height:22px;">
+              <div style="position:absolute;inset:0;border-radius:9999px;background:rgba(0,91,219,0.22);"></div>
+              <div style="position:absolute;inset:4px;border-radius:9999px;background:${primaryLineColor};border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.25);"></div>
+            </div>`,
+            iconSize: [22, 22],
+            iconAnchor: [11, 11],
+          });
       L.marker([userGpsLocation.latitude, userGpsLocation.longitude], { icon: gpsIcon })
-        .bindTooltip('Your location')
+        .bindTooltip(navigationMode ? 'Current position' : 'Your location')
         .addTo(layer);
     }
 
@@ -223,7 +254,7 @@ export const LeafletMapView: React.FC<LeafletMapViewProps> = ({
         )
         .addTo(layer);
     });
-  }, [routes, selectedRouteIndex, userGpsLocation, startLocation, destinationLocation, hazards, showTrafficOverlay]);
+  }, [routes, selectedRouteIndex, userGpsLocation, startLocation, destinationLocation, hazards, showTrafficOverlay, navigationMode]);
 
   return (
     <div className={`relative w-full h-full overflow-hidden ${className}`}>

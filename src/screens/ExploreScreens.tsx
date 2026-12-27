@@ -33,9 +33,30 @@ import {
 } from '../data/catalog';
 import { distanceInKm, formatDistanceKm } from '../utils/formatters';
 import { fetchOverpassNearby } from '../services/providers';
-import { ContextRouteBrand, GenderAvatar } from '../components/BrandAndIcons';
+import { Iso3DAsset } from '../data/iconRegistry';
+const PRIMARY_EXPLORE_CATEGORY_IDS: ExploreCategoryId[] = [
+  'tourist_places',
+  'temples_pilgrimage',
+  'hill_stations',
+  'beaches',
+  'waterfalls',
+  'historical_places',
+  'forts_heritage',
+  'nature_wildlife',
+  'lakes_parks',
+  'weekend_getaways',
+  'family_destinations',
+  'nearby_places',
+];
 
-/* ── Explore Home (Screen 12) ── */
+const REGION_CHIPS: { id: IndiaRegion; label: string }[] = [
+  { id: 'NORTH', label: 'North India' },
+  { id: 'SOUTH', label: 'South India' },
+  { id: 'WEST', label: 'West India' },
+  { id: 'EAST', label: 'East India' },
+];
+
+/* ── Explore Home (High-fidelity upgrade) ── */
 export const ExploreHomeScreen: React.FC<{
   savedIds: string[];
   displayName: string;
@@ -49,7 +70,6 @@ export const ExploreHomeScreen: React.FC<{
 }> = ({
   savedIds,
   displayName,
-  avatarColorIndex,
   photoDataUrl,
   onToggleSave,
   onOpenCategory,
@@ -58,8 +78,30 @@ export const ExploreHomeScreen: React.FC<{
   onOpenProfile,
 }) => {
   const [query, setQuery] = useState('');
-  const featured = useMemo(() => DESTINATIONS.filter((d) => d.isFeatured), []);
-  const moreDestinations = useMemo(() => DESTINATIONS.filter((d) => !d.isFeatured).slice(0, 6), []);
+  const [selectedRegion, setSelectedRegion] = useState<IndiaRegion | null>(null);
+
+  const primaryCategories = useMemo(
+    () =>
+      PRIMARY_EXPLORE_CATEGORY_IDS.map((id) =>
+        EXPLORE_CATEGORIES.find((c) => c.id === id)
+      ).filter((c): c is (typeof EXPLORE_CATEGORIES)[number] => Boolean(c)),
+    []
+  );
+
+  const featuredDestinations = useMemo(() => {
+    const priorityIds = ['dest_taj_mahal', 'dest_munnar', 'dest_hampi', 'dest_jaipur', 'dest_varanasi'];
+    const ordered = priorityIds
+      .map((id) => DESTINATIONS.find((d) => d.destinationId === id))
+      .filter((d): d is Destination => Boolean(d));
+    return ordered.length > 0 ? ordered : DESTINATIONS.slice(0, 5);
+  }, []);
+
+  const regionDestinations = useMemo(() => {
+    if (!selectedRegion) return [];
+    return DESTINATIONS.filter((d) => d.region === selectedRegion).slice(0, 6);
+  }, [selectedRegion]);
+
+  const initialLetter = (displayName.trim()[0] || 'T').toUpperCase();
 
   const searchResults = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -78,73 +120,80 @@ export const ExploreHomeScreen: React.FC<{
   }, [query]);
 
   return (
-    <div className="flex flex-col h-full overflow-y-auto cr-scroll bg-[#F5F8FC] dark:bg-[#0D1520] pb-28">
-      {/* Photographic Hero Header */}
-      <div className="relative overflow-hidden cr-premium-hero px-4 pt-5 pb-10">
+    <div className="flex flex-col h-full overflow-y-auto cr-scroll bg-[#F5F7FA] dark:bg-[#0D1520] pb-32">
+      {/* Seamless Continuous Royal Blue Header */}
+      <div className="relative overflow-hidden cr-seamless-header px-5 pt-6 pb-14 shrink-0">
         <img
           src="/assets/img_dest_taj_mahal.jpg"
           alt=""
           aria-hidden="true"
-          className="absolute inset-0 w-full h-full object-cover opacity-22 mix-blend-luminosity"
+          referrerPolicy="no-referrer"
+          className="absolute inset-0 w-full h-full object-cover object-center opacity-60"
         />
-        <div className="relative max-w-6xl mx-auto space-y-5">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <ContextRouteBrand onBlue className="text-xl block" />
-              <p className="text-xs text-[#EAF3FF] mt-0.5">
-                Discover amazing places across India
-              </p>
+        <div className="absolute inset-0 cr-explore-overlay" />
+        <div className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-b from-transparent to-[#F5F7FA]/35 dark:to-[#0D1520]/50 pointer-events-none" />
+
+        <div className="relative max-w-4xl mx-auto">
+          <div className="flex items-start justify-between gap-3">
+            <div className="space-y-1">
+              <div className="font-display text-[19px] leading-tight tracking-tight drop-shadow-xs">
+                <span className="font-bold text-white">ContextRoute </span>
+                <span className="font-medium text-[#8EC5FF]">AI</span>
+              </div>
+              <h1 className="font-display font-bold text-[32px] leading-tight text-white tracking-tight pt-0.5 drop-shadow-xs">
+                Explore
+              </h1>
             </div>
+
             <button
               type="button"
               onClick={onOpenProfile}
               aria-label="Open Profile"
-              className="w-11 h-11 rounded-full bg-[#092C64]/50 border border-white/80 flex items-center justify-center cursor-pointer"
+              className="w-11 h-11 rounded-full bg-white text-[#0D47A1] shadow-[0_4px_14px_rgba(13,71,161,0.28)] flex items-center justify-center font-display font-bold text-base overflow-hidden shrink-0 cursor-pointer hover:scale-105 transition-transform"
             >
-              <GenderAvatar
-                displayName={displayName}
-                genderOverride={avatarColorIndex}
-                photoDataUrl={photoDataUrl}
-                size={34}
-              />
+              {photoDataUrl ? (
+                <img
+                  src={photoDataUrl}
+                  alt={displayName || 'Profile'}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <span>{initialLetter}</span>
+              )}
             </button>
-          </div>
-
-          <div className="max-w-xl">
-            <h1 className="font-display font-bold text-3xl text-white tracking-tight">
-              Explore India
-            </h1>
-            <p className="text-sm text-[#EAF3FF] mt-1">
-              Curated landmarks, pilgrimage corridors, hill stations, beaches, and nearby essentials.
-            </p>
-          </div>
-
-          <div className="max-w-2xl flex items-center gap-2.5 bg-white dark:bg-[#131E2E] rounded-[28px] px-4 py-3 shadow-lg border border-[#C9D8ED] dark:border-[#25364E]">
-            <Search className="w-5 h-5 text-[#005BDB] dark:text-[#8AB4F8] shrink-0" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search destinations or places"
-              className="flex-1 bg-transparent text-sm text-[#101C32] dark:text-white placeholder:text-[#7285A0] focus:outline-none"
-            />
-            {query && (
-              <button
-                type="button"
-                onClick={() => setQuery('')}
-                aria-label="Clear search"
-                className="p-1 text-[#7285A0] hover:text-[#101C32] dark:hover:text-white cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            )}
           </div>
         </div>
       </div>
 
-      <div className="max-w-6xl mx-auto w-full px-4 -mt-4 space-y-8">
+      {/* Elevated White Pill-Shaped Search Bar */}
+      <div className="relative z-10 max-w-4xl w-full mx-auto px-5 -mt-7">
+        <div className="flex items-center gap-3 bg-white dark:bg-[#131E2E] rounded-full px-5 py-3.5 shadow-[0_8px_24px_rgba(13,71,161,0.14)]">
+          <Search className="w-5 h-5 text-[#1A73E8] dark:text-[#8AB4F8] shrink-0" strokeWidth={2.3} />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search destinations or places"
+            className="flex-1 bg-transparent text-[15px] text-[#101C32] dark:text-white placeholder:text-[#5F6368] dark:placeholder:text-[#94A3B8] focus:outline-none"
+          />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery('')}
+              aria-label="Clear search"
+              className="p-1 text-[#5F6368] hover:text-[#101C32] dark:hover:text-white cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div className="max-w-4xl mx-auto w-full px-5 pt-6 space-y-7">
         {searchResults ? (
-          <section className="bg-white dark:bg-[#131E2E] rounded-2xl p-4 border border-[#C9D8ED] dark:border-[#25364E] space-y-4">
+          <section className="space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="font-display font-semibold text-base text-[#101C32] dark:text-white">
                 Search Results ({searchResults.cats.length + searchResults.dests.length})
@@ -152,23 +201,23 @@ export const ExploreHomeScreen: React.FC<{
               <button
                 type="button"
                 onClick={() => setQuery('')}
-                className="text-xs font-medium text-[#005BDB] dark:text-[#8AB4F8] hover:underline cursor-pointer"
+                className="text-xs font-semibold text-[#1A73E8] dark:text-[#8AB4F8] hover:underline cursor-pointer"
               >
                 Clear search
               </button>
             </div>
 
             {searchResults.cats.length === 0 && searchResults.dests.length === 0 ? (
-              <div className="py-10 text-center space-y-1">
+              <div className="py-10 bg-white dark:bg-[#131E2E] rounded-[16px] shadow-[0_4px_16px_rgba(0,0,0,0.04)] text-center space-y-1">
                 <p className="font-semibold text-sm text-[#101C32] dark:text-white">
                   No matching places found
                 </p>
-                <p className="text-xs text-[#465873] dark:text-[#BDC1C6]">
+                <p className="text-xs text-[#5F6368] dark:text-[#BDC1C6]">
                   Try searching an Indian city, temple, hill station, beach, waterfall, or fort.
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 {searchResults.dests.map((dest) => (
                   <DestinationCard
                     key={dest.destinationId}
@@ -185,21 +234,18 @@ export const ExploreHomeScreen: React.FC<{
                     onClick={() =>
                       cat.id === 'nearby_places' ? onOpenNearby() : onOpenCategory(cat.id)
                     }
-                    className="group text-left bg-[#F5F8FC] dark:bg-[#1B293D] rounded-2xl overflow-hidden border border-[#C9D8ED] dark:border-[#25364E] cursor-pointer"
+                    className="group relative aspect-[4/3.2] rounded-[16px] overflow-hidden text-left shadow-[0_4px_16px_rgba(0,0,0,0.06)] cursor-pointer"
                   >
-                    <div className="aspect-[4/3] overflow-hidden">
-                      <img
-                        src={cat.imageUrl}
-                        alt={cat.title}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                      />
-                    </div>
-                    <div className="p-3">
-                      <p className="text-[11px] text-[#465873] dark:text-[#BDC1C6]">Category</p>
-                      <p className="font-display font-semibold text-sm text-[#101C32] dark:text-white">
-                        {cat.title}
-                      </p>
-                    </div>
+                    <img
+                      src={cat.imageUrl}
+                      alt={cat.title}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+                    <span className="absolute bottom-3 left-3.5 right-3 font-display font-semibold text-[15px] leading-snug text-white">
+                      {cat.title}
+                    </span>
                   </button>
                 ))}
               </div>
@@ -207,75 +253,144 @@ export const ExploreHomeScreen: React.FC<{
           </section>
         ) : (
           <>
-            {/* Featured Destinations */}
-            <section className="space-y-3">
-              <h2 className="font-display font-semibold text-lg text-[#101C32] dark:text-white">
-                Featured Destinations
-              </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {featured.map((dest) => (
-                  <DestinationCard
-                    key={dest.destinationId}
-                    dest={dest}
-                    isSaved={savedIds.includes(dest.destinationId)}
-                    onToggleSave={() => onToggleSave(dest.destinationId)}
-                    onOpen={() => onOpenDestination(dest.destinationId)}
-                  />
-                ))}
-              </div>
-            </section>
-
-            {/* Discover by Category */}
-            <section className="space-y-3">
-              <h2 className="font-display font-semibold text-lg text-[#101C32] dark:text-white">
+            {/* Discover by Category: 12 Real Photo Cards */}
+            <section className="space-y-3.5">
+              <h2 className="font-display font-bold text-[20px] tracking-tight text-[#1A1A1A] dark:text-white">
                 Discover by Category
               </h2>
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5">
-                {EXPLORE_CATEGORIES.map((cat) => (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5">
+                {primaryCategories.map((cat) => (
                   <button
                     key={cat.id}
                     type="button"
                     onClick={() =>
                       cat.id === 'nearby_places' ? onOpenNearby() : onOpenCategory(cat.id)
                     }
-                    className="group text-left bg-white dark:bg-[#131E2E] rounded-2xl overflow-hidden border border-[#C9D8ED] dark:border-[#25364E] hover:border-[#005BDB] transition-colors cursor-pointer"
+                    className="group relative aspect-[4/3.35] rounded-[16px] overflow-hidden text-left shadow-[0_4px_16px_rgba(0,0,0,0.08)] bg-[#E8F0FA] dark:bg-[#1B293D] cursor-pointer active:scale-[0.98] transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1A73E8]"
                   >
-                    <div className="aspect-[4/3] overflow-hidden bg-[#E8F0FA] dark:bg-[#1B293D]">
-                      <img
-                        src={cat.imageUrl}
-                        alt={cat.title}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                      />
-                    </div>
-                    <div className="p-3">
-                      <h3 className="font-display font-semibold text-sm text-[#101C32] dark:text-white line-clamp-1">
-                        {cat.title}
-                      </h3>
-                      <p className="text-xs text-[#465873] dark:text-[#BDC1C6] line-clamp-1 mt-0.5">
-                        {cat.subtitle}
-                      </p>
-                    </div>
+                    <img
+                      src={cat.imageUrl}
+                      alt={cat.title}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                    <span className="absolute bottom-3 left-3.5 right-3 font-display font-bold text-[14.5px] leading-tight text-white drop-shadow-sm">
+                      {cat.title}
+                    </span>
                   </button>
                 ))}
               </div>
             </section>
 
-            {/* More to Discover */}
-            <section className="space-y-3">
-              <h2 className="font-display font-semibold text-lg text-[#101C32] dark:text-white">
+            {/* Featured Destinations: Horizontal Scroll Cards */}
+            <section className="space-y-3.5">
+              <div className="flex items-center justify-between">
+                <h2 className="font-display font-bold text-[20px] tracking-tight text-[#1A1A1A] dark:text-white">
+                  Featured Destinations
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => onOpenCategory('tourist_places')}
+                  className="text-xs font-semibold text-[#1A73E8] dark:text-[#8AB4F8] hover:underline cursor-pointer"
+                >
+                  See all
+                </button>
+              </div>
+
+              <div className="flex gap-3.5 overflow-x-auto no-scrollbar pb-1 -mx-5 px-5 snap-x">
+                {featuredDestinations.map((dest) => {
+                  const isSaved = savedIds.includes(dest.destinationId);
+                  return (
+                    <article
+                      key={dest.destinationId}
+                      onClick={() => onOpenDestination(dest.destinationId)}
+                      className="group relative w-[252px] sm:w-[272px] shrink-0 snap-start rounded-[16px] overflow-hidden bg-white dark:bg-[#131E2E] shadow-[0_4px_16px_rgba(0,0,0,0.06)] cursor-pointer transition-transform active:scale-[0.99]"
+                    >
+                      <div className="relative h-[162px] bg-[#E8F0FA] dark:bg-[#1B293D] overflow-hidden">
+                        <img
+                          src={dest.images[0]}
+                          alt={dest.destinationName}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onToggleSave(dest.destinationId);
+                          }}
+                          aria-label={isSaved ? 'Remove from saved places' : 'Save place'}
+                          className="absolute top-2.5 right-2.5 w-9 h-9 rounded-full bg-black/40 backdrop-blur-xs text-white flex items-center justify-center hover:bg-black/60 transition-colors cursor-pointer"
+                        >
+                          {isSaved ? (
+                            <BookmarkCheck className="w-4 h-4 text-[#8EC5FF]" />
+                          ) : (
+                            <Bookmark className="w-4 h-4" />
+                          )}
+                        </button>
+                        <div className="absolute bottom-3 left-3.5 right-3.5 text-white">
+                          <h3 className="font-display font-bold text-[16px] leading-snug line-clamp-1">
+                            {dest.destinationName}
+                          </h3>
+                          <p className="text-[12.5px] text-white/90 flex items-center gap-1 mt-0.5 truncate">
+                            <MapPin className="w-3.5 h-3.5 shrink-0" />
+                            <span className="truncate">
+                              {dest.city}, {dest.state}
+                            </span>
+                          </p>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* More to Discover: Horizontal Region Pill Chips */}
+            <section className="space-y-3.5">
+              <h2 className="font-display font-bold text-[19px] tracking-tight text-[#101C32] dark:text-white">
                 More to Discover
               </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {moreDestinations.map((dest) => (
-                  <DestinationCard
-                    key={dest.destinationId}
-                    dest={dest}
-                    isSaved={savedIds.includes(dest.destinationId)}
-                    onToggleSave={() => onToggleSave(dest.destinationId)}
-                    onOpen={() => onOpenDestination(dest.destinationId)}
-                  />
-                ))}
+              <div className="flex gap-2.5 overflow-x-auto no-scrollbar pb-1 -mx-5 px-5">
+                {REGION_CHIPS.map((chip) => {
+                  const active = selectedRegion === chip.id;
+                  return (
+                    <button
+                      key={chip.id}
+                      type="button"
+                      onClick={() => setSelectedRegion((prev) => (prev === chip.id ? null : chip.id))}
+                      className={`h-11 px-4 rounded-full text-[13.5px] font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-all cursor-pointer shadow-[0_2px_10px_rgba(0,0,0,0.04)] ${
+                        active
+                          ? 'bg-[#1A73E8] text-white shadow-[0_4px_14px_rgba(26,115,232,0.28)]'
+                          : 'bg-white dark:bg-[#131E2E] text-[#101C32] dark:text-white border border-[#DCE6F3] dark:border-[#25364E] hover:border-[#1A73E8]'
+                      }`}
+                    >
+                      <Compass
+                        className={`w-4 h-4 ${
+                          active ? 'text-white' : 'text-[#1A73E8] dark:text-[#8AB4F8]'
+                        }`}
+                      />
+                      <span>{chip.label}</span>
+                    </button>
+                  );
+                })}
               </div>
+
+              {selectedRegion && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
+                  {regionDestinations.map((dest) => (
+                    <DestinationCard
+                      key={dest.destinationId}
+                      dest={dest}
+                      isSaved={savedIds.includes(dest.destinationId)}
+                      onToggleSave={() => onToggleSave(dest.destinationId)}
+                      onOpen={() => onOpenDestination(dest.destinationId)}
+                    />
+                  ))}
+                </div>
+              )}
             </section>
           </>
         )}
@@ -846,8 +961,16 @@ export const NearbyPlacesScreen: React.FC<{
                       key={place.placeId}
                       className="bg-white dark:bg-[#131E2E] rounded-2xl p-4 border border-[#C9D8ED] dark:border-[#25364E] flex items-center justify-between gap-3"
                     >
-                      <div className="min-w-0 flex-1 flex items-start gap-3">
-                        <MapPin className="w-4 h-4 text-[#005BDB] dark:text-[#8AB4F8] mt-1 shrink-0" />
+                      <div className="min-w-0 flex-1 flex items-center gap-3">
+                        {place.category === 'FUEL_STATIONS' ? (
+                          <Iso3DAsset id="fuel_ev_station" size={48} />
+                        ) : place.category === 'PARKING' ? (
+                          <Iso3DAsset id="nearby_parking" size={48} />
+                        ) : place.category === 'RESTAURANTS_FOOD' ? (
+                          <Iso3DAsset id="nearby_restaurant" size={48} />
+                        ) : (
+                          <MapPin className="w-4 h-4 text-[#005BDB] dark:text-[#8AB4F8] shrink-0" />
+                        )}
                         <div className="min-w-0">
                           <p className="text-sm font-semibold text-[#101C32] dark:text-white truncate">
                             {place.name}

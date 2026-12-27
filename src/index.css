@@ -16,30 +16,37 @@
 }
 
 :root {
-  --cr-primary: #005BDB;
-  --cr-navy: #092C64;
-  --cr-blue-mid: #10458E;
-  --cr-blue-light: #126AD3;
-  --cr-primary-container: #EAF3FF;
-  --cr-bg: #F5F8FC;
+  --cr-primary: #1A73E8;
+  --cr-primary-bold: #0066FF;
+  --cr-navy: #0D47A1;
+  --cr-blue-mid: #1565C0;
+  --cr-blue-light: #1976D2;
+  --cr-primary-container: #EBF3FF;
+  --cr-bg: #F4F6FA;
   --cr-surface: #FFFFFF;
   --cr-surface-variant: #E8F0FA;
   --cr-surface-container: #EFF4FC;
   --cr-text: #101C32;
-  --cr-text-muted: #465873;
+  --cr-text-muted: #5F6368;
   --cr-outline: #7285A0;
-  --cr-outline-variant: #C9D8ED;
-  --cr-error: #B42318;
+  --cr-outline-variant: #DCE6F3;
+  --cr-error: #C62828;
+  --cr-error-bright: #D32F2F;
   --cr-error-container: #FEE4E2;
   --cr-error-on-container: #7A271A;
+  --cr-traffic-free: #2E7D32;
+  --cr-traffic-moderate: #F57C00;
+  --cr-traffic-heavy: #D32F2F;
+  --cr-traffic-severe: #880E4F;
 }
 
 .dark {
   --cr-primary: #8AB4F8;
-  --cr-navy: #092C64;
-  --cr-blue-mid: #0F2544;
-  --cr-blue-light: #174EA6;
-  --cr-primary-container: #174EA6;
+  --cr-primary-bold: #60A5FA;
+  --cr-navy: #0A2E6B;
+  --cr-blue-mid: #0F3B82;
+  --cr-blue-light: #1552B0;
+  --cr-primary-container: #173463;
   --cr-bg: #0D1520;
   --cr-surface: #131E2E;
   --cr-surface-variant: #172233;
@@ -49,6 +56,7 @@
   --cr-outline: #4B5E78;
   --cr-outline-variant: #25364E;
   --cr-error: #F97066;
+  --cr-error-bright: #EF4444;
   --cr-error-container: #3D1A18;
   --cr-error-on-container: #FEE4E2;
 }
@@ -56,7 +64,8 @@
 @layer base {
   html, body, #root {
     height: 100%;
-    font-family: "Inter", system-ui, -apple-system, sans-serif;
+    font-family: "Inter", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    background-color: var(--cr-bg);
   }
 
   h1, h2, h3, h4, .font-display {
@@ -64,27 +73,136 @@
   }
 }
 
-.cr-premium-header {
-  background: linear-gradient(90deg, #092C64 0%, #10458E 50%, #092C64 100%);
+.cr-premium-header,
+.cr-seamless-header {
+  background: linear-gradient(180deg, #0B439E 0%, #1256B8 58%, #1A68CC 100%);
+  border-bottom: none;
+}
+
+.cr-header-fade-report {
+  background: linear-gradient(
+    180deg,
+    #0B439E 0px,
+    #1256B8 72px,
+    #2B73CF 114px,
+    #C7DDF6 146px,
+    #F4F6FA 174px
+  );
+}
+
+.dark .cr-header-fade-report {
+  background: linear-gradient(
+    180deg,
+    #092F73 0px,
+    #0F3E8E 78px,
+    #164C9E 124px,
+    #0D1520 176px
+  );
+}
+
+.cr-header-fade-emergency {
+  background: linear-gradient(
+    180deg,
+    #0B439E 0px,
+    #1256B8 92px,
+    #1D69CC 148px,
+    #77ACE8 206px,
+    #F4F6FA 250px
+  );
+}
+
+.dark .cr-header-fade-emergency {
+  background: linear-gradient(
+    180deg,
+    #092F73 0px,
+    #0F3E8E 98px,
+    #1750A8 158px,
+    #0D1520 250px
+  );
+}
+
+.cr-wizard-header {
+  background: linear-gradient(180deg, #0D47A1 0%, #1565C0 50%, #1976D2 80%, #5B9EE8 93%, #F4F6FA 100%);
+  border-bottom: none;
+}
+
+.dark .cr-wizard-header {
+  background: linear-gradient(180deg, #0A2E6B 0%, #0F3B82 50%, #1552B0 82%, #0D1520 100%);
+}
+
+.cr-explore-overlay {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(13, 71, 161, 0.72) 0%,
+      rgba(13, 71, 161, 0.20) 58%,
+      rgba(21, 101, 192, 0.48) 100%
+    ),
+    linear-gradient(
+      90deg,
+      rgba(13, 71, 161, 0.96) 0%,
+      rgba(21, 101, 192, 0.84) 38%,
+      rgba(21, 101, 192, 0.34) 72%,
+      rgba(21, 101, 192, 0.14) 100%
+    );
 }
 
 .cr-premium-hero {
-  background: linear-gradient(180deg, #092C64 0%, #10458E 30%, #126AD3 63%, #4295ED 82%, #F5F8FC 100%);
+  background: linear-gradient(180deg, #0D47A1 0%, #1565C0 40%, #1976D2 74%, #F4F6FA 100%);
 }
 
 .dark .cr-premium-hero {
-  background: linear-gradient(180deg, #092C64 0%, #0E2A55 38%, #133B78 68%, #0D1520 100%);
+  background: linear-gradient(180deg, #0A2E6B 0%, #0F3B82 42%, #1552B0 74%, #0D1520 100%);
 }
 
 .cr-home-scrim {
   background: linear-gradient(
     180deg,
-    #092C64 0%,
-    rgba(7, 83, 182, 0.90) 32%,
-    rgba(35, 125, 229, 0.52) 58%,
-    rgba(54, 139, 231, 0.12) 82%,
-    rgba(54, 139, 231, 0) 100%
+    #0D47A1 0%,
+    rgba(21, 101, 192, 0.90) 34%,
+    rgba(25, 118, 210, 0.50) 60%,
+    rgba(25, 118, 210, 0.12) 82%,
+    rgba(25, 118, 210, 0) 100%
   );
+}
+
+@keyframes crIndeterminate {
+  0% {
+    transform: translateX(-100%);
+  }
+  50% {
+    transform: translateX(45%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.cr-progress-indeterminate {
+  animation: crIndeterminate 1.45s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes crSirenPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+}
+
+.cr-siren-pulse {
+  animation: crSirenPulse 1.8s ease-in-out infinite;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 .leaflet-container {
