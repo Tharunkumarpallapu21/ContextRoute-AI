@@ -295,6 +295,8 @@ fun LocationSearchScreen(
                                     uiState = uiState,
                                     onOpenTargetSearch = onOpenTargetSearch,
                                     onSwapLocations = onSwapLocations,
+                                    onUseGps = rememberGpsAction(uiState.gpsStatus, onLocationPermissionResult, onUseCurrentGps),
+                                    onPickDestination = { onOpenMapPicker(LocationSearchTarget.DESTINATION) },
                                     onNextStep = { onWizardStepChange(2) },
                                     modifier = Modifier.fillMaxSize()
                                 )
@@ -362,14 +364,7 @@ private fun FocusedLocationSearchView(
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
 
-    val permissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestMultiplePermissions()
-    ) { perms ->
-        val granted = perms[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
-            perms[Manifest.permission.ACCESS_COARSE_LOCATION] == true
-        onLocationPermissionResult(granted)
-        if (granted) onUseCurrentGps()
-    }
+    val useGps = rememberGpsAction(uiState.gpsStatus, onLocationPermissionResult, onUseCurrentGps)
 
     LaunchedEffect(target) {
         delay(120L)
@@ -454,18 +449,7 @@ private fun FocusedLocationSearchView(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .clickable {
-                            if (uiState.gpsStatus == GpsBannerStatus.PermissionDenied) {
-                                permissionLauncher.launch(
-                                    arrayOf(
-                                        Manifest.permission.ACCESS_FINE_LOCATION,
-                                        Manifest.permission.ACCESS_COARSE_LOCATION
-                                    )
-                                )
-                            } else {
-                                onUseCurrentGps()
-                            }
-                        }
+                        .clickable(onClick = useGps)
                         .testTag("use_current_gps_option"),
                     shape = RoundedCornerShape(12.dp),
                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
@@ -1219,9 +1203,37 @@ private fun LocationSlotButton(
 }
 
 @Composable
+private fun rememberGpsAction(
+    status: GpsBannerStatus,
+    onLocationPermissionResult: (Boolean) -> Unit,
+    onUseCurrentGps: () -> Unit
+): () -> Unit {
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { perms ->
+        val granted = perms[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+            perms[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        onLocationPermissionResult(granted)
+        if (granted) onUseCurrentGps()
+    }
+
+    return {
+        if (status == GpsBannerStatus.PermissionDenied) {
+            permissionLauncher.launch(
+                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+            )
+        } else {
+            onUseCurrentGps()
+        }
+    }
+}
+
+@Composable
 private fun Step1LocationDestinationContent(
     uiState: RoutePlannerUiState,
     onOpenTargetSearch: (LocationSearchTarget) -> Unit,
+    onUseGps: () -> Unit,
+    onPickDestination: () -> Unit,
     onSwapLocations: () -> Unit,
     onNextStep: () -> Unit,
     modifier: Modifier = Modifier
@@ -1287,6 +1299,19 @@ private fun Step1LocationDestinationContent(
                             contentDescription = stringResource(R.string.swap_locations_desc),
                             tint = MaterialTheme.colorScheme.primary
                         )
+                    }
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = onUseGps, modifier = Modifier.testTag("journey_use_gps")) {
+                        Icon(Icons.Filled.MyLocation, null, Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Use GPS")
+                    }
+                    TextButton(onClick = onPickDestination, modifier = Modifier.testTag("journey_pick_destination")) {
+                        Icon(Icons.Outlined.Map, null, Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Pick on map")
                     }
                 }
 

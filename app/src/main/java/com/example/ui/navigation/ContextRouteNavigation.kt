@@ -1002,7 +1002,7 @@ fun ContextRouteBottomBar(
 }
 
 @Composable
-private fun TeamAtsFooterBar() {
+internal fun TeamAtsFooterBar() {
     Column(
         modifier = Modifier
             .fillMaxWidth()

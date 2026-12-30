@@ -61,7 +61,9 @@ import androidx.compose.material3.rememberStandardBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import com.example.navigation.NavigationForegroundService
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -112,7 +114,8 @@ fun LiveNavigationScreen(
     val context = LocalContext.current
     var isFollowingUser by remember { mutableStateOf(true) }
     var routeOverviewRequest by remember { mutableStateOf(0) }
-    var voiceMuted by remember { mutableStateOf(false) }
+    // A notification can mute ongoing speech even when the activity is stopped.
+    val voiceMuted by NavigationForegroundService.voiceMuted.collectAsState()
     var reportSheetVisible by remember { mutableStateOf(false) }
     var sheetMode by remember { mutableStateOf(NavigationSheetMode.MENU) }
     var directionsQuery by remember { mutableStateOf("") }
@@ -145,6 +148,7 @@ fun LiveNavigationScreen(
     }
     LaunchedEffect(currentStep?.instruction, voiceMuted, textToSpeechReady) {
         val instruction = currentStep?.instruction
+        if (voiceMuted) textToSpeech.stop()
         if (!voiceMuted && textToSpeechReady && !instruction.isNullOrBlank()) {
             textToSpeech.speak(instruction, TextToSpeech.QUEUE_FLUSH, null, "route-step")
         }
@@ -420,7 +424,7 @@ fun LiveNavigationScreen(
                 icon = if (voiceMuted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
                 contentDescription = if (voiceMuted) "Unmute voice guidance" else "Mute voice guidance",
                 tint = NavigationText,
-                onClick = { voiceMuted = !voiceMuted }
+                onClick = { NavigationForegroundService.toggleVoice() }
             )
             NavigationFloatingButton(
                 icon = Icons.AutoMirrored.Rounded.AltRoute,

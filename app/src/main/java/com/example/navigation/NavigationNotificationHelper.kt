@@ -66,6 +66,7 @@ object NavigationNotificationHelper {
     const val CHANNEL_ID = "active_navigation_channel"
     const val CHANNEL_NAME = "Turn-by-Turn Navigation"
     const val NOTIFICATION_ID = 2001
+    const val ACTION_TOGGLE_VOICE = "com.example.ACTION_TOGGLE_VOICE"
     const val ACTION_EXIT_NAVIGATION = "com.example.ACTION_EXIT_NAVIGATION"
 
     fun createNotificationChannel(context: Context) {
@@ -107,6 +108,13 @@ object NavigationNotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val voiceIntent = PendingIntent.getService(
+            context,
+            2,
+            Intent(context, NavigationForegroundService::class.java).setAction(ACTION_TOGGLE_VOICE),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val voiceLabel = if (NavigationForegroundService.voiceMuted.value) "Unmute voice" else "Mute voice"
         val largeIconBitmap = createManeuverBitmap(state.maneuverIconType)
         val primaryBlue = 0xFF005BDB.toInt()
 
@@ -124,6 +132,7 @@ object NavigationNotificationHelper {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(contentIntent)
             .addAction(R.drawable.ic_contextroute_logo, "Exit navigation", exitIntent)
+            .addAction(R.drawable.ic_contextroute_logo, voiceLabel, voiceIntent)
 
         if (Build.VERSION.SDK_INT >= 36) {
             runCatching {
