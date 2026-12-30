@@ -36,3 +36,9 @@ The PDF embeds 30 portraits at approximately 390 × 844. Pages rendered at 2× a
 |28|SettingsDataHelpScreens settings|Appearance and map controls|
 |29|SettingsDataHelpScreens offline|Storage totals and clear actions|
 |30|SettingsDataHelpScreens help|Logo and privacy information|
+
+## Reproducing host renders
+
+Run `./gradlew testDebugUnitTest --rerun-tasks` to regenerate the 30 PNG files under `app/build/portraits`. Rerunning matters because a cached unit test result does not restore screenshot side effects. The two render tests use API 34 Robolectric native graphics. MapLibre uses its Compose inspection fallback for the host. Route preview uses an offline state. The notification uses framework RemoteViews and the PiP render shows only the constrained component.
+
+Run `python tools/portrait_ssim.py /path/to/ContextRoute_AI_All_Screens_copy.pdf` from the project root to score the comparable portraits. Python packages are only required for this optional comparison. The catalogue is supplied separately. See [results](visual-report.md) and [architecture review](architecture-review.md). No device verification is implied.
