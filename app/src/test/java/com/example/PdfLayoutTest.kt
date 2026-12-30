@@ -1,6 +1,11 @@
 package com.example
 
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalInspectionMode
+import com.example.ui.navigation.RoutePlannerUiState
+import com.example.ui.home.HomeMapScreen
+import com.example.data.model.AppSettingsState
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
@@ -62,5 +67,38 @@ class PdfLayoutTest {
         compose.runOnIdle { enabled.value = true }
         next.performClick()
         compose.runOnIdle { assertEquals(1, calls) }
+    }
+
+    @Test
+    fun homeMapShortcutsDispatchIndependently() {
+        var toggles = 0
+        var emergencyOpens = 0
+        compose.setContent {
+            ContextRouteTheme {
+                CompositionLocalProvider(LocalInspectionMode provides true) {
+                    HomeMapScreen(
+                        uiState = RoutePlannerUiState(),
+                        settings = AppSettingsState(),
+                        onViewportChanged = { _, _ -> },
+                        onZoomIn = {},
+                        onZoomOut = {},
+                        onRecenter = {},
+                        onOpenSearch = {},
+                        onOpenProfile = {},
+                        onLocationPermissionResult = {},
+                        onRetryGps = {},
+                        onToggleTraffic = { toggles++ },
+                        onOpenEmergency = { emergencyOpens++ }
+                    )
+                }
+            }
+        }
+        compose.onNodeWithTag("home_toggle_traffic").assertIsDisplayed().performClick()
+        compose.runOnIdle {
+            assertEquals(1, toggles)
+            assertEquals(0, emergencyOpens)
+        }
+        compose.onNodeWithTag("home_emergency").assertIsDisplayed().performClick()
+        compose.runOnIdle { assertEquals(1, emergencyOpens) }
     }
 }

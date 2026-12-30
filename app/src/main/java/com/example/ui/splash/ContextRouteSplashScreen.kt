@@ -102,6 +102,7 @@ fun ContextRouteSplashScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
             modifier = Modifier
+                .padding(bottom = 18.dp)
                 .alpha(logoAlpha.value)
                 .scale(logoScale.value)
         ) {
@@ -180,7 +181,7 @@ fun ContextRouteSplashScreen(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(bottom = 16.dp)
+                .padding(bottom = 24.dp)
         )
     }
 }

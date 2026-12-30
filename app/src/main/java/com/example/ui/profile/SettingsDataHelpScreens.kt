@@ -388,6 +388,25 @@ fun OfflineDataScreen(
                 contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 100.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                item(key = "measured_storage") {
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Map and photo storage", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                IndiaFormatters.formatBytes(uiState.osmTileCacheBytes + uiState.photoStorageBytes),
+                                color = MaterialTheme.colorScheme.primary,
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                        }
+                    }
+                }
+
                 item(key = "saved_count") {
                     DataMetricRow(
                         title = "Saved Destinations",
@@ -589,6 +608,14 @@ fun HelpAboutScreen(
                     }
                 }
 
+                item(key = "privacy") {
+                    InfoCard(
+                        icon = Icons.Outlined.Security,
+                        title = "Permissions & Privacy",
+                        body = "• Location (Fine/Coarse): Used only while active in the app for map centering, nearby distances, and live navigation.\n• Photos: Uses Android's zero-permission Photo Picker; only photos you explicitly attach are copied to app storage.\n• No background location, no microphone recording, no contacts access, and no mandatory sign-in."
+                    )
+                }
+
                 item(key = "help_topics") {
                     InfoCard(
                         icon = Icons.Outlined.Info,
@@ -610,14 +637,6 @@ fun HelpAboutScreen(
                         icon = Icons.Outlined.Info,
                         title = "Map & Routing Attribution",
                         body = "Map tiles & geographic data: © OpenStreetMap contributors (openstreetmap.org/copyright).\nRouting engine interface: OSRM (router.project-osrm.org) subject to public demo service limits.\nGeocoding interface: OpenStreetMap Nominatim."
-                    )
-                }
-
-                item(key = "privacy") {
-                    InfoCard(
-                        icon = Icons.Outlined.Security,
-                        title = "Permissions & Privacy",
-                        body = "• Location (Fine/Coarse): Used only while active in the app for map centering, nearby distances, and live navigation.\n• Photos: Uses Android's zero-permission Photo Picker; only photos you explicitly attach are copied to app storage.\n• No background location, no microphone recording, no contacts access, and no mandatory sign-in."
                     )
                 }
             }

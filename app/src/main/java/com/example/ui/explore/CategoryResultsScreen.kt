@@ -164,14 +164,6 @@ fun CategoryResultsScreen(
                     contentPadding = PaddingValues(bottom = 100.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    item(key = "banner") {
-                        Spacer(modifier = Modifier.height(12.dp))
-                        CategoryBannerCard(
-                            category = uiState.category,
-                            modifier = Modifier.padding(horizontal = 16.dp)
-                        )
-                    }
-
                     item(key = "filter_strip") {
                         CategoryFilterStrip(
                             filterState = uiState.filterState,
@@ -243,6 +235,14 @@ fun CategoryResultsScreen(
                                 modifier = Modifier.padding(horizontal = 16.dp)
                             )
                         }
+                    }
+
+                    item(key = "banner") {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        CategoryBannerCard(
+                            category = uiState.category,
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
                     }
                 }
             }

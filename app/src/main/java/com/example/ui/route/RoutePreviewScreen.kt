@@ -221,6 +221,10 @@ fun RoutePreviewScreen(
                     // Primary Navigation CTA Button
                     Button(
                         onClick = onStartNavigation,
+                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                            containerColor = com.example.ui.theme.RouteBlueOnContainer,
+                            contentColor = com.example.ui.theme.PureWhite
+                        ),
                         enabled = route != null,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier

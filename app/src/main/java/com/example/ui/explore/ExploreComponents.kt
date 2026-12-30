@@ -145,10 +145,11 @@ fun DestinationSearchBar(
                 .border(
                     width = if (isFocused) 1.5.dp else 1.dp,
                     color = borderColor,
-                    shape = RoundedCornerShape(14.dp)
+                    shape = CircleShape
                 ),
-            shape = RoundedCornerShape(14.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surface,
+            shadowElevation = 3.dp
         ) {
             Row(
                 modifier = Modifier

@@ -47,7 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -76,7 +76,9 @@ fun HomeMapScreen(
     onLocationPermissionResult: (Boolean) -> Unit,
     onRetryGps: () -> Unit,
     modifier: Modifier = Modifier,
-    userProfile: UserProfile = UserProfile()
+    userProfile: UserProfile = UserProfile(),
+    onOpenEmergency: () -> Unit = {},
+    onToggleTraffic: () -> Unit = {}
 ) {
     val context = LocalContext.current
     var zoomInTrigger by remember { mutableIntStateOf(0) }
@@ -258,14 +260,47 @@ fun HomeMapScreen(
             }
         }
 
-        // Persistent Live Traffic Legend Overlay
-        if (uiState.showLiveTraffic) {
-            TrafficLegend(
-                status = uiState.trafficStatus,
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(start = 16.dp, bottom = 20.dp)
-            )
+        Column(
+            modifier = Modifier.align(Alignment.BottomStart)
+                .padding(start = 16.dp, end = 80.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            if (uiState.showLiveTraffic) {
+                TrafficLegend(status = uiState.trafficStatus)
+            }
+            Surface(
+                onClick = onToggleTraffic,
+                modifier = Modifier.testTag("home_toggle_traffic"),
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surface,
+                shadowElevation = 3.dp
+            ) {
+                Row(
+                    Modifier.height(48.dp).padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Outlined.Traffic, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(if (uiState.showLiveTraffic) "Traffic · On" else "Traffic · Off", style = MaterialTheme.typography.labelMedium)
+                }
+            }
+            Surface(
+                onClick = onOpenEmergency,
+                modifier = Modifier.testTag("home_emergency"),
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.errorContainer,
+                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                shadowElevation = 3.dp
+            ) {
+                Row(
+                    Modifier.height(48.dp).padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Outlined.Shield, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Emergency", style = MaterialTheme.typography.labelMedium)
+                }
+            }
         }
 
         // Map Controls: Zoom In, Zoom Out, Recenter

@@ -396,6 +396,8 @@ fun ContextRouteApp(
                                         launchSingleTop = true
                                     }
                                 },
+                                onToggleTraffic = routePlannerViewModel::toggleLiveTraffic,
+                                onOpenEmergency = { homeNavController.navigate(HomeRoutes.EMERGENCY_ASSISTANCE) },
                                 onOpenProfile = {
                                     homeNavController.navigate(HomeRoutes.PROFILE) {
                                         launchSingleTop = true

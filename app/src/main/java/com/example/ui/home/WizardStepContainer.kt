@@ -96,7 +96,7 @@ fun WizardStepContainer(
                         if (!compact) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = PureWhite)
                     }
                     if (!compact) {
-                        PremiumImage(journeyStages[currentStep - 1].second, Modifier.size(124.dp), contentDescription = null)
+                        PremiumImage(journeyStages[currentStep - 1].second, Modifier.size(114.dp), contentDescription = null)
                     }
                 }
             }
@@ -169,11 +169,11 @@ fun WizardSelectableChip(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 16.dp),
+                .padding(horizontal = 16.dp, vertical = 17.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (premiumAsset != null) {
-                PremiumImage(premiumAsset, Modifier.size(62.dp), contentDescription = null)
+                PremiumImage(premiumAsset, Modifier.size(60.dp), contentDescription = null)
                 Spacer(modifier = Modifier.width(14.dp))
             } else if (icon != null) {
                 Box(
@@ -287,7 +287,9 @@ fun WizardBottomActionBar(
             shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = RouteBlueDark,
-                contentColor = PureWhite
+                contentColor = PureWhite,
+                disabledContainerColor = androidx.compose.ui.graphics.Color(0xFFCBD5E1),
+                disabledContentColor = androidx.compose.ui.graphics.Color(0xFF526174)
             ),
             modifier = Modifier
                 .weight(if (onBackClick != null) 2.3f else 1f)
