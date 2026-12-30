@@ -1,5 +1,7 @@
 package com.example.ui.explore
 
+import com.example.ui.assets.PremiumAsset
+import com.example.ui.assets.PremiumImage
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -278,11 +280,20 @@ fun NearbyPlacesSection(
                         onClick = { onSelectCategory(category) },
                         leadingIcon = if (category != NearbyFacilityCategory.ALL) {
                             {
-                                Icon(
-                                    imageVector = categoryIcon(category),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
-                                )
+                                val asset = categoryAsset(category)
+                                if (asset != null) {
+                                    PremiumImage(
+                                        asset = asset,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = categoryIcon(category),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
                             }
                         } else null,
                         label = { Text(category.label) },
@@ -531,14 +542,25 @@ private fun NearbyPlaceCard(
                     shape = RoundedCornerShape(10.dp),
                     color = MaterialTheme.colorScheme.primaryContainer
                 ) {
-                    Icon(
-                        imageVector = categoryIcon(place.category),
-                        contentDescription = place.category.label,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier
-                            .padding(10.dp)
-                            .size(22.dp)
-                    )
+                    val asset = categoryAsset(place.category)
+                    if (asset != null) {
+                        PremiumImage(
+                            asset = asset,
+                            contentDescription = place.category.label,
+                            modifier = Modifier
+                                .padding(10.dp)
+                                .size(24.dp)
+                        )
+                    } else {
+                        Icon(
+                            imageVector = categoryIcon(place.category),
+                            contentDescription = place.category.label,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .padding(10.dp)
+                                .size(22.dp)
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.width(12.dp))
@@ -724,6 +746,17 @@ private fun ManualCityPickerSheet(
                 }
             }
         }
+    }
+}
+
+private fun categoryAsset(category: NearbyFacilityCategory): PremiumAsset? {
+    return when (category) {
+        NearbyFacilityCategory.TOURIST_ATTRACTIONS -> PremiumAsset.SIGHTSEEING
+        NearbyFacilityCategory.RESTAURANTS_FOOD -> PremiumAsset.NEARBY_RESTAURANT
+        NearbyFacilityCategory.HOSPITALS -> PremiumAsset.HOSPITAL_BUILDING
+        NearbyFacilityCategory.FUEL_STATIONS -> PremiumAsset.FUEL_EV_STATION
+        NearbyFacilityCategory.PARKING -> PremiumAsset.NEARBY_PARKING
+        else -> null
     }
 }
 

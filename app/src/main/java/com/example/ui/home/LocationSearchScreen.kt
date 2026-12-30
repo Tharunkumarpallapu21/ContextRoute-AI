@@ -825,6 +825,12 @@ fun categoryVisualFor(place: GeocodedPlace): SearchCategoryVisual {
         text.contains("city") || text.contains("town") || text.contains("village") || text.contains("locality") || text.contains("district") || text.contains("state") || text.contains("junction") -> {
             SearchCategoryVisual(premiumAsset = PremiumAsset.LOCATION_SELECT, contentDescription = "City / Locality", categoryName = "City")
         }
+        text.contains("college") || text.contains("school") || text.contains("university") || text.contains("institute") -> {
+            SearchCategoryVisual(premiumAsset = PremiumAsset.COLLEGE_COMMUTE, contentDescription = "Education / Commute", categoryName = "Education")
+        }
+        text.contains("fuel") || text.contains("petrol") || text.contains("diesel") || text.contains("ev station") || text.contains("charging") || text.contains("gas station") -> {
+            SearchCategoryVisual(premiumAsset = PremiumAsset.FUEL_EV_STATION, contentDescription = "Fuel / EV Station", categoryName = "Fuel")
+        }
         else -> {
             SearchCategoryVisual(premiumAsset = PremiumAsset.LOCATION_SELECT, contentDescription = "Location", categoryName = "Place")
         }
@@ -1228,7 +1234,8 @@ private fun LocationSlotButton(
     label: String,
     value: String,
     isPlaceholder: Boolean,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    premiumAsset: PremiumAsset? = null,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -1246,11 +1253,19 @@ private fun LocationSlotButton(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
-            )
+            if (premiumAsset != null) {
+                PremiumImage(
+                    asset = premiumAsset,
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp)
+                )
+            } else if (icon != null) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
             Spacer(modifier = Modifier.width(10.dp))
             Column {
                 Text(
@@ -1317,7 +1332,7 @@ private fun Step1LocationDestinationContent(
                             label = stringResource(R.string.starting_location_label),
                             value = uiState.startingLocation.ifBlank { "Tap to set starting location" },
                             isPlaceholder = uiState.startingLocation.isBlank(),
-                            icon = Icons.Outlined.MyLocation,
+                            premiumAsset = if (uiState.startingLocation == "Your Location") PremiumAsset.CURRENT_LOCATION else PremiumAsset.STARTING_POINT,
                             onClick = { onOpenTargetSearch(LocationSearchTarget.STARTING_LOCATION) },
                             modifier = Modifier.testTag("search_your_location_slot")
                         )
@@ -1326,7 +1341,7 @@ private fun Step1LocationDestinationContent(
                             label = stringResource(R.string.destination_location_label),
                             value = uiState.destinationLocation.ifBlank { "Tap to search destination" },
                             isPlaceholder = uiState.destinationLocation.isBlank(),
-                            icon = Icons.Outlined.LocationOn,
+                            premiumAsset = PremiumAsset.DESTINATION_PIN,
                             onClick = { onOpenTargetSearch(LocationSearchTarget.DESTINATION) },
                             modifier = Modifier.testTag("search_destination_slot")
                         )

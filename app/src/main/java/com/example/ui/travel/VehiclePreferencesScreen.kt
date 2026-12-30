@@ -1,5 +1,7 @@
 package com.example.ui.travel
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -36,6 +38,9 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.model.TravelPreferencesState
 import com.example.data.model.VehicleType
+
+import com.example.ui.assets.PremiumAsset
+import com.example.ui.assets.PremiumImage
 
 @Composable
 fun VehiclePreferencesScreen(
@@ -109,6 +114,21 @@ fun VehiclePreferencesScreen(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 18.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
+                item(key = "vehicles_hero") {
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        PremiumImage(
+                            asset = PremiumAsset.VEHICLES_HERO,
+                            contentDescription = null,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 140.dp)
+                        )
+                    }
+                }
+
                 item(key = "vehicle_title") {
                     Text(
                         text = "Select Vehicle",

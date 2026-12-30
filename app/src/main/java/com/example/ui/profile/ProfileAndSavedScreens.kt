@@ -720,14 +720,30 @@ fun SavedPlacesScreen(
                     ) {
                         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                destination.images.firstOrNull()?.let { imgRes ->
+                                val firstImg = destination.images.firstOrNull()
+                                if (firstImg != null) {
                                     Image(
-                                        painter = painterResource(imgRes),
+                                        painter = painterResource(firstImg),
                                         contentDescription = destination.destinationName,
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier
                                             .size(72.dp)
                                             .clip(RoundedCornerShape(12.dp))
+                                    )
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                } else {
+                                    val nameLower = destination.destinationName.lowercase()
+                                    val savedAsset = when {
+                                        "home" in nameLower -> PremiumAsset.SAVED_HOME
+                                        "work" in nameLower || "office" in nameLower -> PremiumAsset.SAVED_OFFICE
+                                        else -> PremiumAsset.SAVED_FAVOURITE
+                                    }
+                                    PremiumImage(
+                                        asset = savedAsset,
+                                        contentDescription = destination.destinationName,
+                                        modifier = Modifier
+                                            .size(56.dp)
+                                            .padding(4.dp)
                                     )
                                     Spacer(modifier = Modifier.width(12.dp))
                                 }
