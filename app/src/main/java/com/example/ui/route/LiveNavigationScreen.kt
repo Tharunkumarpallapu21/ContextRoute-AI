@@ -1,5 +1,7 @@
 package com.example.ui.route
 
+import com.example.ui.assets.PremiumAsset
+import com.example.ui.assets.PremiumImage
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -150,10 +152,9 @@ private fun LegacyLiveNavigationScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Outlined.Navigation,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimary
+                        PremiumImage(
+                            asset = PremiumAsset.PLAN_JOURNEY,
+                            modifier = Modifier.size(24.dp)
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
@@ -189,10 +190,8 @@ private fun LegacyLiveNavigationScreen(
                         modifier = Modifier.padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.LocationOff,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error,
+                        PremiumImage(
+                            asset = PremiumAsset.OFFLINE_NO_ROUTE,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -349,10 +348,9 @@ fun NavigationAssistanceScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Outlined.SupportAgent,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
+                    PremiumImage(
+                        asset = PremiumAsset.EMERGENCY_HELP,
+                        modifier = Modifier.size(24.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(

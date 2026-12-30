@@ -40,6 +40,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
+import com.example.ui.assets.PremiumAsset
+import com.example.ui.assets.PremiumImage
+
 /**
  * Reusable container for wizard steps.
  * Provides:
@@ -196,6 +199,7 @@ fun WizardSelectableChip(
     label: String,
     description: String? = null,
     icon: ImageVector? = null,
+    premiumAsset: PremiumAsset? = null,
     isMultiSelect: Boolean = false,
     testTag: String,
     modifier: Modifier = Modifier
@@ -220,7 +224,24 @@ fun WizardSelectableChip(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (icon != null) {
+            if (premiumAsset != null) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .background(
+                            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                            shape = CircleShape
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    PremiumImage(
+                        asset = premiumAsset,
+                        contentDescription = null,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(14.dp))
+            } else if (icon != null) {
                 Box(
                     modifier = Modifier
                         .size(40.dp)

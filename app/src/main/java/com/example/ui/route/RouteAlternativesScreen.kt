@@ -1,5 +1,7 @@
 package com.example.ui.route
 
+import com.example.ui.assets.PremiumAsset
+import com.example.ui.assets.PremiumImage
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -207,12 +209,11 @@ fun RouteAlternativesScreen(
                                         verticalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Icon(
-                                                imageVector = Icons.Outlined.WarningAmber,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.primary
+                                            PremiumImage(
+                                                asset = PremiumAsset.OFFLINE_NO_ROUTE,
+                                                modifier = Modifier.size(48.dp)
                                             )
-                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Spacer(modifier = Modifier.width(16.dp))
                                             Text(
                                                 text = unavailable.title,
                                                 style = MaterialTheme.typography.titleMedium,
@@ -385,11 +386,9 @@ private fun RouteAlternativeCard(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Route,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(22.dp)
+                    PremiumImage(
+                        asset = PremiumAsset.ROUTE_ALTERNATIVES,
+                        modifier = Modifier.size(24.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(

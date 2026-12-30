@@ -281,11 +281,10 @@ private fun SearchSuggestionsPanel(
                     .testTag("search_empty_state"),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.SearchOff,
+                com.example.ui.assets.PremiumImage(
+                    asset = com.example.ui.assets.PremiumAsset.LOCATION_SELECT,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(34.dp)
+                    modifier = Modifier.size(48.dp)
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(

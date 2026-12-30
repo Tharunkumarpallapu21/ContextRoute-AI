@@ -43,6 +43,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
+import com.example.ui.assets.PremiumAsset
+import com.example.ui.assets.PremiumImage
 import androidx.compose.ui.semantics.semantics
 import com.example.data.repository.PlaceImageResolver
 import com.example.data.repository.PlaceImageResult
@@ -770,7 +772,8 @@ fun placeSubtitleAndCategory(subtitle: String, categoryName: String): String {
 }
 
 data class SearchCategoryVisual(
-    val icon: ImageVector,
+    val icon: ImageVector? = null,
+    val premiumAsset: PremiumAsset? = null,
     val contentDescription: String,
     val categoryName: String,
     @DrawableRes val imageRes: Int? = null
@@ -781,20 +784,20 @@ fun categoryVisualFor(place: GeocodedPlace): SearchCategoryVisual {
         val dest = com.example.data.repository.LocalExploreRepository().getDestinationById(place.linkedDestinationId)
         if (dest != null) {
             val primaryImage = dest.images.firstOrNull()
-            val (icon, label) = when (dest.category) {
-                com.example.data.model.ExploreCategoryType.TEMPLES_PILGRIMAGE -> Icons.Outlined.Place to "Temple"
+            val (premiumAsset, label) = when (dest.category) {
+                com.example.data.model.ExploreCategoryType.TEMPLES_PILGRIMAGE -> PremiumAsset.PILGRIMAGE_FAMILY to "Temple"
                 com.example.data.model.ExploreCategoryType.HILL_STATIONS,
-                com.example.data.model.ExploreCategoryType.NATURE_WILDLIFE -> Icons.Outlined.Park to "Nature"
+                com.example.data.model.ExploreCategoryType.NATURE_WILDLIFE -> PremiumAsset.ECO_TRAVEL to "Nature"
                 com.example.data.model.ExploreCategoryType.BEACHES,
                 com.example.data.model.ExploreCategoryType.WATERFALLS,
-                com.example.data.model.ExploreCategoryType.LAKES_PARKS -> Icons.Outlined.Pool to "Water & Parks"
+                com.example.data.model.ExploreCategoryType.LAKES_PARKS -> PremiumAsset.WEEKEND_TRIP to "Water & Parks"
                 com.example.data.model.ExploreCategoryType.HISTORICAL_PLACES,
                 com.example.data.model.ExploreCategoryType.FORTS_HERITAGE,
-                com.example.data.model.ExploreCategoryType.TOURIST_PLACES -> Icons.Outlined.Castle to "Heritage"
-                else -> Icons.Outlined.Place to "Tourist Place"
+                com.example.data.model.ExploreCategoryType.TOURIST_PLACES -> PremiumAsset.SIGHTSEEING to "Heritage"
+                else -> PremiumAsset.LOCATION_SELECT to "Tourist Place"
             }
             return SearchCategoryVisual(
-                icon = icon,
+                premiumAsset = premiumAsset,
                 contentDescription = label,
                 categoryName = label,
                 imageRes = primaryImage
@@ -805,25 +808,25 @@ fun categoryVisualFor(place: GeocodedPlace): SearchCategoryVisual {
     val text = "${place.title} ${place.subtitle}".lowercase()
     return when {
         text.contains("temple") || text.contains("mandir") || text.contains("shrine") || text.contains("pilgrimage") || text.contains("ghat") -> {
-            SearchCategoryVisual(Icons.Outlined.Place, "Temple / Pilgrimage", "Temple")
+            SearchCategoryVisual(premiumAsset = PremiumAsset.PILGRIMAGE_FAMILY, contentDescription = "Temple / Pilgrimage", categoryName = "Temple")
         }
         text.contains("parking") || text.contains("car park") -> {
-            SearchCategoryVisual(Icons.Outlined.LocalParking, "Parking", "Parking")
+            SearchCategoryVisual(premiumAsset = PremiumAsset.NEARBY_PARKING, contentDescription = "Parking", categoryName = "Parking")
         }
         text.contains("restaurant") || text.contains("canteen") || text.contains("cafe") || text.contains("food") || text.contains("dhaba") || text.contains("bakery") -> {
-            SearchCategoryVisual(Icons.Outlined.Restaurant, "Food / Dining", "Food")
+            SearchCategoryVisual(premiumAsset = PremiumAsset.NEARBY_RESTAURANT, contentDescription = "Food / Dining", categoryName = "Food")
         }
         text.contains("hospital") || text.contains("clinic") || text.contains("pharmacy") || text.contains("medical") || text.contains("doctor") -> {
-            SearchCategoryVisual(Icons.Outlined.LocalHospital, "Hospital / Medical", "Medical")
+            SearchCategoryVisual(premiumAsset = PremiumAsset.HOSPITAL_BUILDING, contentDescription = "Hospital / Medical", categoryName = "Medical")
         }
         text.contains("hotel") || text.contains("lodge") || text.contains("guest house") || text.contains("resort") || text.contains("stay") -> {
-            SearchCategoryVisual(Icons.Outlined.Hotel, "Hotel / Lodging", "Hotel")
+            SearchCategoryVisual(premiumAsset = PremiumAsset.WEEKEND_TRIP, contentDescription = "Hotel / Lodging", categoryName = "Hotel")
         }
         text.contains("city") || text.contains("town") || text.contains("village") || text.contains("locality") || text.contains("district") || text.contains("state") || text.contains("junction") -> {
-            SearchCategoryVisual(Icons.Outlined.LocationCity, "City / Locality", "City")
+            SearchCategoryVisual(premiumAsset = PremiumAsset.LOCATION_SELECT, contentDescription = "City / Locality", categoryName = "City")
         }
         else -> {
-            SearchCategoryVisual(Icons.Outlined.Place, "Location", "Place")
+            SearchCategoryVisual(premiumAsset = PremiumAsset.LOCATION_SELECT, contentDescription = "Location", categoryName = "Place")
         }
     }
 }
@@ -926,19 +929,27 @@ private fun PlaceSuggestionRow(
                         )
                     }
                     else -> {
-                        Icon(
-                            imageVector = visual.icon,
-                            contentDescription = visual.contentDescription,
-                            tint = when (visual.categoryName) {
-                                "Temple" -> MaterialTheme.colorScheme.onTertiaryContainer
-                                "Food" -> MaterialTheme.colorScheme.onSecondaryContainer
-                                "Medical" -> MaterialTheme.colorScheme.onErrorContainer
-                                "Hotel" -> MaterialTheme.colorScheme.onPrimaryContainer
-                                "City" -> MaterialTheme.colorScheme.onSurface
-                                else -> MaterialTheme.colorScheme.primary
-                            },
-                            modifier = Modifier.size(24.dp)
-                        )
+                        if (visual.premiumAsset != null) {
+                            PremiumImage(
+                                asset = visual.premiumAsset,
+                                contentDescription = visual.contentDescription,
+                                modifier = Modifier.size(32.dp).padding(4.dp)
+                            )
+                        } else if (visual.icon != null) {
+                            Icon(
+                                imageVector = visual.icon,
+                                contentDescription = visual.contentDescription,
+                                tint = when (visual.categoryName) {
+                                    "Temple" -> MaterialTheme.colorScheme.onTertiaryContainer
+                                    "Food" -> MaterialTheme.colorScheme.onSecondaryContainer
+                                    "Medical" -> MaterialTheme.colorScheme.onErrorContainer
+                                    "Hotel" -> MaterialTheme.colorScheme.onPrimaryContainer
+                                    "City" -> MaterialTheme.colorScheme.onSurface
+                                    else -> MaterialTheme.colorScheme.primary
+                                },
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -1372,20 +1383,20 @@ private fun Step2TravelContextContent(
     ) {
         WizardSelectionChipsLayout {
             items(WizardTravelContext.entries) { context ->
-                val icon = when (context) {
-                    WizardTravelContext.DAILY_COMMUTE -> Icons.Outlined.BusinessCenter
-                    WizardTravelContext.FAMILY_TRIP -> Icons.Outlined.Groups
-                    WizardTravelContext.SOLO_TRAVEL -> Icons.Outlined.Person
-                    WizardTravelContext.EMERGENCY_URGENT -> Icons.Outlined.ErrorOutline
-                    WizardTravelContext.NIGHT_TRAVEL -> Icons.Outlined.DarkMode
-                    WizardTravelContext.SIGHTSEEING -> Icons.Outlined.Explore
+                val premiumAsset = when (context) {
+                    WizardTravelContext.DAILY_COMMUTE -> PremiumAsset.DAILY_COMMUTE
+                    WizardTravelContext.FAMILY_TRIP -> PremiumAsset.FAMILY_TRIP
+                    WizardTravelContext.SOLO_TRAVEL -> PremiumAsset.SOLO_TRAVEL
+                    WizardTravelContext.EMERGENCY_URGENT -> PremiumAsset.EMERGENCY_URGENT
+                    WizardTravelContext.NIGHT_TRAVEL -> PremiumAsset.NIGHT_TRAVEL
+                    WizardTravelContext.SIGHTSEEING -> PremiumAsset.SIGHTSEEING
                 }
                 WizardSelectableChip(
                     selected = context == selectedContext,
                     onClick = { onSelectContext(context) },
                     label = context.label,
                     description = context.description,
-                    icon = icon,
+                    premiumAsset = premiumAsset,
                     testTag = "wizard_context_${context.id}"
                 )
             }
@@ -1416,20 +1427,20 @@ private fun Step3VehicleSelectionContent(
     ) {
         WizardSelectionChipsLayout {
             items(WizardVehicleType.entries) { vehicle ->
-                val icon = when (vehicle) {
-                    WizardVehicleType.TWO_WHEELER -> Icons.Outlined.TwoWheeler
-                    WizardVehicleType.CAR -> Icons.Outlined.DirectionsCar
-                    WizardVehicleType.SUV -> Icons.Outlined.DirectionsCar
-                    WizardVehicleType.AUTO_CAB -> Icons.Outlined.LocalTaxi
-                    WizardVehicleType.BUS -> Icons.Outlined.DirectionsBus
-                    WizardVehicleType.HEAVY_VEHICLE -> Icons.Outlined.LocalShipping
+                val premiumAsset = when (vehicle) {
+                    WizardVehicleType.TWO_WHEELER -> PremiumAsset.VEHICLE_TWO_WHEELER
+                    WizardVehicleType.CAR -> PremiumAsset.VEHICLE_CAR
+                    WizardVehicleType.SUV -> PremiumAsset.VEHICLE_SUV
+                    WizardVehicleType.AUTO_CAB -> PremiumAsset.VEHICLE_AUTO
+                    WizardVehicleType.BUS -> PremiumAsset.VEHICLE_BUS
+                    WizardVehicleType.HEAVY_VEHICLE -> PremiumAsset.VEHICLE_SUV
                 }
                 WizardSelectableChip(
                     selected = vehicle == selectedVehicle,
                     onClick = { onSelectVehicle(vehicle) },
                     label = vehicle.label,
                     description = vehicle.description,
-                    icon = icon,
+                    premiumAsset = premiumAsset,
                     testTag = "wizard_vehicle_${vehicle.id}"
                 )
             }
@@ -1460,12 +1471,12 @@ private fun Step4RoadPreferencesContent(
     ) {
         WizardSelectionChipsLayout {
             items(WizardRoadPreference.entries) { pref ->
-                val icon = when (pref) {
-                    WizardRoadPreference.NATIONAL_HIGHWAYS -> Icons.Outlined.AltRoute
-                    WizardRoadPreference.SMOOTH_PAVED -> Icons.Outlined.AddRoad
-                    WizardRoadPreference.AVOID_NARROW_BROKEN -> Icons.Outlined.Construction
-                    WizardRoadPreference.AVOID_STEEP_GHATS -> Icons.Outlined.Terrain
-                    WizardRoadPreference.WELL_LIT_ROADS -> Icons.Outlined.Lightbulb
+                val premiumAsset = when (pref) {
+                    WizardRoadPreference.NATIONAL_HIGHWAYS -> PremiumAsset.ROAD_HIGHWAYS
+                    WizardRoadPreference.SMOOTH_PAVED -> PremiumAsset.ROAD_SMOOTH_PAVED
+                    WizardRoadPreference.AVOID_NARROW_BROKEN -> PremiumAsset.ROAD_AVOID_NARROW
+                    WizardRoadPreference.AVOID_STEEP_GHATS -> PremiumAsset.ROAD_AVOID_GHATS
+                    WizardRoadPreference.WELL_LIT_ROADS -> PremiumAsset.ROAD_WELL_LIT
                 }
                 val isSelected = roadPreferences.contains(pref)
                 WizardSelectableChip(
@@ -1473,7 +1484,7 @@ private fun Step4RoadPreferencesContent(
                     onClick = { onTogglePreference(pref) },
                     label = pref.label,
                     description = pref.description,
-                    icon = icon,
+                    premiumAsset = premiumAsset,
                     isMultiSelect = true,
                     testTag = "wizard_road_${pref.id}"
                 )
@@ -1554,12 +1565,12 @@ private fun Step5RoutePreferencesContent(
             }
 
             items(WizardRoutePriority.entries) { priority ->
-                val icon = when (priority) {
-                    WizardRoutePriority.SAFEST_ROUTE -> Icons.Outlined.Security
-                    WizardRoutePriority.FASTEST_ROUTE -> Icons.Outlined.Timer
-                    WizardRoutePriority.AVOID_HEAVY_TRAFFIC -> Icons.Outlined.Traffic
-                    WizardRoutePriority.AVOID_TOLLS -> Icons.Outlined.MoneyOff
-                    WizardRoutePriority.FUEL_EFFICIENT -> Icons.Outlined.LocalGasStation
+                val premiumAsset = when (priority) {
+                    WizardRoutePriority.SAFEST_ROUTE -> PremiumAsset.PRIORITY_SAFEST
+                    WizardRoutePriority.FASTEST_ROUTE -> PremiumAsset.PRIORITY_FASTEST
+                    WizardRoutePriority.AVOID_HEAVY_TRAFFIC -> PremiumAsset.HAZARD_CONGESTION
+                    WizardRoutePriority.AVOID_TOLLS -> PremiumAsset.PRIORITY_AVOID_TOLLS
+                    WizardRoutePriority.FUEL_EFFICIENT -> PremiumAsset.FUEL_EFFICIENT
                 }
                 val isSelected = routePriorities.contains(priority)
                 WizardSelectableChip(
@@ -1567,7 +1578,7 @@ private fun Step5RoutePreferencesContent(
                     onClick = { onTogglePriority(priority) },
                     label = priority.label,
                     description = priority.description,
-                    icon = icon,
+                    premiumAsset = premiumAsset,
                     isMultiSelect = true,
                     testTag = "wizard_priority_${priority.id}"
                 )

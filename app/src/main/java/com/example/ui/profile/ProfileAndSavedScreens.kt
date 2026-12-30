@@ -1,5 +1,7 @@
 package com.example.ui.profile
 
+import com.example.ui.assets.PremiumAsset
+import com.example.ui.assets.PremiumImage
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -670,10 +672,8 @@ fun SavedPlacesScreen(
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.BookmarkBorder,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                PremiumImage(
+                    asset = PremiumAsset.SAVED_FAVOURITE,
                     modifier = Modifier.size(48.dp)
                 )
                 Spacer(modifier = Modifier.height(12.dp))
@@ -860,10 +860,8 @@ fun RecentSearchesScreen(
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.History,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                PremiumImage(
+                    asset = PremiumAsset.RECENT_SEARCHES,
                     modifier = Modifier.size(48.dp)
                 )
                 Spacer(modifier = Modifier.height(12.dp))

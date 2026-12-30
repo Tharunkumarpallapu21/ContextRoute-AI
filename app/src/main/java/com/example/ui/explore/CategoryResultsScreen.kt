@@ -863,11 +863,10 @@ private fun CategoryEmptyResultsCard(
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(
-                imageVector = Icons.Outlined.SearchOff,
+            com.example.ui.assets.PremiumImage(
+                asset = com.example.ui.assets.PremiumAsset.LOCATION_SELECT,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(36.dp)
+                modifier = Modifier.size(48.dp)
             )
             Spacer(modifier = Modifier.height(10.dp))
             Text(
