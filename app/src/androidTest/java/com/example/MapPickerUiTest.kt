@@ -151,7 +151,8 @@ class MapPickerUiTest {
                 uiState = uiState,
                 onBackClick = {},
                 onViewportChanged = { _, _ -> },
-                onConfirmClick = { confirmed = true }
+                onConfirmClick = { confirmed = true },
+                onSelectNearbyPoi = {}
             )
         }
 
@@ -185,7 +186,8 @@ class MapPickerUiTest {
                 uiState = uiState,
                 onBackClick = {},
                 onViewportChanged = { _, _ -> },
-                onConfirmClick = {}
+                onConfirmClick = {},
+                onSelectNearbyPoi = {}
             )
         }
 
@@ -212,7 +214,8 @@ class MapPickerUiTest {
                 uiState = uiState,
                 onBackClick = {},
                 onViewportChanged = { _, _ -> },
-                onConfirmClick = { confirmed = true }
+                onConfirmClick = { confirmed = true },
+                onSelectNearbyPoi = {}
             )
         }
 
@@ -237,7 +240,8 @@ class MapPickerUiTest {
                 uiState = resolvingUiState,
                 onBackClick = {},
                 onViewportChanged = { _, _ -> },
-                onConfirmClick = {}
+                onConfirmClick = {},
+                onSelectNearbyPoi = {}
             )
         }
 
