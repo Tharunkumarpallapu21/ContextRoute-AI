@@ -1,5 +1,8 @@
 package com.example.ui.travel
 
+import androidx.compose.foundation.background
+import com.example.ui.theme.RouteHeader
+import com.example.ui.theme.PureWhite
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -42,6 +45,7 @@ fun TravelContextSummaryHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .background(RouteHeader)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -60,7 +64,7 @@ fun TravelContextSummaryHeader(
             Text(
                 title,
                 style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.primary,
+                color = PureWhite,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -68,7 +72,7 @@ fun TravelContextSummaryHeader(
             Text(
                 metadata,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = PureWhite,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )

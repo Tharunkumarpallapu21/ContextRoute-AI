@@ -1,5 +1,8 @@
 package com.example.ui.report
 
+import androidx.compose.foundation.background
+import com.example.ui.theme.RouteHeader
+import com.example.ui.theme.routeHeaderColors
 import android.Manifest
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -55,7 +58,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -259,6 +261,7 @@ fun ReportHazardScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
+                modifier = Modifier.background(RouteHeader),
                 windowInsets = WindowInsets(0, 0, 0, 0),
                 title = {
                     Text(
@@ -275,9 +278,7 @@ fun ReportHazardScreen(
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                )
+                colors = routeHeaderColors()
             )
         }
     ) { padding ->

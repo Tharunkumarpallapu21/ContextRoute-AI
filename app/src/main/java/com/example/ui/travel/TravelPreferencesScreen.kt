@@ -1,5 +1,7 @@
 package com.example.ui.travel
 
+import com.example.ui.theme.RouteHeader
+import com.example.ui.theme.PureWhite
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.BorderStroke
@@ -64,7 +66,7 @@ fun TravelPreferencesScreen(
             .background(MaterialTheme.colorScheme.background),
         contentAlignment = Alignment.TopCenter
     ) {
-        val columns = if (maxWidth >= 600.dp) 4 else 2
+        val columns = if (maxWidth >= 600.dp) 2 else 1
 
         Column(
             modifier = Modifier
@@ -74,6 +76,7 @@ fun TravelPreferencesScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .background(RouteHeader)
                     .padding(horizontal = 8.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -86,13 +89,13 @@ fun TravelPreferencesScreen(
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = stringResource(R.string.back_content_desc),
-                        tint = MaterialTheme.colorScheme.onBackground
+                        tint = PureWhite
                     )
                 }
                 Text(
                     text = "Travel Preferences",
                     style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
+                    color = PureWhite,
                     modifier = Modifier
                         .weight(1f)
                         .padding(horizontal = 4.dp)
@@ -102,7 +105,7 @@ fun TravelPreferencesScreen(
                         onClick = onClearClick,
                         modifier = Modifier.testTag("travel_prefs_clear_button")
                     ) {
-                        Text("Clear")
+                        Text("Clear", color = PureWhite)
                     }
                 }
             }

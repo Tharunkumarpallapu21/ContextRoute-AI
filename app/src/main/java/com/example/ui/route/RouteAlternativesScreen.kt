@@ -1,5 +1,7 @@
 package com.example.ui.route
 
+import com.example.ui.theme.RouteHeader
+import com.example.ui.theme.routeHeaderColors
 import com.example.ui.assets.PremiumAsset
 import com.example.ui.assets.PremiumImage
 import androidx.compose.foundation.BorderStroke
@@ -40,7 +42,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -84,6 +85,7 @@ fun RouteAlternativesScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
+                modifier = Modifier.background(RouteHeader),
                 windowInsets = WindowInsets(0, 0, 0, 0),
                 title = {
                     Column {
@@ -95,7 +97,7 @@ fun RouteAlternativesScreen(
                         Text(
                             text = "${uiState.startingLocation.ifBlank { "GPS Location" }} → ${uiState.destinationLocation}",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = androidx.compose.ui.graphics.Color.White,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -112,9 +114,7 @@ fun RouteAlternativesScreen(
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                )
+                colors = routeHeaderColors()
             )
         }
     ) { padding ->

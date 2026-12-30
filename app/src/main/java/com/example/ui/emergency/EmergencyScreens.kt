@@ -1,5 +1,8 @@
 package com.example.ui.emergency
 
+import androidx.compose.foundation.background
+import com.example.ui.theme.RouteHeader
+import com.example.ui.theme.routeHeaderColors
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -60,7 +63,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -247,6 +249,7 @@ fun EmergencyAssistanceScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
+                modifier = Modifier.background(RouteHeader),
                 windowInsets = WindowInsets(0, 0, 0, 0),
                 title = {
                     Column {
@@ -258,7 +261,7 @@ fun EmergencyAssistanceScreen(
                         Text(
                             text = "India Emergency Helplines • 112 SOS",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = androidx.compose.ui.graphics.Color.White
                         )
                     }
                 },
@@ -273,9 +276,7 @@ fun EmergencyAssistanceScreen(
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                )
+                colors = routeHeaderColors()
             )
         }
     ) { padding ->
@@ -818,6 +819,7 @@ fun NearbyEmergencyFacilitiesScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
+                modifier = Modifier.background(RouteHeader),
                 windowInsets = WindowInsets(0, 0, 0, 0),
                 title = {
                     Text(
@@ -837,9 +839,7 @@ fun NearbyEmergencyFacilitiesScreen(
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                )
+                colors = routeHeaderColors()
             )
         }
     ) { padding ->

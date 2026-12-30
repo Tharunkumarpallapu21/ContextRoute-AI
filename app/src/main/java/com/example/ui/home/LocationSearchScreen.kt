@@ -101,7 +101,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -272,60 +271,29 @@ fun LocationSearchScreen(
                 modifier = modifier.fillMaxSize(),
                 containerColor = MaterialTheme.colorScheme.background,
                 topBar = {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        TopAppBar(
-                            windowInsets = WindowInsets(0, 0, 0, 0),
-                            title = {
-                                Column {
-                                    Text(
-                                        text = when (uiState.wizardStep) {
-                                            1 -> stringResource(R.string.route_planner_title)
-                                            2 -> "Travel Context"
-                                            3 -> "Vehicle Selection"
-                                            4 -> "Road Preferences"
-                                            5 -> "Route Preferences"
-                                            else -> stringResource(R.string.route_planner_title)
-                                        },
-                                        style = MaterialTheme.typography.titleLarge
-                                    )
-                                    Text(
-                                        text = "Step ${uiState.wizardStep} of 5",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                }
-                            },
-                            navigationIcon = {
-                                IconButton(
-                                    onClick = {
-                                        if (uiState.wizardStep > 1) {
-                                            onWizardStepChange(uiState.wizardStep - 1)
-                                        } else {
-                                            onBackClick()
-                                        }
-                                    },
-                                    modifier = Modifier.minimumInteractiveComponentSize()
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                        contentDescription = stringResource(R.string.back_content_desc)
-                                    )
-                                }
-                            },
-                            colors = TopAppBarDefaults.topAppBarColors(
-                                containerColor = MaterialTheme.colorScheme.background
+                    TopAppBar(
+                        modifier = Modifier.background(com.example.ui.theme.RouteBlueDark),
+                        windowInsets = WindowInsets(0, 0, 0, 0),
+                        title = { Text("Plan your journey", style = MaterialTheme.typography.titleLarge) },
+                        navigationIcon = {
+                            IconButton(onClick = {
+                                if (uiState.wizardStep > 1) onWizardStepChange(uiState.wizardStep - 1)
+                                else onBackClick()
+                            }) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back_content_desc))
+                            }
+                        },
+                        actions = {
+                            Text(
+                                "Step ${uiState.wizardStep} of 5",
+                                style = MaterialTheme.typography.labelMedium,
+                                modifier = Modifier.padding(end = 12.dp)
+                                    .background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.2f), RoundedCornerShape(20.dp))
+                                    .padding(horizontal = 12.dp, vertical = 6.dp)
                             )
-                        )
-                        LinearProgressIndicator(
-                            progress = { uiState.wizardStep / 5f },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(3.dp),
-                            color = MaterialTheme.colorScheme.primary,
-                            trackColor = MaterialTheme.colorScheme.surfaceVariant
-                        )
-                    }
+                        },
+                        colors = com.example.ui.theme.routeHeaderColors()
+                    )
                 }
             ) { padding ->
                 BoxWithConstraints(
@@ -358,7 +326,6 @@ fun LocationSearchScreen(
                         modifier = Modifier
                             .fillMaxSize()
                             .widthIn(max = 760.dp)
-                            .padding(horizontal = 16.dp, vertical = 8.dp)
                     ) { step ->
                         when (step) {
                             1 -> {
@@ -1299,15 +1266,13 @@ private fun Step1LocationDestinationContent(
 ) {
     WizardStepContainer(
         currentStep = 1,
-        totalSteps = 5,
-        title = "Where would you like to travel?",
-        subtitle = "Enter your starting point and destination to begin personalized, safety-aware route recommendation.",
+        title = "Plan your journey",
+        subtitle = "Choose your starting point and destination.",
         primaryButtonText = "Next: Travel Context",
         isPrimaryEnabled = uiState.canFindRoutes,
         primaryButtonTag = "next_travel_context_button",
         onPrimaryClick = onNextStep,
         onBackClick = null,
-        showStepIndicatorHeader = false,
         modifier = modifier
     ) {
         Surface(
@@ -1385,15 +1350,13 @@ private fun Step2TravelContextContent(
 ) {
     WizardStepContainer(
         currentStep = 2,
-        totalSteps = 5,
         title = "Trip Purpose & Context",
-        subtitle = "Choose your journey purpose to optimize safety thresholds and resting requirements.",
+        subtitle = "Choose your journey purpose",
         primaryButtonText = "Next: Vehicle Type",
         primaryButtonTag = "next_vehicle_button",
         onPrimaryClick = onNextStep,
         onBackClick = onBackStep,
         backButtonTag = "wizard_step2_back_button",
-        showStepIndicatorHeader = false,
         modifier = modifier
     ) {
         WizardSelectionChipsLayout {
@@ -1429,15 +1392,13 @@ private fun Step3VehicleSelectionContent(
 ) {
     WizardStepContainer(
         currentStep = 3,
-        totalSteps = 5,
         title = "Vehicle Selection",
-        subtitle = "Road suitability, terrain clearance, and speed profiles adapt to your selected vehicle.",
+        subtitle = "Select your vehicle",
         primaryButtonText = "Next: Road Preferences",
         primaryButtonTag = "next_road_preferences_button",
         onPrimaryClick = onNextStep,
         onBackClick = onBackStep,
         backButtonTag = "wizard_step3_back_button",
-        showStepIndicatorHeader = false,
         modifier = modifier
     ) {
         WizardSelectionChipsLayout {
@@ -1473,15 +1434,13 @@ private fun Step4RoadPreferencesContent(
 ) {
     WizardStepContainer(
         currentStep = 4,
-        totalSteps = 5,
         title = "Road Preferences",
-        subtitle = "Select one or more road condition preferences to tailor route recommendations.",
+        subtitle = "Choose your road preferences",
         primaryButtonText = "Next: Route Preferences",
         primaryButtonTag = "next_route_preferences_button",
         onPrimaryClick = onNextStep,
         onBackClick = onBackStep,
         backButtonTag = "wizard_step4_back_button",
-        showStepIndicatorHeader = false,
         modifier = modifier
     ) {
         WizardSelectionChipsLayout {
@@ -1519,15 +1478,13 @@ private fun Step5RoutePreferencesContent(
 ) {
     WizardStepContainer(
         currentStep = 5,
-        totalSteps = 5,
         title = "Route Preferences",
-        subtitle = "Set your priorities for route ranking and scoring algorithms.",
+        subtitle = "Choose your route priorities",
         primaryButtonText = "Find Routes",
         primaryButtonTag = "find_routes_button",
         onPrimaryClick = onFindRoutes,
         onBackClick = onBackStep,
         backButtonTag = "wizard_step5_back_button",
-        showStepIndicatorHeader = false,
         modifier = modifier
     ) {
         WizardSelectionChipsLayout {
