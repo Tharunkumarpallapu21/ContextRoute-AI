@@ -14,6 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.ui.assets.PremiumAsset
+import com.example.ui.assets.PremiumImage
 
 private val CautionAmber = Color(0xFFF59E0B)
 private val ConfirmedGreen = Color(0xFF16A34A)
@@ -36,11 +38,6 @@ fun HazardBadgeIcon(
         ReportSeverity.CONFIRMED -> colors.onPrimary
         ReportSeverity.CAUTION -> colors.onSurface
     }
-    val icon = if (displaySeverity == ReportSeverity.CONFIRMED) {
-        Icons.Rounded.Check
-    } else {
-        category.icon
-    }
 
     Surface(
         modifier = modifier.size(size),
@@ -48,12 +45,35 @@ fun HazardBadgeIcon(
         color = background
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = icon,
-                contentDescription = category.label,
-                tint = foreground,
-                modifier = Modifier.size(size * 0.55f)
-            )
+            if (displaySeverity == ReportSeverity.CONFIRMED) {
+                Icon(
+                    imageVector = Icons.Rounded.Check,
+                    contentDescription = category.label,
+                    tint = foreground,
+                    modifier = Modifier.size(size * 0.55f)
+                )
+            } else {
+                val premiumAsset = when (category) {
+                    ReportCategory.POTHOLE -> PremiumAsset.HAZARD_POTHOLE
+                    ReportCategory.DAMAGED_ROAD -> PremiumAsset.HAZARD_DAMAGED_ROAD
+                    ReportCategory.ROAD_CONSTRUCTION -> PremiumAsset.HAZARD_ROADWORKS
+                    ReportCategory.WATERLOGGING -> PremiumAsset.HAZARD_WATERLOGGING
+                    ReportCategory.ACCIDENT_OBSTRUCTION -> PremiumAsset.HAZARD_ACCIDENT
+                    ReportCategory.FALLEN_TREE -> PremiumAsset.HAZARD_FALLEN_TREE
+                    ReportCategory.ROAD_BLOCKAGE -> PremiumAsset.HAZARD_ROAD_BLOCKAGE
+                    ReportCategory.CONGESTION -> PremiumAsset.HAZARD_CONGESTION
+                    ReportCategory.UNSAFE_UNLIT_STRETCH -> PremiumAsset.HAZARD_UNLIT_STRETCH
+                    ReportCategory.LANE_CLOSURE -> PremiumAsset.HAZARD_LANE_CLOSURE
+                    ReportCategory.OBJECT_ON_ROAD -> PremiumAsset.HAZARD_OBJECT_ON_ROAD
+                    ReportCategory.LOW_VISIBILITY -> PremiumAsset.HAZARD_LOW_VISIBILITY
+                    ReportCategory.OTHER_HAZARD -> PremiumAsset.HAZARD_OTHER
+                }
+                PremiumImage(
+                    asset = premiumAsset,
+                    contentDescription = category.label,
+                    modifier = Modifier.size(size * 0.65f)
+                )
+            }
         }
     }
 }

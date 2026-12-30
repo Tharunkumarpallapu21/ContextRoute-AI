@@ -86,6 +86,8 @@ import com.example.data.model.EmergencyFacility
 import com.example.data.model.EmergencyFacilityType
 import com.example.data.model.ManualCityLocation
 import java.util.Locale
+import com.example.ui.assets.PremiumAsset
+import com.example.ui.assets.PremiumImage
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -490,7 +492,7 @@ fun EmergencyAssistanceScreen(
                                 number = "112",
                                 title = "National Emergency",
                                 subtitle = "Police, Fire, Medical",
-                                icon = Icons.Outlined.Emergency,
+                                premiumAsset = PremiumAsset.HELPLINE_112,
                                 isRed = true,
                                 onClick = { openDialer("112") },
                                 modifier = Modifier.weight(1f)
@@ -499,7 +501,7 @@ fun EmergencyAssistanceScreen(
                                 number = "108",
                                 title = "Ambulance",
                                 subtitle = "24x7 Medical dispatch",
-                                icon = Icons.Outlined.MedicalServices,
+                                premiumAsset = PremiumAsset.HELPLINE_108,
                                 isRed = true,
                                 onClick = { openDialer("108") },
                                 modifier = Modifier.weight(1f)
@@ -513,7 +515,7 @@ fun EmergencyAssistanceScreen(
                                 number = "100",
                                 title = "Police Helpline",
                                 subtitle = "Local law enforcement",
-                                icon = Icons.Outlined.LocalPolice,
+                                premiumAsset = PremiumAsset.POLICE_STATION,
                                 isRed = false,
                                 onClick = { openDialer("100") },
                                 modifier = Modifier.weight(1f)
@@ -522,7 +524,7 @@ fun EmergencyAssistanceScreen(
                                 number = "1073",
                                 title = "Highway Helpline",
                                 subtitle = "NHAI Roadside assistance",
-                                icon = Icons.Outlined.Shield,
+                                premiumAsset = PremiumAsset.HELPLINE_1033,
                                 isRed = false,
                                 onClick = { openDialer("1073") },
                                 modifier = Modifier.weight(1f)
@@ -694,7 +696,8 @@ private fun HelplineCard(
     number: String,
     title: String,
     subtitle: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    premiumAsset: PremiumAsset? = null,
     isRed: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -722,12 +725,20 @@ private fun HelplineCard(
                     modifier = Modifier.size(32.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = null,
-                            tint = if (isRed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp)
-                        )
+                        if (premiumAsset != null) {
+                            PremiumImage(
+                                asset = premiumAsset,
+                                contentDescription = null,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        } else if (icon != null) {
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = null,
+                                tint = if (isRed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                     }
                 }
                 Text(
@@ -911,11 +922,11 @@ fun NearbyEmergencyFacilitiesScreen(
 
                 items(uiState.facilities, key = { it.facility.facilityId }) { item ->
                     val facility = item.facility
-                    val icon = when (facility.type) {
-                        EmergencyFacilityType.HOSPITALS -> Icons.Outlined.LocalHospital
-                        EmergencyFacilityType.EMERGENCY_MEDICAL -> Icons.Outlined.MedicalServices
-                        EmergencyFacilityType.POLICE_STATIONS -> Icons.Outlined.LocalPolice
-                        EmergencyFacilityType.OTHER -> Icons.Outlined.Emergency
+                    val premiumAsset = when (facility.type) {
+                        EmergencyFacilityType.HOSPITALS -> PremiumAsset.HOSPITAL_BUILDING
+                        EmergencyFacilityType.EMERGENCY_MEDICAL -> PremiumAsset.HOSPITAL_BUILDING
+                        EmergencyFacilityType.POLICE_STATIONS -> PremiumAsset.POLICE_STATION
+                        EmergencyFacilityType.OTHER -> PremiumAsset.EMERGENCY_URGENT
                     }
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
@@ -928,10 +939,10 @@ fun NearbyEmergencyFacilitiesScreen(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Row(verticalAlignment = Alignment.Top) {
-                                Icon(
-                                    imageVector = icon,
+                                PremiumImage(
+                                    asset = premiumAsset,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.error
+                                    modifier = Modifier.size(36.dp).padding(top = 4.dp)
                                 )
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Column(modifier = Modifier.weight(1f)) {
