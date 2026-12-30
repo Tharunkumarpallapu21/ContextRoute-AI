@@ -1,5 +1,7 @@
 package com.example.ui.home
 
+import com.example.ui.assets.PremiumAsset
+
 import com.example.data.model.DataSourceProvenance
 import com.example.data.model.GeoPoint
 import com.example.data.model.GeocodedPlace
@@ -65,7 +67,7 @@ class SearchCategoryVisualTest {
         val visual = categoryVisualFor(place)
         assertEquals("Place", visual.categoryName)
         assertEquals("Location", visual.contentDescription)
-        assertNotNull(visual.icon)
+        assertEquals(PremiumAsset.LOCATION_SELECT, visual.premiumAsset)
     }
 
     @Test
