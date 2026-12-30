@@ -1,12 +1,11 @@
 package com.example.ui.profile
 
-import androidx.compose.foundation.background
-import com.example.ui.theme.RouteHeader
-import com.example.ui.theme.routeHeaderColors
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -53,22 +52,23 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.foundation.Image
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.BuildConfig
 import com.example.R
 import com.example.data.local.IndiaFormatters
 import com.example.data.model.AppearanceMode
+import com.example.ui.theme.RouteHeader
+import com.example.ui.theme.routeHeaderColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -562,7 +562,7 @@ fun HelpAboutScreen(
                                 painter = painterResource(id = com.example.R.drawable.ic_contextroute_logo),
                                 contentDescription = "ContextRoute AI Logo",
                                 modifier = Modifier
-                                    .size(72.dp)
+                                    .size(84.dp)
                                     .clip(RoundedCornerShape(16.dp)),
                                 contentScale = ContentScale.Fit
                             )

@@ -1,13 +1,10 @@
 package com.example.ui.travel
 
-import com.example.ui.theme.RouteHeader
-import com.example.ui.theme.PureWhite
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -46,9 +44,10 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.model.RoutePreferenceOption
 import com.example.data.model.TravelPreferencesState
-
 import com.example.ui.assets.PremiumAsset
 import com.example.ui.assets.PremiumImage
+import com.example.ui.theme.PureWhite
+import com.example.ui.theme.RouteHeader
 
 @Composable
 fun TravelPreferencesScreen(

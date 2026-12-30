@@ -1,9 +1,5 @@
 package com.example.ui.route
 
-import com.example.ui.theme.RouteHeader
-import com.example.ui.theme.routeHeaderColors
-import com.example.ui.assets.PremiumAsset
-import com.example.ui.assets.PremiumImage
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,18 +20,19 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Route
-import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -59,10 +56,13 @@ import com.example.data.model.AppSettingsState
 import com.example.data.model.GeoPoint
 import com.example.data.model.RouteAlternative
 import com.example.data.model.RoutingResult
+import com.example.ui.assets.PremiumAsset
+import com.example.ui.assets.PremiumImage
 import com.example.ui.map.HomeMapLibre
-import com.example.ui.map.InteractiveVectorMap
 import com.example.ui.map.TrafficLegend
 import com.example.ui.navigation.RoutePlannerUiState
+import com.example.ui.theme.RouteHeader
+import com.example.ui.theme.routeHeaderColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -103,6 +103,9 @@ fun RouteAlternativesScreen(
                         )
                     }
                 },
+                actions = {
+                    PremiumImage(PremiumAsset.ROUTE_ALTERNATIVES, Modifier.size(52.dp), contentDescription = null)
+                },
                 navigationIcon = {
                     IconButton(
                         onClick = onBackClick,
@@ -133,7 +136,7 @@ fun RouteAlternativesScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(0.42f)
+                        .weight(0.52f)
                         .background(MaterialTheme.colorScheme.surfaceVariant)
                 ) {
                     HomeMapLibre(
@@ -164,7 +167,7 @@ fun RouteAlternativesScreen(
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(0.58f),
+                        .weight(0.48f),
                     shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
                     color = MaterialTheme.colorScheme.surface,
                     shadowElevation = 4.dp
@@ -178,12 +181,15 @@ fun RouteAlternativesScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Column(
+                                    modifier = Modifier.verticalScroll(rememberScrollState()),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
-                                    CircularProgressIndicator()
+                                    PremiumImage(PremiumAsset.ROUTE_ALTERNATIVES, Modifier.size(156.dp), contentDescription = null)
+                                    LinearProgressIndicator(modifier = Modifier.width(230.dp))
+                                    Text("Finding your routes", style = MaterialTheme.typography.headlineMedium)
                                     Text(
-                                        text = "Requesting real routes from OSRM...",
+                                        text = "Checking available routes and saved route data.",
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )

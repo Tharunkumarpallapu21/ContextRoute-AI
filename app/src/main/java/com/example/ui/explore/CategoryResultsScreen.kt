@@ -1,7 +1,5 @@
 package com.example.ui.explore
 
-import com.example.ui.theme.RouteHeader
-import com.example.ui.theme.PureWhite
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -41,7 +39,6 @@ import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.LocationOff
 import androidx.compose.material.icons.outlined.LocationOn
-import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
@@ -82,6 +79,8 @@ import com.example.R
 import com.example.data.local.LocationHelper
 import com.example.data.model.Destination
 import com.example.data.model.ExploreCategoryType
+import com.example.ui.theme.PureWhite
+import com.example.ui.theme.RouteHeader
 
 @Composable
 fun CategoryResultsScreen(

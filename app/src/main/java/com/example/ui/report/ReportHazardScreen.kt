@@ -1,8 +1,5 @@
 package com.example.ui.report
 
-import androidx.compose.foundation.background
-import com.example.ui.theme.RouteHeader
-import com.example.ui.theme.routeHeaderColors
 import android.Manifest
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -12,8 +9,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -25,12 +22,14 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -77,10 +76,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.unit.dp
-import com.example.ui.assets.PremiumAsset
-import com.example.ui.assets.PremiumImage
 import com.example.R
 import com.example.data.local.IndiaFormatters
 import com.example.data.local.PhotoStorageHelper
@@ -88,7 +84,11 @@ import com.example.data.model.AppSettingsState
 import com.example.data.model.GeoPoint
 import com.example.data.model.HazardCategory
 import com.example.data.model.HazardReport
+import com.example.ui.assets.PremiumAsset
+import com.example.ui.assets.PremiumImage
 import com.example.ui.map.HomeMapLibre
+import com.example.ui.theme.RouteHeader
+import com.example.ui.theme.routeHeaderColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -611,7 +611,7 @@ private fun HazardCategoryGrid(
                     Surface(
                         modifier = Modifier
                             .weight(1f)
-                            .heightIn(min = 104.dp)
+                            .heightIn(min = 82.dp)
                             .clip(RoundedCornerShape(14.dp))
                             .clickable { onSelectCategory(cat) },
                         shape = RoundedCornerShape(14.dp),
@@ -624,14 +624,14 @@ private fun HazardCategoryGrid(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 6.dp, vertical = 12.dp),
+                                .padding(horizontal = 6.dp, vertical = 8.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
                             PremiumImage(
                                 asset = asset,
                                 contentDescription = catConfig.label,
-                                modifier = Modifier.size(56.dp)
+                                modifier = Modifier.size(44.dp)
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(

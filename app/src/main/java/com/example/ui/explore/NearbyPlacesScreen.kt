@@ -1,9 +1,5 @@
 package com.example.ui.explore
 
-import com.example.ui.theme.RouteHeader
-import com.example.ui.theme.PureWhite
-import com.example.ui.assets.PremiumAsset
-import com.example.ui.assets.PremiumImage
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -84,6 +80,10 @@ import com.example.data.local.LocationHelper
 import com.example.data.model.ManualCityLocation
 import com.example.data.model.NearbyFacilityCategory
 import com.example.data.model.NearbyPlace
+import com.example.ui.assets.PremiumAsset
+import com.example.ui.assets.PremiumImage
+import com.example.ui.theme.PureWhite
+import com.example.ui.theme.RouteHeader
 
 @Composable
 fun NearbyPlacesScreen(
@@ -551,8 +551,8 @@ private fun NearbyPlaceCard(
                             asset = asset,
                             contentDescription = place.category.label,
                             modifier = Modifier
-                                .padding(10.dp)
-                                .size(24.dp)
+                                .padding(2.dp)
+                                .size(46.dp)
                         )
                     } else {
                         Icon(

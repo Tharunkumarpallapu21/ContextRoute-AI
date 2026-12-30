@@ -32,7 +32,6 @@ import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Landscape
 import androidx.compose.material.icons.outlined.LocationOn
-import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.HorizontalDivider
@@ -50,10 +49,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.example.data.repository.PlaceImageResolver
-import com.example.data.repository.PlaceImageResult
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -73,6 +68,10 @@ import com.example.data.model.Destination
 import com.example.data.model.ExploreCategoryType
 import com.example.data.model.IndiaRegion
 import com.example.data.model.SearchSuggestionItem
+import com.example.data.repository.PlaceImageResolver
+import com.example.data.repository.PlaceImageResult
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 
 @Composable
 fun ExploreHeader(
@@ -82,34 +81,14 @@ fun ExploreHeader(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .background(com.example.ui.theme.RouteHeader)
+            .padding(horizontal = 20.dp, vertical = 22.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.ic_contextroute_logo),
-                    contentDescription = "ContextRoute AI Logo",
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = stringResource(R.string.explore_title),
-                    style = MaterialTheme.typography.headlineLarge,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-            }
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = stringResource(R.string.explore_subtitle),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Text("ContextRoute AI", style = MaterialTheme.typography.titleMedium, color = com.example.ui.theme.PureWhite)
+            Text("Explore", style = MaterialTheme.typography.headlineLarge, color = com.example.ui.theme.PureWhite)
         }
         Spacer(modifier = Modifier.width(12.dp))
         Surface(
@@ -587,7 +566,7 @@ fun CategoryImageCard(
                 contentDescription = category.title,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .aspectRatio(4f / 3f)
+                    .aspectRatio(1.2f)
             )
             Box(
                 modifier = Modifier

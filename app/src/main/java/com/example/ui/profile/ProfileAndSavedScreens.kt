@@ -1,9 +1,5 @@
 package com.example.ui.profile
 
-import com.example.ui.theme.RouteHeader
-import com.example.ui.theme.routeHeaderColors
-import com.example.ui.assets.PremiumAsset
-import com.example.ui.assets.PremiumImage
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -39,7 +35,6 @@ import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Tune
@@ -81,6 +76,10 @@ import com.example.data.model.Destination
 import com.example.data.model.RecentSearchEntry
 import com.example.data.model.SearchEntryKind
 import com.example.data.model.TravelPreferencesState
+import com.example.ui.assets.PremiumAsset
+import com.example.ui.assets.PremiumImage
+import com.example.ui.theme.RouteHeader
+import com.example.ui.theme.routeHeaderColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -214,7 +213,7 @@ fun ProfileScreen(
                             modifier = Modifier.padding(bottom = 12.dp)
                         ) {
                             Surface(
-                                modifier = Modifier.size(88.dp),
+                                modifier = Modifier.size(84.dp),
                                 shape = CircleShape,
                                 color = MaterialTheme.colorScheme.surface,
                                 shadowElevation = 3.dp,

@@ -1,9 +1,7 @@
 package com.example.ui.route
 
-import androidx.compose.foundation.background
-import com.example.ui.theme.RouteHeader
-import com.example.ui.theme.routeHeaderColors
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -50,6 +48,8 @@ import com.example.data.model.RoutingResult
 import com.example.data.model.TravelPreferencesState
 import com.example.ui.map.InteractiveVectorMap
 import com.example.ui.navigation.RoutePlannerUiState
+import com.example.ui.theme.RouteHeader
+import com.example.ui.theme.routeHeaderColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -117,14 +117,14 @@ fun RoutePreviewScreen(
                 attributionBottomPaddingDp = 10,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(0.58f)
+                    .weight(0.56f)
             )
 
-            // Bottom ~42% route summary sheet
+            // Bottom ~44% route summary sheet
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(0.42f),
+                    .weight(0.44f),
                 shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
                 color = MaterialTheme.colorScheme.surface,
                 shadowElevation = 6.dp

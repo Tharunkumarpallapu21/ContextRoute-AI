@@ -134,7 +134,7 @@ fun ContextRouteSplashScreen(
                         append("AI")
                     }
                 },
-                fontSize = 26.sp,
+                fontSize = 28.sp,
                 style = MaterialTheme.typography.headlineLarge
             )
 
@@ -157,7 +157,7 @@ fun ContextRouteSplashScreen(
         ) {
             Box(
                 modifier = Modifier
-                    .width(112.dp)
+                    .width(120.dp)
                     .height(3.dp)
                     .clip(CircleShape)
                     .background(RouteBlueContainer)
