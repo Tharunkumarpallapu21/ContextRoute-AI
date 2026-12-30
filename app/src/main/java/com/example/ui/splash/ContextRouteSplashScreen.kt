@@ -4,11 +4,8 @@ import android.app.Activity
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,8 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -103,51 +98,6 @@ fun ContextRouteSplashScreen(
             .background(PureWhite),
         contentAlignment = Alignment.Center
     ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val centerGlowRadius = size.minDimension * 0.75f
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        Color(0xFFE8F0FE).copy(alpha = 0.65f),
-                        Color(0xFFE8F0FE).copy(alpha = 0.25f),
-                        Color.Transparent
-                    ),
-                    center = Offset(size.width * 0.5f, size.height * 0.4f),
-                    radius = centerGlowRadius
-                ),
-                center = Offset(size.width * 0.5f, size.height * 0.4f),
-                radius = centerGlowRadius
-            )
-
-            val topRightGlow = size.minDimension * 0.6f
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        Color(0xFFE8F0FE).copy(alpha = 0.50f),
-                        Color.Transparent
-                    ),
-                    center = Offset(size.width * 0.9f, size.height * 0.1f),
-                    radius = topRightGlow
-                ),
-                center = Offset(size.width * 0.9f, size.height * 0.1f),
-                radius = topRightGlow
-            )
-
-            val bottomLeftGlow = size.minDimension * 0.6f
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        Color(0xFFE8F0FE).copy(alpha = 0.40f),
-                        Color.Transparent
-                    ),
-                    center = Offset(size.width * 0.1f, size.height * 0.85f),
-                    radius = bottomLeftGlow
-                ),
-                center = Offset(size.width * 0.1f, size.height * 0.85f),
-                radius = bottomLeftGlow
-            )
-        }
-
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
@@ -158,18 +108,18 @@ fun ContextRouteSplashScreen(
             Image(
                 painter = painterResource(id = R.drawable.ic_contextroute_logo),
                 contentDescription = "ContextRoute AI Logo",
-                modifier = Modifier.size(180.dp),
+                modifier = Modifier.size(128.dp),
                 contentScale = ContentScale.Fit
             )
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             Text(
                 text = buildAnnotatedString {
                     withStyle(
                         SpanStyle(
                             color = NavyText,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.Medium,
                             letterSpacing = (-0.5).sp
                         )
                     ) {
@@ -178,13 +128,13 @@ fun ContextRouteSplashScreen(
                     withStyle(
                         SpanStyle(
                             color = RouteBlue,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Medium
                         )
                     ) {
                         append("AI")
                     }
                 },
-                fontSize = 32.sp,
+                fontSize = 26.sp,
                 style = MaterialTheme.typography.headlineLarge
             )
 
@@ -194,7 +144,7 @@ fun ContextRouteSplashScreen(
                 text = "Context-Aware Intelligent Navigation",
                 style = MaterialTheme.typography.bodyMedium,
                 color = NeutralGrey,
-                fontSize = 15.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.Normal
             )
         }
@@ -202,15 +152,14 @@ fun ContextRouteSplashScreen(
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 72.dp),
+                .padding(bottom = 64.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Box(
                 modifier = Modifier
-                    .width(220.dp)
-                    .height(8.dp)
+                    .width(112.dp)
+                    .height(3.dp)
                     .clip(CircleShape)
-                    .border(BorderStroke(1.dp, Color(0xFF90CAF9)), CircleShape)
                     .background(RouteBlueContainer)
             ) {
                 LinearProgressIndicator(
