@@ -2,7 +2,6 @@ package com.example.ui.travel
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -38,8 +36,6 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.model.TravelPreferencesState
 import com.example.data.model.VehicleType
-import com.example.ui.assets.PremiumAsset
-import com.example.ui.assets.PremiumImage
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.RouteHeader
 
@@ -116,29 +112,6 @@ fun VehiclePreferencesScreen(
                 contentPadding = PaddingValues(start = 16.dp, top = 18.dp, end = 16.dp, bottom = 100.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                item(key = "vehicles_hero") {
-                    Box(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        PremiumImage(
-                            asset = PremiumAsset.VEHICLES_HERO,
-                            contentDescription = null,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(max = 140.dp)
-                        )
-                    }
-                }
-
-                item(key = "vehicle_title") {
-                    Text(
-                        text = "Select Vehicle",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                }
-
                 item(key = "vehicle_grid") {
                     VehicleSelectionGrid(
                         selectedVehicle = uiState.selectedVehicle,

@@ -1170,7 +1170,7 @@ private fun LocationSlotButton(
                 PremiumImage(
                     asset = premiumAsset,
                     contentDescription = null,
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(46.dp)
                 )
             } else if (icon != null) {
                 Icon(

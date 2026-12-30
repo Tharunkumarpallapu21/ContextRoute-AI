@@ -96,7 +96,7 @@ fun WizardStepContainer(
                         if (!compact) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = PureWhite)
                     }
                     if (!compact) {
-                        PremiumImage(journeyStages[currentStep - 1].second, Modifier.size(114.dp), contentDescription = null)
+                        PremiumImage(journeyStages[currentStep - 1].second, Modifier.size(124.dp), contentDescription = null)
                     }
                 }
             }
@@ -131,7 +131,7 @@ fun WizardSelectionChipsLayout(
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = contentPadding,
         content = content
     )
@@ -160,7 +160,7 @@ fun WizardSelectableChip(
             .clickable(onClick = onClick)
             .testTag(testTag),
         shape = RoundedCornerShape(14.dp),
-        color = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f) else MaterialTheme.colorScheme.surface,
+        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
         border = BorderStroke(
             width = if (selected) 1.5.dp else 1.dp,
             color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
@@ -169,11 +169,11 @@ fun WizardSelectableChip(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (premiumAsset != null) {
-                PremiumImage(premiumAsset, Modifier.size(56.dp), contentDescription = null)
+                PremiumImage(premiumAsset, Modifier.size(62.dp), contentDescription = null)
                 Spacer(modifier = Modifier.width(14.dp))
             } else if (icon != null) {
                 Box(

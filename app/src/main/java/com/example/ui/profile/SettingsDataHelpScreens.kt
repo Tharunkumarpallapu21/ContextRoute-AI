@@ -146,11 +146,11 @@ fun SettingsScreen(
                                 color = MaterialTheme.colorScheme.onBackground
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                AppearanceMode.entries.forEach { mode ->
+                                listOf(AppearanceMode.LIGHT, AppearanceMode.DARK, AppearanceMode.SYSTEM).forEach { mode ->
                                     FilterChip(
                                         selected = uiState.settings.appearanceMode == mode,
                                         onClick = { onAppearanceModeSelected(mode) },
-                                        label = { Text(mode.label) },
+                                        label = { Text(if (mode == AppearanceMode.SYSTEM) "System" else mode.label) },
                                         modifier = Modifier.testTag("appearance_${mode.id}")
                                     )
                                 }
@@ -214,6 +214,20 @@ fun SettingsScreen(
                     }
                 }
 
+                item(key = "shortcuts") {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SettingsNavItem("Vehicle Preferences", "Configure your primary travel mode", onOpenVehiclePreferences)
+                        SettingsNavItem("Travel Preferences", "Configure tolls, highways & accessibility options", onOpenTravelPreferences)
+                        SettingsNavItem(
+                            "Offline & Data Management",
+                            "Manage saved places, search history, local reports & tile cache",
+                            onOpenOfflineData,
+                            modifier = Modifier.testTag("settings_offline_data_link")
+                        )
+                        SettingsNavItem("Help & About", "Attribution, data sources & privacy", onOpenHelpAbout)
+                    }
+                }
+
                 item(key = "permissions") {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
@@ -255,20 +269,6 @@ fun SettingsScreen(
                                 Text("Open Android App Settings")
                             }
                         }
-                    }
-                }
-
-                item(key = "shortcuts") {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SettingsNavItem("Vehicle Preferences", "Configure your primary travel mode", onOpenVehiclePreferences)
-                        SettingsNavItem("Travel Preferences", "Configure tolls, highways & accessibility options", onOpenTravelPreferences)
-                        SettingsNavItem(
-                            "Offline & Data Management",
-                            "Manage saved places, search history, local reports & tile cache",
-                            onOpenOfflineData,
-                            modifier = Modifier.testTag("settings_offline_data_link")
-                        )
-                        SettingsNavItem("Help & About", "Attribution, data sources & privacy", onOpenHelpAbout)
                     }
                 }
             }
@@ -388,31 +388,6 @@ fun OfflineDataScreen(
                 contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 100.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                item(key = "offline_scope_info") {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f))
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(
-                                text = "Offline vs Online Capabilities",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.onBackground
-                            )
-                            Text(
-                                text = "• Works offline: Explore 27 Indian demo destinations, 34 nearby demo facilities, local emergency directory, saved places, recent searches, local hazard reports, vector base map, and previously cached tiles.\n• Requires internet: Live OpenStreetMap search, reverse geocoding, OSRM routing, and uncached map tiles.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-                }
-
                 item(key = "saved_count") {
                     DataMetricRow(
                         title = "Saved Destinations",
@@ -455,6 +430,31 @@ fun OfflineDataScreen(
                             pendingAction = "Clear Map Tile Cache?" to onClearTileCache
                         }
                     )
+                }
+
+                item(key = "offline_scope_info") {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f))
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = "Offline vs Online Capabilities",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                            Text(
+                                text = "• Works offline: Explore 27 Indian demo destinations, 34 nearby demo facilities, local emergency directory, saved places, recent searches, local hazard reports, vector base map, and previously cached tiles.\n• Requires internet: Live OpenStreetMap search, reverse geocoding, OSRM routing, and uncached map tiles.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
                 }
             }
         }

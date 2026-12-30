@@ -73,7 +73,7 @@ fun RouteDetailsScreen(
                 windowInsets = WindowInsets(0, 0, 0, 0),
                 title = {
                     Text(
-                        text = route?.let { "${it.routeLabel} Details" } ?: "Route Details",
+                        text = "Route Details",
                         style = MaterialTheme.typography.titleLarge,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -155,6 +155,7 @@ fun RouteDetailsScreen(
                             modifier = Modifier.padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
+                            Text(route.routeLabel, style = MaterialTheme.typography.titleLarge)
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -203,6 +204,17 @@ fun RouteDetailsScreen(
                     }
                 }
 
+                if (route.suitabilityReasons.isNotEmpty()) {
+                    item(key = "route_reasons") {
+                        DetailLineCard("Why this route", route.suitabilityReasons.joinToString("\n") { "• $it" }, route.provenance)
+                    }
+                }
+                if (route.preferenceCaveats.isNotEmpty()) {
+                    item(key = "route_caveats") {
+                        DetailLineCard("Preference notes", route.preferenceCaveats.joinToString("\n") { "• $it" }, route.provenance)
+                    }
+                }
+
                 item(key = "hazards_header") {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -211,6 +223,7 @@ fun RouteDetailsScreen(
                     ) {
                         Text(
                             text = "Community-Reported Road Hazards",
+                            modifier = Modifier.weight(1f),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onBackground
                         )
@@ -349,8 +362,9 @@ private fun DetailLineCard(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(10.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        color = MaterialTheme.colorScheme.surface
     ) {
         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(
@@ -360,6 +374,7 @@ private fun DetailLineCard(
             ) {
                 Text(
                     text = title,
+                    modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onBackground

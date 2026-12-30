@@ -560,7 +560,7 @@ fun CategoryImageCard(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         shadowElevation = 1.dp
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
+        Box(modifier = Modifier.fillMaxWidth()) {
             DestinationPhotoBox(
                 imageRes = category.imageRes,
                 contentDescription = category.title,
@@ -571,13 +571,17 @@ fun CategoryImageCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 11.dp),
+                    .align(Alignment.BottomStart)
+                    .background(androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(androidx.compose.ui.graphics.Color.Transparent, androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.78f))
+                    ))
+                    .padding(start = 12.dp, end = 12.dp, top = 28.dp, bottom = 12.dp),
                 contentAlignment = Alignment.CenterStart
             ) {
                 Text(
                     text = category.title,
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onBackground,
+                    color = com.example.ui.theme.PureWhite,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )

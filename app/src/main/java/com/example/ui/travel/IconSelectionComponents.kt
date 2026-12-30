@@ -250,16 +250,22 @@ fun <T> IconSelectionList(
     onItemClick: (T) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val columns = if (items.any { it.value is com.example.data.model.AssistanceRequirement }) 1 else 2
     Column(modifier = modifier.fillMaxWidth()) {
-        items.forEach { item ->
-            key(item.testTag) {
-                TravelContextOptionRow(
-                    label = item.label,
-                    description = item.clarification,
-                    selected = isSelected(item.value),
-                    onClick = { onItemClick(item.value) },
-                    modifier = Modifier.testTag(item.testTag)
-                )
+        items.chunked(columns).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { item ->
+                    key(item.testTag) {
+                        TravelContextOptionRow(
+                            label = item.label,
+                            description = item.clarification,
+                            selected = isSelected(item.value),
+                            onClick = { onItemClick(item.value) },
+                            modifier = Modifier.weight(1f).testTag(item.testTag)
+                        )
+                    }
+                }
+                if (row.size < columns) Spacer(Modifier.weight(1f))
             }
         }
     }
