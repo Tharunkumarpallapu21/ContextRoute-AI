@@ -40,7 +40,7 @@ class UserProfileAndSettingsStore(private val context: Context) {
 
     val settingsFlow: Flow<AppSettingsState> = context.profileSettingsDataStore.data.map { prefs ->
         val modeId = prefs[appearanceModeKey]
-        val mode = AppearanceMode.entries.firstOrNull { it.id == modeId } ?: AppearanceMode.SYSTEM
+        val mode = AppearanceMode.entries.firstOrNull { it.id == modeId } ?: AppearanceMode.LIGHT
         AppSettingsState(
             appearanceMode = mode,
             showOsmTiles = prefs[showOsmTilesKey] ?: true,

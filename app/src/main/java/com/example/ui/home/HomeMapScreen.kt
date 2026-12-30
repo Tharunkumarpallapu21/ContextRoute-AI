@@ -55,6 +55,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.model.AppSettingsState
@@ -64,6 +65,7 @@ import com.example.ui.map.HomeMapLibre
 import com.example.ui.navigation.GpsBannerStatus
 import com.example.ui.navigation.RoutePlannerUiState
 import com.example.ui.profile.GenderAvatar
+import com.example.ui.theme.ContextRouteTheme
 
 @Composable
 fun HomeMapScreen(
@@ -419,5 +421,24 @@ private fun MapStatusBanner(
                 }
             }
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun HomeMapScreenPreview() {
+    ContextRouteTheme {
+        HomeMapScreen(
+            uiState = RoutePlannerUiState(),
+            settings = AppSettingsState(),
+            onViewportChanged = { _, _ -> },
+            onZoomIn = {},
+            onZoomOut = {},
+            onRecenter = {},
+            onOpenSearch = {},
+            onOpenProfile = {},
+            onLocationPermissionResult = {},
+            onRetryGps = {}
+        )
     }
 }

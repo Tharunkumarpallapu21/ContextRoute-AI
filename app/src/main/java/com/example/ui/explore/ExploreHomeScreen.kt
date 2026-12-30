@@ -54,7 +54,7 @@ fun ExploreHomeScreen(
                 .fillMaxSize()
                 .widthIn(max = 840.dp)
                 .testTag("explore_home_list"),
-            contentPadding = PaddingValues(bottom = 24.dp)
+            contentPadding = PaddingValues(bottom = 100.dp)
         ) {
             item(key = "header") {
                 ExploreHeader(onProfileClick = onProfileClick)

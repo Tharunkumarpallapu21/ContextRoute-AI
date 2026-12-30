@@ -223,7 +223,7 @@ fun NearbyPlacesSection(
 ) {
     LazyColumn(
         modifier = modifier.testTag("nearby_places_list"),
-        contentPadding = PaddingValues(vertical = 14.dp),
+        contentPadding = PaddingValues(top = 14.dp, bottom = 100.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item(key = "location_status") {

@@ -73,8 +73,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.unit.dp
+import com.example.ui.assets.PremiumAsset
+import com.example.ui.assets.PremiumImage
 import com.example.R
 import com.example.data.local.IndiaFormatters
 import com.example.data.local.PhotoStorageHelper
@@ -375,7 +379,7 @@ private fun ComposeHazardReportForm(
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 100.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item(key = "category_section") {
@@ -578,50 +582,70 @@ private fun HazardCategoryGrid(
     selectedCategory: HazardCategory?,
     onSelectCategory: (HazardCategory) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        HazardCategory.entries.chunked(2).forEach { rowCategories ->
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        HazardCategory.entries.chunked(3).forEach { rowCategories ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 rowCategories.forEach { cat ->
                     val isSelected = cat == selectedCategory
+                    val catConfig = ReportCategory.from(cat)
+                    val asset = when (catConfig) {
+                        ReportCategory.POTHOLE -> PremiumAsset.HAZARD_POTHOLE
+                        ReportCategory.DAMAGED_ROAD -> PremiumAsset.HAZARD_DAMAGED_ROAD
+                        ReportCategory.ROAD_CONSTRUCTION -> PremiumAsset.HAZARD_ROADWORKS
+                        ReportCategory.WATERLOGGING -> PremiumAsset.HAZARD_WATERLOGGING
+                        ReportCategory.ACCIDENT_OBSTRUCTION -> PremiumAsset.HAZARD_ACCIDENT
+                        ReportCategory.FALLEN_TREE -> PremiumAsset.HAZARD_FALLEN_TREE
+                        ReportCategory.ROAD_BLOCKAGE -> PremiumAsset.HAZARD_ROAD_BLOCKAGE
+                        ReportCategory.CONGESTION -> PremiumAsset.HAZARD_CONGESTION
+                        ReportCategory.UNSAFE_UNLIT_STRETCH -> PremiumAsset.HAZARD_UNLIT_STRETCH
+                        ReportCategory.LANE_CLOSURE -> PremiumAsset.HAZARD_LANE_CLOSURE
+                        ReportCategory.OBJECT_ON_ROAD -> PremiumAsset.HAZARD_OBJECT_ON_ROAD
+                        ReportCategory.LOW_VISIBILITY -> PremiumAsset.HAZARD_LOW_VISIBILITY
+                        ReportCategory.OTHER_HAZARD -> PremiumAsset.HAZARD_OTHER
+                    }
+
                     Surface(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
+                            .heightIn(min = 104.dp)
+                            .clip(RoundedCornerShape(14.dp))
                             .clickable { onSelectCategory(cat) },
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(14.dp),
                         color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
                         border = BorderStroke(
                             width = if (isSelected) 1.5.dp else 1.dp,
                             color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
                         )
                     ) {
-                        Row(
-                            modifier = Modifier.padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 6.dp, vertical = 12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
                         ) {
-                            val catConfig = ReportCategory.from(cat)
-                            Icon(
-                                imageVector = catConfig.icon,
-                                contentDescription = null,
-                                tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(22.dp)
+                            PremiumImage(
+                                asset = asset,
+                                contentDescription = catConfig.label,
+                                modifier = Modifier.size(56.dp)
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(modifier = Modifier.height(6.dp))
                             Text(
                                 text = catConfig.label,
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                 color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
+                                textAlign = TextAlign.Center,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
                 }
-                if (rowCategories.size == 1) {
+                repeat(3 - rowCategories.size) {
                     Spacer(modifier = Modifier.weight(1f))
                 }
             }
@@ -662,11 +686,25 @@ private fun ReviewHazardReportView(
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val catConfig = ReportCategory.from(category)
-                    Icon(
-                        imageVector = catConfig.icon,
+                    val asset = when (catConfig) {
+                        ReportCategory.POTHOLE -> PremiumAsset.HAZARD_POTHOLE
+                        ReportCategory.DAMAGED_ROAD -> PremiumAsset.HAZARD_DAMAGED_ROAD
+                        ReportCategory.ROAD_CONSTRUCTION -> PremiumAsset.HAZARD_ROADWORKS
+                        ReportCategory.WATERLOGGING -> PremiumAsset.HAZARD_WATERLOGGING
+                        ReportCategory.ACCIDENT_OBSTRUCTION -> PremiumAsset.HAZARD_ACCIDENT
+                        ReportCategory.FALLEN_TREE -> PremiumAsset.HAZARD_FALLEN_TREE
+                        ReportCategory.ROAD_BLOCKAGE -> PremiumAsset.HAZARD_ROAD_BLOCKAGE
+                        ReportCategory.CONGESTION -> PremiumAsset.HAZARD_CONGESTION
+                        ReportCategory.UNSAFE_UNLIT_STRETCH -> PremiumAsset.HAZARD_UNLIT_STRETCH
+                        ReportCategory.LANE_CLOSURE -> PremiumAsset.HAZARD_LANE_CLOSURE
+                        ReportCategory.OBJECT_ON_ROAD -> PremiumAsset.HAZARD_OBJECT_ON_ROAD
+                        ReportCategory.LOW_VISIBILITY -> PremiumAsset.HAZARD_LOW_VISIBILITY
+                        ReportCategory.OTHER_HAZARD -> PremiumAsset.HAZARD_OTHER
+                    }
+                    PremiumImage(
+                        asset = asset,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size(36.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(

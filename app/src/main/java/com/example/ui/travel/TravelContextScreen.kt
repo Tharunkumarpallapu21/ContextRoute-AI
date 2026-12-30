@@ -89,7 +89,7 @@ fun TravelContextScreen(
                     .weight(1f)
                     .fillMaxWidth()
                     .testTag("travel_context_list"),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 100.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 item(key = "purpose") {

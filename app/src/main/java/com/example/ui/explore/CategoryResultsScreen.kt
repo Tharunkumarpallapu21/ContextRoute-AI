@@ -160,7 +160,7 @@ fun CategoryResultsScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .testTag("category_results_list"),
-                    contentPadding = PaddingValues(bottom = 24.dp),
+                    contentPadding = PaddingValues(bottom = 100.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     item(key = "banner") {

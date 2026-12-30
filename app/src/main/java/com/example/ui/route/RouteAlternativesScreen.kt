@@ -257,7 +257,7 @@ fun RouteAlternativesScreen(
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .testTag("route_alternatives_list"),
-                                contentPadding = PaddingValues(16.dp),
+                                contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 100.dp),
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 item(key = "provider_note") {
