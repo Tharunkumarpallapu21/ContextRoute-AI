@@ -1,6 +1,7 @@
 package com.example.ui.route
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -8,10 +9,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,7 +24,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Directions
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.ReportProblem
 import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -34,7 +34,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -49,9 +48,11 @@ import com.example.data.local.IndiaFormatters
 import com.example.data.local.LocationHelper
 import com.example.data.model.DataSourceProvenance
 import com.example.data.model.HazardReport
+import com.example.ui.navigation.RoutePlannerUiState
 import com.example.ui.report.HazardBadgeIcon
 import com.example.ui.report.ReportCategory
-import com.example.ui.navigation.RoutePlannerUiState
+import com.example.ui.theme.RouteHeader
+import com.example.ui.theme.routeHeaderColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -68,10 +69,11 @@ fun RouteDetailsScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
+                modifier = Modifier.background(RouteHeader),
                 windowInsets = WindowInsets(0, 0, 0, 0),
                 title = {
                     Text(
-                        text = route?.let { "${it.routeLabel} Details" } ?: "Route Details",
+                        text = "Route Details",
                         style = MaterialTheme.typography.titleLarge,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -88,9 +90,7 @@ fun RouteDetailsScreen(
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                )
+                colors = routeHeaderColors()
             )
         },
         bottomBar = {
@@ -155,6 +155,7 @@ fun RouteDetailsScreen(
                             modifier = Modifier.padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
+                            Text(route.routeLabel, style = MaterialTheme.typography.titleLarge)
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -203,6 +204,17 @@ fun RouteDetailsScreen(
                     }
                 }
 
+                if (route.suitabilityReasons.isNotEmpty()) {
+                    item(key = "route_reasons") {
+                        DetailLineCard("Why this route", route.suitabilityReasons.joinToString("\n") { "• $it" }, route.provenance)
+                    }
+                }
+                if (route.preferenceCaveats.isNotEmpty()) {
+                    item(key = "route_caveats") {
+                        DetailLineCard("Preference notes", route.preferenceCaveats.joinToString("\n") { "• $it" }, route.provenance)
+                    }
+                }
+
                 item(key = "hazards_header") {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -211,6 +223,7 @@ fun RouteDetailsScreen(
                     ) {
                         Text(
                             text = "Community-Reported Road Hazards",
+                            modifier = Modifier.weight(1f),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onBackground
                         )
@@ -349,8 +362,9 @@ private fun DetailLineCard(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(10.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        color = MaterialTheme.colorScheme.surface
     ) {
         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(
@@ -360,6 +374,7 @@ private fun DetailLineCard(
             ) {
                 Text(
                     text = title,
+                    modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onBackground

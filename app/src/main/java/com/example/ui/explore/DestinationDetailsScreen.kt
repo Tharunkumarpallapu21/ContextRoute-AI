@@ -34,7 +34,6 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.LocalActivity
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Map
-import androidx.compose.material.icons.outlined.NearMe
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.rounded.Bookmark
@@ -194,7 +193,7 @@ fun DestinationDetailGallery(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(276.dp)
+            .height(288.dp)
             .testTag("destination_detail_gallery")
     ) {
         if (images.isEmpty()) {

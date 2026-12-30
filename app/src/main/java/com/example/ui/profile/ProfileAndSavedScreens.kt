@@ -1,7 +1,5 @@
 package com.example.ui.profile
 
-import com.example.ui.assets.PremiumAsset
-import com.example.ui.assets.PremiumImage
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -37,7 +35,6 @@ import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Tune
@@ -55,7 +52,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -80,6 +76,10 @@ import com.example.data.model.Destination
 import com.example.data.model.RecentSearchEntry
 import com.example.data.model.SearchEntryKind
 import com.example.data.model.TravelPreferencesState
+import com.example.ui.assets.PremiumAsset
+import com.example.ui.assets.PremiumImage
+import com.example.ui.theme.RouteHeader
+import com.example.ui.theme.routeHeaderColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -97,11 +97,17 @@ fun ProfileScreen(
     onOpenHelpAbout: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var name by androidx.compose.runtime.saveable.rememberSaveable(uiState.userProfile.displayName) {
+        mutableStateOf(uiState.userProfile.displayName)
+    }
+    var avatar by androidx.compose.runtime.saveable.rememberSaveable(uiState.userProfile.avatarColorIndex) {
+        mutableIntStateOf(uiState.userProfile.avatarColorIndex)
+    }
     var showEditDialog by remember { mutableStateOf(false) }
 
     if (showEditDialog) {
-        var nameInput by remember { mutableStateOf(uiState.userProfile.displayName) }
-        var selectedColorIdx by remember { mutableIntStateOf(uiState.userProfile.avatarColorIndex) }
+        var nameInput by remember { mutableStateOf(name) }
+        var selectedColorIdx by remember { mutableIntStateOf(avatar) }
         AlertDialog(
             onDismissRequest = { showEditDialog = false },
             title = { Text("Edit Local Profile") },
@@ -142,6 +148,8 @@ fun ProfileScreen(
             confirmButton = {
                 Button(
                     onClick = {
+                        name = nameInput
+                        avatar = selectedColorIdx
                         onSaveProfile(nameInput, selectedColorIdx)
                         showEditDialog = false
                     }
@@ -160,6 +168,7 @@ fun ProfileScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
+                modifier = Modifier.background(RouteHeader),
                 windowInsets = WindowInsets(0, 0, 0, 0),
                 title = {
                     Text(
@@ -178,9 +187,7 @@ fun ProfileScreen(
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                )
+                colors = routeHeaderColors()
             )
         }
     ) { padding ->
@@ -200,7 +207,6 @@ fun ProfileScreen(
             ) {
                 // Social Media & Travel App Hero Profile Header
                 item(key = "profile_hero_header") {
-                    val displayName = uiState.userProfile.displayName.ifBlank { "Traveller" }
 
                     Column(
                         modifier = Modifier
@@ -214,14 +220,14 @@ fun ProfileScreen(
                             modifier = Modifier.padding(bottom = 12.dp)
                         ) {
                             Surface(
-                                modifier = Modifier.size(88.dp),
+                                modifier = Modifier.size(84.dp),
                                 shape = CircleShape,
                                 color = MaterialTheme.colorScheme.surface,
                                 shadowElevation = 3.dp,
                                 border = BorderStroke(2.dp, MaterialTheme.colorScheme.outlineVariant)
                             ) {
                                 GenderAvatar(
-                                    gender = uiState.userProfile.effectiveGender(),
+                                    gender = uiState.userProfile.copy(displayName = name, avatarColorIndex = avatar).effectiveGender(),
                                     modifier = Modifier
                                         .fillMaxSize()
                                         .clip(CircleShape)
@@ -234,7 +240,7 @@ fun ProfileScreen(
                                 modifier = Modifier
                                     .size(30.dp)
                                     .clip(CircleShape)
-                                    .clickable { showEditDialog = true }
+                                    .testTag("edit_profile_button").clickable { showEditDialog = true }
                                     .testTag("edit_profile_avatar_badge")
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
@@ -248,166 +254,30 @@ fun ProfileScreen(
                             }
                         }
 
-                        Text(
-                            text = displayName,
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground
+                        OutlinedTextField(
+                            value = name,
+                            onValueChange = { name = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            placeholder = { Text("Your display name") },
+                            singleLine = true
                         )
-
-                        Spacer(modifier = Modifier.height(2.dp))
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            Image(
-                                painter = painterResource(id = R.drawable.ic_contextroute_logo),
-                                contentDescription = "ContextRoute AI Logo",
-                                modifier = Modifier
-                                    .size(18.dp)
-                                    .clip(RoundedCornerShape(4.dp))
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "ContextRoute AI • Local Profile",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                        Row {
+                            listOf("Auto", "Male", "Female").forEachIndexed { index, label ->
+                                androidx.compose.material3.FilterChip(
+                                    selected = avatar == index,
+                                    onClick = { avatar = index },
+                                    label = { Text(label) }
+                                )
+                            }
                         }
-
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        OutlinedButton(
-                            onClick = { showEditDialog = true },
-                            shape = RoundedCornerShape(20.dp),
-                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-                            modifier = Modifier.testTag("edit_profile_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Edit,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "Edit Profile",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
+                        Button(
+                            onClick = { onSaveProfile(name, avatar) },
+                            modifier = Modifier.fillMaxWidth().testTag("save_profile_button"),
+                            shape = RoundedCornerShape(12.dp)
+                        ) { Text("Save Profile") }
                     }
                 }
 
-                // Travel Stats Highlight Card (Instagram/Airbnb style)
-                item(key = "profile_stats_bar") {
-                    val vehicleLabel = when (travelPrefs.selectedVehicle) {
-                        com.example.data.model.VehicleType.TWO_WHEELER -> "Bike"
-                        com.example.data.model.VehicleType.CAR -> "Car"
-                        com.example.data.model.VehicleType.AUTO -> "Auto"
-                        com.example.data.model.VehicleType.TAXI -> "Cab"
-                        com.example.data.model.VehicleType.BUS -> "Bus"
-                        com.example.data.model.VehicleType.WALKING -> "Walk"
-                        null -> "Car"
-                    }
-
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(18.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
-                        shadowElevation = 1.dp
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 12.dp, horizontal = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            // Saved Stat
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .clickable(onClick = onOpenSavedPlaces)
-                                    .padding(vertical = 4.dp)
-                            ) {
-                                Text(
-                                    text = "${uiState.savedDestinations.size}",
-                                    style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                                Text(
-                                    text = "Saved",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-
-                            Box(
-                                modifier = Modifier
-                                    .width(1.dp)
-                                    .height(32.dp)
-                                    .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                            )
-
-                            // Searches Stat
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .clickable(onClick = onOpenRecentSearches)
-                                    .padding(vertical = 4.dp)
-                            ) {
-                                Text(
-                                    text = "${uiState.recentSearches.size}",
-                                    style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                                Text(
-                                    text = "Searches",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-
-                            Box(
-                                modifier = Modifier
-                                    .width(1.dp)
-                                    .height(32.dp)
-                                    .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                            )
-
-                            // Vehicle Mode Stat
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .clickable(onClick = onOpenVehiclePreferences)
-                                    .padding(vertical = 4.dp)
-                            ) {
-                                Text(
-                                    text = vehicleLabel,
-                                    style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                                Text(
-                                    text = "Vehicle",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // Section 1: Travel & Route Preferences (Cohesive Grouped Card)
                 item(key = "travel_preferences_group") {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
@@ -548,6 +418,116 @@ fun ProfileScreen(
                         }
                     }
                 }
+
+                // Travel Stats Highlight Card (Instagram/Airbnb style)
+                item(key = "profile_stats_bar") {
+                    val vehicleLabel = when (travelPrefs.selectedVehicle) {
+                        com.example.data.model.VehicleType.TWO_WHEELER -> "Bike"
+                        com.example.data.model.VehicleType.CAR -> "Car"
+                        com.example.data.model.VehicleType.AUTO -> "Auto"
+                        com.example.data.model.VehicleType.TAXI -> "Cab"
+                        com.example.data.model.VehicleType.BUS -> "Bus"
+                        com.example.data.model.VehicleType.WALKING -> "Walk"
+                        null -> "Car"
+                    }
+
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(18.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+                        shadowElevation = 1.dp
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 12.dp, horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            // Saved Stat
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable(onClick = onOpenSavedPlaces)
+                                    .padding(vertical = 4.dp)
+                            ) {
+                                Text(
+                                    text = "${uiState.savedDestinations.size}",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Text(
+                                    text = "Saved",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .width(1.dp)
+                                    .height(32.dp)
+                                    .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                            )
+
+                            // Searches Stat
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable(onClick = onOpenRecentSearches)
+                                    .padding(vertical = 4.dp)
+                            ) {
+                                Text(
+                                    text = "${uiState.recentSearches.size}",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Text(
+                                    text = "Searches",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .width(1.dp)
+                                    .height(32.dp)
+                                    .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                            )
+
+                            // Vehicle Mode Stat
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable(onClick = onOpenVehiclePreferences)
+                                    .padding(vertical = 4.dp)
+                            ) {
+                                Text(
+                                    text = vehicleLabel,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Text(
+                                    text = "Vehicle",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Section 1: Travel & Route Preferences (Cohesive Grouped Card)
             }
         }
     }
@@ -567,7 +547,7 @@ private fun ProfileGroupedItem(
             .fillMaxWidth()
             .minimumInteractiveComponentSize()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -639,6 +619,7 @@ fun SavedPlacesScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
+                modifier = Modifier.background(RouteHeader),
                 windowInsets = WindowInsets(0, 0, 0, 0),
                 title = {
                     Text(
@@ -657,9 +638,7 @@ fun SavedPlacesScreen(
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                )
+                colors = routeHeaderColors()
             )
         }
     ) { padding ->
@@ -836,6 +815,7 @@ fun RecentSearchesScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
+                modifier = Modifier.background(RouteHeader),
                 windowInsets = WindowInsets(0, 0, 0, 0),
                 title = {
                     Text(
@@ -861,9 +841,7 @@ fun RecentSearchesScreen(
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                )
+                colors = routeHeaderColors()
             )
         }
     ) { padding ->

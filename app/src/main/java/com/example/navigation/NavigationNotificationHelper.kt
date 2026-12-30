@@ -14,7 +14,6 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import com.example.MainActivity
 import com.example.R
-import com.example.data.local.IndiaFormatters
 import com.example.data.local.LocationHelper
 
 data class NavigationNotificationState(
@@ -67,6 +66,7 @@ object NavigationNotificationHelper {
     const val CHANNEL_ID = "active_navigation_channel"
     const val CHANNEL_NAME = "Turn-by-Turn Navigation"
     const val NOTIFICATION_ID = 2001
+    const val ACTION_TOGGLE_VOICE = "com.example.ACTION_TOGGLE_VOICE"
     const val ACTION_EXIT_NAVIGATION = "com.example.ACTION_EXIT_NAVIGATION"
 
     fun createNotificationChannel(context: Context) {
@@ -108,8 +108,15 @@ object NavigationNotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val voiceIntent = PendingIntent.getService(
+            context,
+            2,
+            Intent(context, NavigationForegroundService::class.java).setAction(ACTION_TOGGLE_VOICE),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val voiceLabel = if (NavigationForegroundService.voiceMuted.value) "Unmute voice" else "Mute voice"
         val largeIconBitmap = createManeuverBitmap(state.maneuverIconType)
-        val primaryBlue = 0xFF1A73E8.toInt()
+        val primaryBlue = 0xFF005BDB.toInt()
 
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_contextroute_logo)
@@ -125,6 +132,7 @@ object NavigationNotificationHelper {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(contentIntent)
             .addAction(R.drawable.ic_contextroute_logo, "Exit navigation", exitIntent)
+            .addAction(R.drawable.ic_contextroute_logo, voiceLabel, voiceIntent)
 
         if (Build.VERSION.SDK_INT >= 36) {
             runCatching {
@@ -157,14 +165,14 @@ object NavigationNotificationHelper {
         canvas.drawRoundRect(0f, 0f, 128f, 128f, 24f, 24f, bgPaint)
 
         val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0xFF1A73E8.toInt()
+            color = 0xFF005BDB.toInt()
             style = Paint.Style.STROKE
             strokeWidth = 6f
         }
         canvas.drawRoundRect(3f, 3f, 125f, 125f, 22f, 22f, borderPaint)
 
         val arrowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0xFF1A73E8.toInt()
+            color = 0xFF005BDB.toInt()
             style = Paint.Style.FILL
             strokeWidth = 10f
             strokeCap = Paint.Cap.ROUND
@@ -251,14 +259,14 @@ object NavigationNotificationHelper {
         canvas.drawCircle(32f, 32f, 28f, bgPaint)
 
         val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0xFF1A73E8.toInt()
+            color = 0xFF005BDB.toInt()
             style = Paint.Style.STROKE
             strokeWidth = 4f
         }
         canvas.drawCircle(32f, 32f, 28f, borderPaint)
 
         val arrowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0xFF1A73E8.toInt()
+            color = 0xFF005BDB.toInt()
             style = Paint.Style.FILL
         }
         val arrow = Path().apply {

@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -18,14 +19,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -39,22 +41,23 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-
 import com.example.ui.assets.PremiumAsset
 import com.example.ui.assets.PremiumImage
+import com.example.ui.theme.PureWhite
+import com.example.ui.theme.RouteBlueDark
+import com.example.ui.theme.RouteHeader
 
-/**
- * Reusable container for wizard steps.
- * Provides:
- * - Top step progress indicator ("Step X of 5" + progress bar)
- * - Step header (Title and Subtitle/Instructions)
- * - Standardized layout area for selection chips / content
- * - Standard bottom action bar with Back and Primary CTA buttons
- */
+private val journeyStages = listOf(
+    "Location" to PremiumAsset.PLAN_JOURNEY,
+    "Context" to PremiumAsset.DAILY_COMMUTE,
+    "Vehicle" to PremiumAsset.VEHICLES_HERO,
+    "Road" to PremiumAsset.ROAD_PREFERENCES_HERO,
+    "Route" to PremiumAsset.ROUTE_ALTERNATIVES
+)
+
 @Composable
 fun WizardStepContainer(
     currentStep: Int,
-    totalSteps: Int = 5,
     title: String,
     subtitle: String,
     primaryButtonText: String,
@@ -64,110 +67,55 @@ fun WizardStepContainer(
     primaryButtonTag: String = "wizard_primary_button",
     onBackClick: (() -> Unit)? = null,
     backButtonTag: String = "wizard_back_button",
-    showStepIndicatorHeader: Boolean = true,
-    headerExtraContent: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        if (showStepIndicatorHeader) {
-            WizardStepProgressHeader(
-                currentStep = currentStep,
-                totalSteps = totalSteps
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val compact = maxHeight < 550.dp || androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.35f
+        Column(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxWidth().background(RouteHeader).padding(horizontal = 16.dp, vertical = 8.dp)) {
+                if (!compact) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        journeyStages.forEachIndexed { index, (label, asset) ->
+                            val active = index + 1 == currentStep
+                            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                                PremiumImage(
+                                    asset,
+                                    Modifier.size(54.dp)
+                                        .background(if (active) PureWhite else PureWhite.copy(alpha = 0.12f), CircleShape)
+                                        .padding(4.dp),
+                                    contentDescription = null
+                                )
+                                Text(label, style = MaterialTheme.typography.labelSmall, color = PureWhite)
+                            }
+                        }
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(title, style = MaterialTheme.typography.headlineMedium, color = PureWhite)
+                        if (!compact) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = PureWhite)
+                    }
+                    if (!compact) {
+                        PremiumImage(journeyStages[currentStep - 1].second, Modifier.size(114.dp), contentDescription = null)
+                    }
+                }
+            }
+            val scroll = if (currentStep == 1) Modifier.verticalScroll(rememberScrollState()) else Modifier
+            Column(
+                modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).then(scroll),
+                content = content
             )
-        }
-
-        // Step Title and Instructions
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-
-        if (headerExtraContent != null) {
-            headerExtraContent()
-        }
-
-        // Standard Step Content (chips, form fields, summary, etc.)
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-            content = content
-        )
-
-        // Bottom Action Row
-        WizardBottomActionBar(
-            primaryButtonText = primaryButtonText,
-            onPrimaryClick = onPrimaryClick,
-            isPrimaryEnabled = isPrimaryEnabled,
-            primaryButtonTag = primaryButtonTag,
-            onBackClick = onBackClick,
-            backButtonTag = backButtonTag
-        )
-    }
-}
-
-/**
- * Top progress indicator showing "Step X of Total" badge and linear progress indicator.
- */
-@Composable
-fun WizardStepProgressHeader(
-    currentStep: Int,
-    totalSteps: Int = 5,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.primaryContainer,
-                modifier = Modifier.testTag("wizard_step_badge")
-            ) {
-                Text(
-                    text = "Step $currentStep of $totalSteps",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+            Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 16.dp, vertical = 8.dp)) {
+                WizardBottomActionBar(
+                    primaryButtonText = primaryButtonText,
+                    onPrimaryClick = onPrimaryClick,
+                    isPrimaryEnabled = isPrimaryEnabled,
+                    primaryButtonTag = primaryButtonTag,
+                    onBackClick = onBackClick,
+                    backButtonTag = backButtonTag
                 )
             }
-            Text(
-                text = "${((currentStep.toFloat() / totalSteps.toFloat()) * 100).toInt()}%",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
         }
-
-        LinearProgressIndicator(
-            progress = { currentStep / totalSteps.toFloat() },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(4.dp)
-                .clip(RoundedCornerShape(2.dp))
-                .testTag("wizard_progress_indicator"),
-            color = MaterialTheme.colorScheme.primary,
-            trackColor = MaterialTheme.colorScheme.surfaceVariant
-        )
     }
 }
 
@@ -183,7 +131,7 @@ fun WizardSelectionChipsLayout(
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = contentPadding,
         content = content
     )
@@ -212,7 +160,7 @@ fun WizardSelectableChip(
             .clickable(onClick = onClick)
             .testTag(testTag),
         shape = RoundedCornerShape(14.dp),
-        color = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f) else MaterialTheme.colorScheme.surface,
+        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
         border = BorderStroke(
             width = if (selected) 1.5.dp else 1.dp,
             color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
@@ -221,25 +169,11 @@ fun WizardSelectableChip(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 17.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (premiumAsset != null) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .background(
-                            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                            shape = CircleShape
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    PremiumImage(
-                        asset = premiumAsset,
-                        contentDescription = null,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
+                PremiumImage(premiumAsset, Modifier.size(60.dp), contentDescription = null)
                 Spacer(modifier = Modifier.width(14.dp))
             } else if (icon != null) {
                 Box(
@@ -333,9 +267,10 @@ fun WizardBottomActionBar(
         if (onBackClick != null) {
             OutlinedButton(
                 onClick = onBackClick,
+                contentPadding = PaddingValues(horizontal = 8.dp),
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
-                    .weight(0.8f)
+                    .weight(1f)
                     .height(52.dp)
                     .testTag(backButtonTag)
             ) {
@@ -351,11 +286,13 @@ fun WizardBottomActionBar(
             enabled = isPrimaryEnabled,
             shape = RoundedCornerShape(12.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
+                containerColor = RouteBlueDark,
+                contentColor = PureWhite,
+                disabledContainerColor = androidx.compose.ui.graphics.Color(0xFFCBD5E1),
+                disabledContentColor = androidx.compose.ui.graphics.Color(0xFF526174)
             ),
             modifier = Modifier
-                .weight(if (onBackClick != null) 1.2f else 1f)
+                .weight(if (onBackClick != null) 2.3f else 1f)
                 .height(52.dp)
                 .testTag(primaryButtonTag)
         ) {

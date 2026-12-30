@@ -7,13 +7,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.app.PictureInPictureModeChangedInfo
-import androidx.core.content.ContextCompat
-import androidx.core.util.Consumer
-import com.example.navigation.NavigationForegroundService
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,9 +19,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Home
@@ -35,12 +34,10 @@ import androidx.compose.material.icons.outlined.Report
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -51,12 +48,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.app.PictureInPictureModeChangedInfo
+import androidx.core.content.ContextCompat
+import androidx.core.util.Consumer
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -70,6 +73,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.R
 import com.example.data.model.ExploreCategoryType
+import com.example.navigation.NavigationForegroundService
 import com.example.ui.emergency.EmergencyAssistanceScreen
 import com.example.ui.emergency.EmergencyViewModel
 import com.example.ui.emergency.NearbyEmergencyFacilitiesScreen
@@ -392,6 +396,8 @@ fun ContextRouteApp(
                                         launchSingleTop = true
                                     }
                                 },
+                                onToggleTraffic = routePlannerViewModel::toggleLiveTraffic,
+                                onOpenEmergency = { homeNavController.navigate(HomeRoutes.EMERGENCY_ASSISTANCE) },
                                 onOpenProfile = {
                                     homeNavController.navigate(HomeRoutes.PROFILE) {
                                         launchSingleTop = true
@@ -954,53 +960,51 @@ fun ContextRouteBottomBar(
     onTabSelected: (BottomNavTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier = modifier.fillMaxWidth()) {
-        HorizontalDivider(
-            thickness = 0.5.dp,
-            color = MaterialTheme.colorScheme.outlineVariant
-        )
-        NavigationBar(
-            containerColor = MaterialTheme.colorScheme.surface,
-            tonalElevation = 0.dp,
-            windowInsets = WindowInsets(0, 0, 0, 0),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(60.dp)
-        ) {
+    Surface(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+        shape = CircleShape,
+        shadowElevation = 6.dp
+    ) {
+        Row(Modifier.selectableGroup().padding(4.dp)) {
             BottomNavTab.entries.forEach { tab ->
-                val isSelected = tab == activeTab
+                val active = tab == activeTab
                 val label = stringResource(tab.labelRes)
-                NavigationBarItem(
-                    selected = isSelected,
-                    onClick = { onTabSelected(tab) },
-                    modifier = Modifier.testTag(tab.testTag),
-                    icon = {
-                        Icon(
-                            imageVector = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
-                            contentDescription = label
-                        )
-                    },
-                    label = {
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelMedium
-                        )
-                    },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = MaterialTheme.colorScheme.primary,
-                        selectedTextColor = MaterialTheme.colorScheme.primary,
-                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                )
+                Surface(
+                    modifier = Modifier.weight(if (active) 1.35f else 1f)
+                        .testTag(tab.testTag)
+                        .selectable(active, role = Role.Tab, onClick = { onTabSelected(tab) }),
+                    shape = CircleShape,
+                    color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+                    contentColor = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                ) {
+                    val icon = if (active) tab.selectedIcon else tab.unselectedIcon
+                    if (active) {
+                        Row(
+                            Modifier.height(50.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center
+                        ) {
+                            Icon(icon, null, Modifier.size(20.dp))
+                            Text(label, Modifier.padding(start = 8.dp), style = MaterialTheme.typography.labelMedium)
+                        }
+                    } else {
+                        Column(
+                            Modifier.height(50.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center
+                        ) {
+                            Icon(icon, null, Modifier.size(18.dp))
+                            Text(label, style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun TeamAtsFooterBar() {
+internal fun TeamAtsFooterBar() {
     Column(
         modifier = Modifier
             .fillMaxWidth()

@@ -1,5 +1,6 @@
 package com.example.ui.travel
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,8 +12,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.ClearAll
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ClearAll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -30,6 +31,8 @@ import com.example.data.local.IndiaFormatters
 import com.example.data.model.HazardReport
 import com.example.ui.report.HazardBadgeIcon
 import com.example.ui.report.ReportCategory
+import com.example.ui.theme.PureWhite
+import com.example.ui.theme.RouteHeader
 
 @Composable
 fun TravelContextSummaryHeader(
@@ -42,6 +45,7 @@ fun TravelContextSummaryHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .background(RouteHeader)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -60,7 +64,7 @@ fun TravelContextSummaryHeader(
             Text(
                 title,
                 style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.primary,
+                color = PureWhite,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -68,7 +72,7 @@ fun TravelContextSummaryHeader(
             Text(
                 metadata,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = PureWhite,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
@@ -164,27 +168,23 @@ fun TravelContextHazardRows(
 fun TravelContextOptionRow(
     label: String,
     description: String?,
-    icon: ImageVector,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier.fillMaxWidth().padding(vertical = 4.dp),
+        onClick = onClick,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+        color = if (selected) colors.primaryContainer else colors.surface,
+        border = androidx.compose.foundation.BorderStroke(1.dp, if (selected) colors.primary else colors.outlineVariant)
+    ) {
         Row(
-            modifier = modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick)
-                .padding(vertical = 16.dp, horizontal = 4.dp),
+            modifier = Modifier.padding(vertical = 14.dp, horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = if (selected) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(24.dp)
-            )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     label,
@@ -192,7 +192,7 @@ fun TravelContextOptionRow(
                     color = if (selected) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.onSurface,
                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 description?.let {
@@ -214,9 +214,5 @@ fun TravelContextOptionRow(
                 )
             }
         }
-        HorizontalDivider(
-            thickness = 0.5.dp,
-            color = MaterialTheme.colorScheme.outlineVariant
-        )
     }
 }

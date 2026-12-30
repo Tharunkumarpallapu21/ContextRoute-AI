@@ -1,7 +1,5 @@
 package com.example.ui.travel
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -38,9 +36,8 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.model.TravelPreferencesState
 import com.example.data.model.VehicleType
-
-import com.example.ui.assets.PremiumAsset
-import com.example.ui.assets.PremiumImage
+import com.example.ui.theme.PureWhite
+import com.example.ui.theme.RouteHeader
 
 @Composable
 fun VehiclePreferencesScreen(
@@ -58,7 +55,7 @@ fun VehiclePreferencesScreen(
             .background(MaterialTheme.colorScheme.background),
         contentAlignment = Alignment.TopCenter
     ) {
-        val columns = if (maxWidth >= 600.dp) 6 else 3
+        val columns = if (maxWidth >= 600.dp) 2 else 1
 
         Column(
             modifier = Modifier
@@ -68,6 +65,7 @@ fun VehiclePreferencesScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .background(RouteHeader)
                     .padding(horizontal = 8.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -80,13 +78,13 @@ fun VehiclePreferencesScreen(
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = stringResource(R.string.back_content_desc),
-                        tint = MaterialTheme.colorScheme.onBackground
+                        tint = PureWhite
                     )
                 }
                 Text(
                     text = "Vehicle Preferences",
                     style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
+                    color = PureWhite,
                     modifier = Modifier
                         .weight(1f)
                         .padding(horizontal = 4.dp)
@@ -96,7 +94,7 @@ fun VehiclePreferencesScreen(
                         onClick = onClearClick,
                         modifier = Modifier.testTag("vehicle_prefs_clear_button")
                     ) {
-                        Text("Clear")
+                        Text("Clear", color = PureWhite)
                     }
                 }
             }
@@ -114,29 +112,6 @@ fun VehiclePreferencesScreen(
                 contentPadding = PaddingValues(start = 16.dp, top = 18.dp, end = 16.dp, bottom = 100.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                item(key = "vehicles_hero") {
-                    Box(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        PremiumImage(
-                            asset = PremiumAsset.VEHICLES_HERO,
-                            contentDescription = null,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(max = 140.dp)
-                        )
-                    }
-                }
-
-                item(key = "vehicle_title") {
-                    Text(
-                        text = "Select Vehicle",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                }
-
                 item(key = "vehicle_grid") {
                     VehicleSelectionGrid(
                         selectedVehicle = uiState.selectedVehicle,

@@ -1,7 +1,6 @@
 package com.example.ui.explore
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -11,9 +10,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -21,9 +22,6 @@ import androidx.compose.ui.unit.dp
 import com.example.data.model.Destination
 import com.example.data.model.ExploreCategoryType
 import com.example.data.model.IndiaRegion
-
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 
 @Composable
@@ -74,19 +72,19 @@ fun ExploreHomeScreen(
                 Spacer(modifier = Modifier.height(20.dp))
             }
 
-            item(key = "featured_destinations") {
-                FeaturedDestinationsSection(
-                    destinations = uiState.featuredDestinations,
-                    onDestinationClick = onFeaturedDestinationClick
-                )
-                Spacer(modifier = Modifier.height(24.dp))
-            }
-
             item(key = "category_grid") {
                 CategoryGrid(
                     categories = uiState.categories,
                     columns = gridColumns,
                     onCategoryClick = onCategoryClick
+                )
+                Spacer(modifier = Modifier.height(24.dp))
+            }
+
+            item(key = "featured_destinations") {
+                FeaturedDestinationsSection(
+                    destinations = uiState.featuredDestinations,
+                    onDestinationClick = onFeaturedDestinationClick
                 )
                 Spacer(modifier = Modifier.height(24.dp))
             }

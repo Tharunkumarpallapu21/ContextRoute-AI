@@ -39,7 +39,6 @@ import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.LocationOff
 import androidx.compose.material.icons.outlined.LocationOn
-import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
@@ -80,6 +79,8 @@ import com.example.R
 import com.example.data.local.LocationHelper
 import com.example.data.model.Destination
 import com.example.data.model.ExploreCategoryType
+import com.example.ui.theme.PureWhite
+import com.example.ui.theme.RouteHeader
 
 @Composable
 fun CategoryResultsScreen(
@@ -163,14 +164,6 @@ fun CategoryResultsScreen(
                     contentPadding = PaddingValues(bottom = 100.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    item(key = "banner") {
-                        Spacer(modifier = Modifier.height(12.dp))
-                        CategoryBannerCard(
-                            category = uiState.category,
-                            modifier = Modifier.padding(horizontal = 16.dp)
-                        )
-                    }
-
                     item(key = "filter_strip") {
                         CategoryFilterStrip(
                             filterState = uiState.filterState,
@@ -243,6 +236,14 @@ fun CategoryResultsScreen(
                             )
                         }
                     }
+
+                    item(key = "banner") {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        CategoryBannerCard(
+                            category = uiState.category,
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+                    }
                 }
             }
         }
@@ -271,6 +272,7 @@ private fun CategoryResultsHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .background(RouteHeader)
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -283,13 +285,13 @@ private fun CategoryResultsHeader(
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                 contentDescription = stringResource(R.string.back_content_desc),
-                tint = MaterialTheme.colorScheme.onBackground
+                tint = PureWhite
             )
         }
         Text(
             text = title,
             style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onBackground,
+            color = PureWhite,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
@@ -305,7 +307,7 @@ private fun CategoryResultsHeader(
             Icon(
                 imageVector = if (isSearchExpanded) Icons.Rounded.Close else Icons.Rounded.Search,
                 contentDescription = stringResource(R.string.search_in_category_desc),
-                tint = MaterialTheme.colorScheme.primary
+                tint = PureWhite
             )
         }
     }

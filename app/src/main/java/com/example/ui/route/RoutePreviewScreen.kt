@@ -1,6 +1,7 @@
 package com.example.ui.route
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,7 +29,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -48,6 +48,8 @@ import com.example.data.model.RoutingResult
 import com.example.data.model.TravelPreferencesState
 import com.example.ui.map.InteractiveVectorMap
 import com.example.ui.navigation.RoutePlannerUiState
+import com.example.ui.theme.RouteHeader
+import com.example.ui.theme.routeHeaderColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -70,6 +72,7 @@ fun RoutePreviewScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
+                modifier = Modifier.background(RouteHeader),
                 windowInsets = WindowInsets(0, 0, 0, 0),
                 title = {
                     Text(
@@ -89,9 +92,7 @@ fun RoutePreviewScreen(
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                )
+                colors = routeHeaderColors()
             )
         }
     ) { padding ->
@@ -116,14 +117,14 @@ fun RoutePreviewScreen(
                 attributionBottomPaddingDp = 10,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(0.58f)
+                    .weight(0.56f)
             )
 
-            // Bottom ~42% route summary sheet
+            // Bottom ~44% route summary sheet
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(0.42f),
+                    .weight(0.44f),
                 shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
                 color = MaterialTheme.colorScheme.surface,
                 shadowElevation = 6.dp
@@ -220,6 +221,10 @@ fun RoutePreviewScreen(
                     // Primary Navigation CTA Button
                     Button(
                         onClick = onStartNavigation,
+                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                            containerColor = com.example.ui.theme.RouteBlueOnContainer,
+                            contentColor = com.example.ui.theme.PureWhite
+                        ),
                         enabled = route != null,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier

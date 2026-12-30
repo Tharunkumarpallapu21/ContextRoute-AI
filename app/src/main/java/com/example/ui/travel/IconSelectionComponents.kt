@@ -46,8 +46,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -96,7 +96,15 @@ fun <T> IconSelectionGrid(
             ) {
                 rowItems.forEach { item ->
                     val selected = isSelected(item.value)
-                    IconSelectionCard(
+                    if (columns == 1) {
+                        TravelContextOptionRow(
+                            label = item.label,
+                            description = item.clarification,
+                            selected = selected,
+                            onClick = { onItemClick(item.value) },
+                            modifier = Modifier.weight(1f).testTag(item.testTag)
+                        )
+                    } else IconSelectionCard(
                         label = item.label,
                         icon = item.icon,
                         selected = selected,
@@ -242,17 +250,22 @@ fun <T> IconSelectionList(
     onItemClick: (T) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val columns = if (items.any { it.value is com.example.data.model.AssistanceRequirement }) 1 else 2
     Column(modifier = modifier.fillMaxWidth()) {
-        items.forEach { item ->
-            key(item.testTag) {
-                TravelContextOptionRow(
-                    label = item.label,
-                    description = item.clarification,
-                    icon = item.icon,
-                    selected = isSelected(item.value),
-                    onClick = { onItemClick(item.value) },
-                    modifier = Modifier.testTag(item.testTag)
-                )
+        items.chunked(columns).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { item ->
+                    key(item.testTag) {
+                        TravelContextOptionRow(
+                            label = item.label,
+                            description = item.clarification,
+                            selected = isSelected(item.value),
+                            onClick = { onItemClick(item.value) },
+                            modifier = Modifier.weight(1f).testTag(item.testTag)
+                        )
+                    }
+                }
+                if (row.size < columns) Spacer(Modifier.weight(1f))
             }
         }
     }
@@ -307,7 +320,7 @@ fun TravelContextSection(
 
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
-            text = "Travel Purpose",
+            text = "Trip Purpose",
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onBackground
         )

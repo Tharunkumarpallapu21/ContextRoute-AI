@@ -58,7 +58,7 @@ data class CategoryDestinationItem(
 data class CategoryResultsUiState(
     val category: ExploreCategoryType = ExploreCategoryType.TOURIST_PLACES,
     val isLoading: Boolean = true,
-    val isSearchExpanded: Boolean = false,
+    val isSearchExpanded: Boolean = true,
     val searchQuery: String = "",
     val hasLocationPermission: Boolean = false,
     val userCoordinates: UserCoordinates? = null,

@@ -1,7 +1,5 @@
 package com.example.ui.explore
 
-import com.example.ui.assets.PremiumAsset
-import com.example.ui.assets.PremiumImage
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -82,6 +80,10 @@ import com.example.data.local.LocationHelper
 import com.example.data.model.ManualCityLocation
 import com.example.data.model.NearbyFacilityCategory
 import com.example.data.model.NearbyPlace
+import com.example.ui.assets.PremiumAsset
+import com.example.ui.assets.PremiumImage
+import com.example.ui.theme.PureWhite
+import com.example.ui.theme.RouteHeader
 
 @Composable
 fun NearbyPlacesScreen(
@@ -118,6 +120,7 @@ fun NearbyPlacesScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .background(RouteHeader)
                     .padding(horizontal = 8.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -130,13 +133,13 @@ fun NearbyPlacesScreen(
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = stringResource(R.string.back_content_desc),
-                        tint = MaterialTheme.colorScheme.onBackground
+                        tint = PureWhite
                     )
                 }
                 Text(
                     text = stringResource(R.string.nearby_places_title),
                     style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
+                    color = PureWhite,
                     modifier = Modifier
                         .weight(1f)
                         .padding(horizontal = 4.dp)
@@ -548,8 +551,8 @@ private fun NearbyPlaceCard(
                             asset = asset,
                             contentDescription = place.category.label,
                             modifier = Modifier
-                                .padding(10.dp)
-                                .size(24.dp)
+                                .padding(2.dp)
+                                .size(46.dp)
                         )
                     } else {
                         Icon(

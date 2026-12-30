@@ -7,6 +7,7 @@ import android.provider.ContactsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,16 +36,12 @@ import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.outlined.Contacts
 import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Emergency
 import androidx.compose.material.icons.outlined.LocalHospital
-import androidx.compose.material.icons.outlined.LocalPolice
 import androidx.compose.material.icons.outlined.LocationOn
-import androidx.compose.material.icons.outlined.MedicalServices
 import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.material.icons.outlined.PersonSearch
 import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -60,7 +57,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -85,9 +81,11 @@ import com.example.data.local.LocationHelper
 import com.example.data.model.EmergencyFacility
 import com.example.data.model.EmergencyFacilityType
 import com.example.data.model.ManualCityLocation
-import java.util.Locale
 import com.example.ui.assets.PremiumAsset
 import com.example.ui.assets.PremiumImage
+import com.example.ui.theme.RouteHeader
+import com.example.ui.theme.routeHeaderColors
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -247,6 +245,7 @@ fun EmergencyAssistanceScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
+                modifier = Modifier.background(RouteHeader),
                 windowInsets = WindowInsets(0, 0, 0, 0),
                 title = {
                     Column {
@@ -258,7 +257,7 @@ fun EmergencyAssistanceScreen(
                         Text(
                             text = "India Emergency Helplines • 112 SOS",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = androidx.compose.ui.graphics.Color.White
                         )
                     }
                 },
@@ -273,9 +272,7 @@ fun EmergencyAssistanceScreen(
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                )
+                colors = routeHeaderColors()
             )
         }
     ) { padding ->
@@ -297,49 +294,22 @@ fun EmergencyAssistanceScreen(
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(20.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.4f)),
-                        shadowElevation = 2.dp
+                        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.52f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.4f))
                     ) {
                         Column(
-                            modifier = Modifier.padding(20.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            // Large Circular Red SOS Badge
-                            Surface(
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.size(72.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Text(
-                                        text = "SOS",
-                                        style = MaterialTheme.typography.headlineSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.White
-                                    )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                PremiumImage(PremiumAsset.EMERGENCY_HELP, Modifier.size(72.dp), contentDescription = null)
+                                Spacer(Modifier.width(12.dp))
+                                Column {
+                                    Text("Need emergency help?", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.error)
+                                    Text("Police, fire and medical assistance", style = MaterialTheme.typography.bodySmall)
                                 }
                             }
-
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(
-                                    text = "Emergency Assistance",
-                                    style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onBackground
-                                )
-                                Text(
-                                    text = "Call 112 (India's Unified Emergency Number)",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Button(
                                     onClick = { openDialer("112") },
                                     colors = ButtonDefaults.buttonColors(
@@ -348,20 +318,20 @@ fun EmergencyAssistanceScreen(
                                     ),
                                     shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier
-                                        .weight(1f)
+                                        .fillMaxWidth()
                                         .height(48.dp)
                                         .testTag("call_112_button")
                                 ) {
                                     Icon(Icons.Filled.Call, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Call Now", fontWeight = FontWeight.Bold)
+                                    Text("Call 112", fontWeight = FontWeight.Bold)
                                 }
 
                                 OutlinedButton(
                                     onClick = { shareCurrentLocation() },
                                     shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier
-                                        .weight(1f)
+                                        .fillMaxWidth()
                                         .height(48.dp)
                                 ) {
                                     Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -818,6 +788,7 @@ fun NearbyEmergencyFacilitiesScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
+                modifier = Modifier.background(RouteHeader),
                 windowInsets = WindowInsets(0, 0, 0, 0),
                 title = {
                     Text(
@@ -837,9 +808,7 @@ fun NearbyEmergencyFacilitiesScreen(
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                )
+                colors = routeHeaderColors()
             )
         }
     ) { padding ->

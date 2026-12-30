@@ -1,7 +1,5 @@
 package com.example.ui.travel
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -44,9 +42,8 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.model.RoutePreferenceOption
 import com.example.data.model.TravelPreferencesState
-
-import com.example.ui.assets.PremiumAsset
-import com.example.ui.assets.PremiumImage
+import com.example.ui.theme.PureWhite
+import com.example.ui.theme.RouteHeader
 
 @Composable
 fun TravelPreferencesScreen(
@@ -64,7 +61,7 @@ fun TravelPreferencesScreen(
             .background(MaterialTheme.colorScheme.background),
         contentAlignment = Alignment.TopCenter
     ) {
-        val columns = if (maxWidth >= 600.dp) 4 else 2
+        val columns = if (maxWidth >= 600.dp) 2 else 1
 
         Column(
             modifier = Modifier
@@ -74,6 +71,7 @@ fun TravelPreferencesScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .background(RouteHeader)
                     .padding(horizontal = 8.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -86,13 +84,13 @@ fun TravelPreferencesScreen(
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = stringResource(R.string.back_content_desc),
-                        tint = MaterialTheme.colorScheme.onBackground
+                        tint = PureWhite
                     )
                 }
                 Text(
                     text = "Travel Preferences",
                     style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
+                    color = PureWhite,
                     modifier = Modifier
                         .weight(1f)
                         .padding(horizontal = 4.dp)
@@ -102,7 +100,7 @@ fun TravelPreferencesScreen(
                         onClick = onClearClick,
                         modifier = Modifier.testTag("travel_prefs_clear_button")
                     ) {
-                        Text("Clear")
+                        Text("Clear", color = PureWhite)
                     }
                 }
             }
@@ -120,19 +118,13 @@ fun TravelPreferencesScreen(
                 contentPadding = PaddingValues(start = 16.dp, top = 18.dp, end = 16.dp, bottom = 100.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
-                item(key = "road_preferences_hero") {
-                    Box(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        PremiumImage(
-                            asset = PremiumAsset.ROAD_PREFERENCES_HERO,
-                            contentDescription = null,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(max = 140.dp)
-                        )
-                    }
+                item(key = "route_preferences_grid") {
+                    RoutePreferenceGrid(
+                        selectedPreferences = uiState.routePreferences,
+                        selectedVehicle = uiState.selectedVehicle,
+                        onPreferenceClick = onRoutePreferenceClick,
+                        columns = columns
+                    )
                 }
 
                 item(key = "active_vehicle_bar") {
@@ -179,23 +171,6 @@ fun TravelPreferencesScreen(
                             )
                         }
                     }
-                }
-
-                item(key = "route_preferences_title") {
-                    Text(
-                        text = "Route Preferences",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onBackground
-                    )
-                }
-
-                item(key = "route_preferences_grid") {
-                    RoutePreferenceGrid(
-                        selectedPreferences = uiState.routePreferences,
-                        selectedVehicle = uiState.selectedVehicle,
-                        onPreferenceClick = onRoutePreferenceClick,
-                        columns = columns
-                    )
                 }
             }
 

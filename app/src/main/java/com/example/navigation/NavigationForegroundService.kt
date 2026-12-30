@@ -7,8 +7,30 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 class NavigationForegroundService : Service() {
+
+    private var lastNavigation: NavigationNotificationState? = null
+
+    private val scope = MainScope()
+
+    override fun onCreate() {
+        super.onCreate()
+        scope.launch {
+            voiceMuted.collect { lastNavigation?.let(::showGuidance) }
+        }
+    }
+
+    override fun onDestroy() {
+        scope.cancel()
+        super.onDestroy()
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -16,9 +38,21 @@ class NavigationForegroundService : Service() {
         val action = intent?.action
 
         if (action == NavigationNotificationHelper.ACTION_EXIT_NAVIGATION) {
-            sendBroadcast(Intent(ACTION_SESSION_EXIT_REQUESTED))
+            lastNavigation = null
+            muted.value = false
+            sendBroadcast(Intent(ACTION_SESSION_EXIT_REQUESTED).setPackage(packageName))
             stopForegroundService()
             return START_NOT_STICKY
+        }
+
+        if (action == NavigationNotificationHelper.ACTION_TOGGLE_VOICE) {
+            val current = lastNavigation
+            if (current == null) {
+                stopSelf(startId)
+                return START_NOT_STICKY
+            }
+            toggleVoice()
+            return START_STICKY
         }
 
         val remDist = intent?.getDoubleExtra(EXTRA_REMAINING_DIST_KM, -1.0)?.takeIf { it >= 0.0 }
@@ -33,6 +67,12 @@ class NavigationForegroundService : Service() {
             totalDistanceKm = totalDist
         )
 
+        lastNavigation = state
+        showGuidance(state)
+        return START_STICKY
+    }
+
+    private fun showGuidance(state: NavigationNotificationState) {
         val notification = NavigationNotificationHelper.buildNotification(this, state)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -44,8 +84,6 @@ class NavigationForegroundService : Service() {
         } else {
             startForeground(NavigationNotificationHelper.NOTIFICATION_ID, notification)
         }
-
-        return START_STICKY
     }
 
     private fun stopForegroundService() {
@@ -59,6 +97,11 @@ class NavigationForegroundService : Service() {
     }
 
     companion object {
+        private val muted = MutableStateFlow(false)
+        val voiceMuted = muted.asStateFlow()
+
+        fun toggleVoice() = muted.update { !it }
+
         const val ACTION_SESSION_EXIT_REQUESTED = "com.example.ACTION_SESSION_EXIT_REQUESTED"
         const val EXTRA_REMAINING_DIST_KM = "extra_remaining_dist_km"
         const val EXTRA_INSTRUCTION = "extra_instruction"
@@ -84,6 +127,7 @@ class NavigationForegroundService : Service() {
         }
 
         fun stopService(context: Context) {
+            muted.value = false
             val intent = Intent(context, NavigationForegroundService::class.java)
             runCatching {
                 context.stopService(intent)

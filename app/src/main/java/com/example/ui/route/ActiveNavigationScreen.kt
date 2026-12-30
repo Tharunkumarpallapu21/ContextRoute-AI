@@ -18,51 +18,52 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.AltRoute
+import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.outlined.Emergency
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.AddAlert
-import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.ShareLocation
-import androidx.compose.material.icons.rounded.SatelliteAlt
-import androidx.compose.material.icons.rounded.Traffic
-import androidx.compose.material.icons.rounded.Explore
-import androidx.compose.material.icons.rounded.Navigation
 import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Navigation
+import androidx.compose.material.icons.rounded.SatelliteAlt
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.ShareLocation
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Traffic
 import androidx.compose.material.icons.rounded.TurnLeft
 import androidx.compose.material.icons.rounded.TurnRight
-import androidx.compose.material.icons.automirrored.rounded.AltRoute
 import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.material3.rememberStandardBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import com.example.navigation.NavigationForegroundService
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -72,6 +73,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -79,14 +81,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.data.model.HazardReport
-import com.example.ui.report.ReportBottomSheet
-import com.example.ui.report.ReportCategory
 import com.example.data.local.IndiaFormatters
 import com.example.data.local.LocationHelper
 import com.example.data.model.GeoPoint
+import com.example.data.model.HazardReport
 import com.example.data.model.RouteStep
 import com.example.ui.navigation.RoutePlannerUiState
+import com.example.ui.report.ReportBottomSheet
+import com.example.ui.report.ReportCategory
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -112,16 +114,17 @@ fun LiveNavigationScreen(
     val context = LocalContext.current
     var isFollowingUser by remember { mutableStateOf(true) }
     var routeOverviewRequest by remember { mutableStateOf(0) }
-    var voiceMuted by remember { mutableStateOf(false) }
+    // A notification can mute ongoing speech even when the activity is stopped.
+    val voiceMuted by NavigationForegroundService.voiceMuted.collectAsState()
     var reportSheetVisible by remember { mutableStateOf(false) }
     var sheetMode by remember { mutableStateOf(NavigationSheetMode.MENU) }
     var directionsQuery by remember { mutableStateOf("") }
     var trafficEnabled by remember { mutableStateOf(false) }
     var satelliteEnabled by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
-    val NavigationBlue = colors.primary
+    val NavigationBlue = com.example.ui.theme.RouteBlueDark
     val NavigationDarkBlue = colors.secondary
-    val NavigationWhite = colors.surface
+    val NavigationWhite = Color.White
     val NavigationText = colors.onSurface
     val NavigationSecondaryText = colors.onSurfaceVariant
     var stableBearing by remember(route?.routeId) { mutableDoubleStateOf(0.0) }
@@ -145,6 +148,7 @@ fun LiveNavigationScreen(
     }
     LaunchedEffect(currentStep?.instruction, voiceMuted, textToSpeechReady) {
         val instruction = currentStep?.instruction
+        if (voiceMuted) textToSpeech.stop()
         if (!voiceMuted && textToSpeechReady && !instruction.isNullOrBlank()) {
             textToSpeech.speak(instruction, TextToSpeech.QUEUE_FLUSH, null, "route-step")
         }
@@ -311,14 +315,14 @@ fun LiveNavigationScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 18.dp, vertical = 16.dp),
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
                         imageVector = maneuverIcon(currentStep?.instruction),
                         contentDescription = null,
                         tint = NavigationWhite,
-                        modifier = Modifier.size(42.dp)
+                        modifier = Modifier.size(34.dp)
                     )
                     Spacer(modifier = Modifier.width(14.dp))
                     Column(
@@ -420,7 +424,7 @@ fun LiveNavigationScreen(
                 icon = if (voiceMuted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
                 contentDescription = if (voiceMuted) "Unmute voice guidance" else "Mute voice guidance",
                 tint = NavigationText,
-                onClick = { voiceMuted = !voiceMuted }
+                onClick = { NavigationForegroundService.toggleVoice() }
             )
             NavigationFloatingButton(
                 icon = Icons.AutoMirrored.Rounded.AltRoute,

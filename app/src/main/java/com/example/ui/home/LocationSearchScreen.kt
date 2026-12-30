@@ -6,7 +6,14 @@ import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -29,81 +36,26 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import com.example.data.model.NearbyFacilityCategory
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.annotation.DrawableRes
-import androidx.compose.foundation.Image
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.runtime.State
-import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.contentDescription
-import com.example.ui.assets.PremiumAsset
-import com.example.ui.assets.PremiumImage
-import androidx.compose.ui.semantics.semantics
-import com.example.data.repository.PlaceImageResolver
-import com.example.data.repository.PlaceImageResult
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
-import com.example.ui.map.HomeMapLibre
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MyLocation
-import androidx.compose.material.icons.outlined.AddRoad
-import androidx.compose.material.icons.outlined.AltRoute
-import androidx.compose.material.icons.outlined.BusinessCenter
-import androidx.compose.material.icons.outlined.Construction
-import androidx.compose.material.icons.outlined.DarkMode
-import androidx.compose.material.icons.outlined.DirectionsBus
-import androidx.compose.material.icons.outlined.DirectionsCar
-import androidx.compose.material.icons.outlined.Castle
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.Explore
-import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Hotel
-import androidx.compose.material.icons.outlined.Lightbulb
-import androidx.compose.material.icons.outlined.LocalGasStation
-import androidx.compose.material.icons.outlined.LocalHospital
-import androidx.compose.material.icons.outlined.LocalParking
-import androidx.compose.material.icons.outlined.LocalShipping
-import androidx.compose.material.icons.outlined.LocalTaxi
-import androidx.compose.material.icons.outlined.LocationCity
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Map
-import androidx.compose.material.icons.outlined.MoneyOff
 import androidx.compose.material.icons.outlined.MyLocation
-import androidx.compose.material.icons.outlined.Park
-import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Place
-import androidx.compose.material.icons.outlined.Pool
-import androidx.compose.material.icons.outlined.Restaurant
-import androidx.compose.material.icons.outlined.Security
-import androidx.compose.material.icons.outlined.Terrain
-import androidx.compose.material.icons.outlined.Timer
-import androidx.compose.material.icons.outlined.Traffic
-import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.outlined.TwoWheeler
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
@@ -113,46 +65,55 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.model.AppSettingsState
-import com.example.data.model.DataSourceProvenance
 import com.example.data.model.GeoPoint
 import com.example.data.model.GeocodedPlace
 import com.example.data.model.LocationSearchTarget
-import com.example.data.model.RouteWizardState
+import com.example.data.model.NearbyFacilityCategory
 import com.example.data.model.TravelPreferencesState
 import com.example.data.model.WizardRoadPreference
 import com.example.data.model.WizardRoutePriority
 import com.example.data.model.WizardTravelContext
 import com.example.data.model.WizardVehicleType
-import com.example.ui.map.InteractiveVectorMap
+import com.example.data.repository.PlaceImageResolver
+import com.example.data.repository.PlaceImageResult
+import com.example.ui.assets.PremiumAsset
+import com.example.ui.assets.PremiumImage
+import com.example.ui.map.HomeMapLibre
 import com.example.ui.navigation.GpsBannerStatus
 import com.example.ui.navigation.RoutePlannerUiState
 import com.example.ui.travel.purposeIconFor
 import com.example.ui.travel.vehicleIconFor
-import kotlinx.coroutines.delay
 import java.util.Locale
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -272,60 +233,29 @@ fun LocationSearchScreen(
                 modifier = modifier.fillMaxSize(),
                 containerColor = MaterialTheme.colorScheme.background,
                 topBar = {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        TopAppBar(
-                            windowInsets = WindowInsets(0, 0, 0, 0),
-                            title = {
-                                Column {
-                                    Text(
-                                        text = when (uiState.wizardStep) {
-                                            1 -> stringResource(R.string.route_planner_title)
-                                            2 -> "Travel Context"
-                                            3 -> "Vehicle Selection"
-                                            4 -> "Road Preferences"
-                                            5 -> "Route Preferences"
-                                            else -> stringResource(R.string.route_planner_title)
-                                        },
-                                        style = MaterialTheme.typography.titleLarge
-                                    )
-                                    Text(
-                                        text = "Step ${uiState.wizardStep} of 5",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                }
-                            },
-                            navigationIcon = {
-                                IconButton(
-                                    onClick = {
-                                        if (uiState.wizardStep > 1) {
-                                            onWizardStepChange(uiState.wizardStep - 1)
-                                        } else {
-                                            onBackClick()
-                                        }
-                                    },
-                                    modifier = Modifier.minimumInteractiveComponentSize()
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                        contentDescription = stringResource(R.string.back_content_desc)
-                                    )
-                                }
-                            },
-                            colors = TopAppBarDefaults.topAppBarColors(
-                                containerColor = MaterialTheme.colorScheme.background
+                    TopAppBar(
+                        modifier = Modifier.background(com.example.ui.theme.RouteBlueDark),
+                        windowInsets = WindowInsets(0, 0, 0, 0),
+                        title = { Text("Plan your journey", style = MaterialTheme.typography.titleLarge) },
+                        navigationIcon = {
+                            IconButton(onClick = {
+                                if (uiState.wizardStep > 1) onWizardStepChange(uiState.wizardStep - 1)
+                                else onBackClick()
+                            }) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back_content_desc))
+                            }
+                        },
+                        actions = {
+                            Text(
+                                "Step ${uiState.wizardStep} of 5",
+                                style = MaterialTheme.typography.labelMedium,
+                                modifier = Modifier.padding(end = 12.dp)
+                                    .background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.2f), RoundedCornerShape(20.dp))
+                                    .padding(horizontal = 12.dp, vertical = 6.dp)
                             )
-                        )
-                        LinearProgressIndicator(
-                            progress = { uiState.wizardStep / 5f },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(3.dp),
-                            color = MaterialTheme.colorScheme.primary,
-                            trackColor = MaterialTheme.colorScheme.surfaceVariant
-                        )
-                    }
+                        },
+                        colors = com.example.ui.theme.routeHeaderColors()
+                    )
                 }
             ) { padding ->
                 BoxWithConstraints(
@@ -358,7 +288,6 @@ fun LocationSearchScreen(
                         modifier = Modifier
                             .fillMaxSize()
                             .widthIn(max = 760.dp)
-                            .padding(horizontal = 16.dp, vertical = 8.dp)
                     ) { step ->
                         when (step) {
                             1 -> {
@@ -366,6 +295,8 @@ fun LocationSearchScreen(
                                     uiState = uiState,
                                     onOpenTargetSearch = onOpenTargetSearch,
                                     onSwapLocations = onSwapLocations,
+                                    onUseGps = rememberGpsAction(uiState.gpsStatus, onLocationPermissionResult, onUseCurrentGps),
+                                    onPickDestination = { onOpenMapPicker(LocationSearchTarget.DESTINATION) },
                                     onNextStep = { onWizardStepChange(2) },
                                     modifier = Modifier.fillMaxSize()
                                 )
@@ -433,14 +364,7 @@ private fun FocusedLocationSearchView(
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
 
-    val permissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestMultiplePermissions()
-    ) { perms ->
-        val granted = perms[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
-            perms[Manifest.permission.ACCESS_COARSE_LOCATION] == true
-        onLocationPermissionResult(granted)
-        if (granted) onUseCurrentGps()
-    }
+    val useGps = rememberGpsAction(uiState.gpsStatus, onLocationPermissionResult, onUseCurrentGps)
 
     LaunchedEffect(target) {
         delay(120L)
@@ -525,18 +449,7 @@ private fun FocusedLocationSearchView(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .clickable {
-                            if (uiState.gpsStatus == GpsBannerStatus.PermissionDenied) {
-                                permissionLauncher.launch(
-                                    arrayOf(
-                                        Manifest.permission.ACCESS_FINE_LOCATION,
-                                        Manifest.permission.ACCESS_COARSE_LOCATION
-                                    )
-                                )
-                            } else {
-                                onUseCurrentGps()
-                            }
-                        }
+                        .clickable(onClick = useGps)
                         .testTag("use_current_gps_option"),
                     shape = RoundedCornerShape(12.dp),
                     color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
@@ -1257,7 +1170,7 @@ private fun LocationSlotButton(
                 PremiumImage(
                     asset = premiumAsset,
                     contentDescription = null,
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(46.dp)
                 )
             } else if (icon != null) {
                 Icon(
@@ -1290,24 +1203,50 @@ private fun LocationSlotButton(
 }
 
 @Composable
+private fun rememberGpsAction(
+    status: GpsBannerStatus,
+    onLocationPermissionResult: (Boolean) -> Unit,
+    onUseCurrentGps: () -> Unit
+): () -> Unit {
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { perms ->
+        val granted = perms[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+            perms[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        onLocationPermissionResult(granted)
+        if (granted) onUseCurrentGps()
+    }
+
+    return {
+        if (status == GpsBannerStatus.PermissionDenied) {
+            permissionLauncher.launch(
+                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+            )
+        } else {
+            onUseCurrentGps()
+        }
+    }
+}
+
+@Composable
 private fun Step1LocationDestinationContent(
     uiState: RoutePlannerUiState,
     onOpenTargetSearch: (LocationSearchTarget) -> Unit,
+    onUseGps: () -> Unit,
+    onPickDestination: () -> Unit,
     onSwapLocations: () -> Unit,
     onNextStep: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     WizardStepContainer(
         currentStep = 1,
-        totalSteps = 5,
-        title = "Where would you like to travel?",
-        subtitle = "Enter your starting point and destination to begin personalized, safety-aware route recommendation.",
+        title = "Plan your journey",
+        subtitle = "Choose your starting point and destination.",
         primaryButtonText = "Next: Travel Context",
         isPrimaryEnabled = uiState.canFindRoutes,
         primaryButtonTag = "next_travel_context_button",
         onPrimaryClick = onNextStep,
         onBackClick = null,
-        showStepIndicatorHeader = false,
         modifier = modifier
     ) {
         Surface(
@@ -1363,6 +1302,19 @@ private fun Step1LocationDestinationContent(
                     }
                 }
 
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = onUseGps, modifier = Modifier.testTag("journey_use_gps")) {
+                        Icon(Icons.Filled.MyLocation, null, Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Use GPS")
+                    }
+                    TextButton(onClick = onPickDestination, modifier = Modifier.testTag("journey_pick_destination")) {
+                        Icon(Icons.Outlined.Map, null, Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Pick on map")
+                    }
+                }
+
                 if (uiState.startSelection.hasLabelOnly || uiState.destinationSelection.hasLabelOnly) {
                     Text(
                         text = "Select exact places from search suggestions, GPS, or the map picker so valid coordinates are available for routing.",
@@ -1385,15 +1337,13 @@ private fun Step2TravelContextContent(
 ) {
     WizardStepContainer(
         currentStep = 2,
-        totalSteps = 5,
         title = "Trip Purpose & Context",
-        subtitle = "Choose your journey purpose to optimize safety thresholds and resting requirements.",
+        subtitle = "Choose your journey purpose",
         primaryButtonText = "Next: Vehicle Type",
         primaryButtonTag = "next_vehicle_button",
         onPrimaryClick = onNextStep,
         onBackClick = onBackStep,
         backButtonTag = "wizard_step2_back_button",
-        showStepIndicatorHeader = false,
         modifier = modifier
     ) {
         WizardSelectionChipsLayout {
@@ -1429,15 +1379,13 @@ private fun Step3VehicleSelectionContent(
 ) {
     WizardStepContainer(
         currentStep = 3,
-        totalSteps = 5,
         title = "Vehicle Selection",
-        subtitle = "Road suitability, terrain clearance, and speed profiles adapt to your selected vehicle.",
+        subtitle = "Select your vehicle",
         primaryButtonText = "Next: Road Preferences",
         primaryButtonTag = "next_road_preferences_button",
         onPrimaryClick = onNextStep,
         onBackClick = onBackStep,
         backButtonTag = "wizard_step3_back_button",
-        showStepIndicatorHeader = false,
         modifier = modifier
     ) {
         WizardSelectionChipsLayout {
@@ -1473,15 +1421,13 @@ private fun Step4RoadPreferencesContent(
 ) {
     WizardStepContainer(
         currentStep = 4,
-        totalSteps = 5,
         title = "Road Preferences",
-        subtitle = "Select one or more road condition preferences to tailor route recommendations.",
+        subtitle = "Choose your road preferences",
         primaryButtonText = "Next: Route Preferences",
         primaryButtonTag = "next_route_preferences_button",
         onPrimaryClick = onNextStep,
         onBackClick = onBackStep,
         backButtonTag = "wizard_step4_back_button",
-        showStepIndicatorHeader = false,
         modifier = modifier
     ) {
         WizardSelectionChipsLayout {
@@ -1519,15 +1465,13 @@ private fun Step5RoutePreferencesContent(
 ) {
     WizardStepContainer(
         currentStep = 5,
-        totalSteps = 5,
         title = "Route Preferences",
-        subtitle = "Set your priorities for route ranking and scoring algorithms.",
+        subtitle = "Choose your route priorities",
         primaryButtonText = "Find Routes",
         primaryButtonTag = "find_routes_button",
         onPrimaryClick = onFindRoutes,
         onBackClick = onBackStep,
         backButtonTag = "wizard_step5_back_button",
-        showStepIndicatorHeader = false,
         modifier = modifier
     ) {
         WizardSelectionChipsLayout {

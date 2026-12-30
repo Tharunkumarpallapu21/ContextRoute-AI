@@ -4,6 +4,8 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -43,7 +45,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -51,22 +52,23 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.foundation.Image
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.BuildConfig
 import com.example.R
 import com.example.data.local.IndiaFormatters
 import com.example.data.model.AppearanceMode
+import com.example.ui.theme.RouteHeader
+import com.example.ui.theme.routeHeaderColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -91,6 +93,7 @@ fun SettingsScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
+                modifier = Modifier.background(RouteHeader),
                 windowInsets = WindowInsets(0, 0, 0, 0),
                 title = {
                     Text(
@@ -109,9 +112,7 @@ fun SettingsScreen(
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                )
+                colors = routeHeaderColors()
             )
         }
     ) { padding ->
@@ -145,11 +146,11 @@ fun SettingsScreen(
                                 color = MaterialTheme.colorScheme.onBackground
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                AppearanceMode.entries.forEach { mode ->
+                                listOf(AppearanceMode.LIGHT, AppearanceMode.DARK, AppearanceMode.SYSTEM).forEach { mode ->
                                     FilterChip(
                                         selected = uiState.settings.appearanceMode == mode,
                                         onClick = { onAppearanceModeSelected(mode) },
-                                        label = { Text(mode.label) },
+                                        label = { Text(if (mode == AppearanceMode.SYSTEM) "System" else mode.label) },
                                         modifier = Modifier.testTag("appearance_${mode.id}")
                                     )
                                 }
@@ -213,6 +214,20 @@ fun SettingsScreen(
                     }
                 }
 
+                item(key = "shortcuts") {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SettingsNavItem("Vehicle Preferences", "Configure your primary travel mode", onOpenVehiclePreferences)
+                        SettingsNavItem("Travel Preferences", "Configure tolls, highways & accessibility options", onOpenTravelPreferences)
+                        SettingsNavItem(
+                            "Offline & Data Management",
+                            "Manage saved places, search history, local reports & tile cache",
+                            onOpenOfflineData,
+                            modifier = Modifier.testTag("settings_offline_data_link")
+                        )
+                        SettingsNavItem("Help & About", "Attribution, data sources & privacy", onOpenHelpAbout)
+                    }
+                }
+
                 item(key = "permissions") {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
@@ -254,20 +269,6 @@ fun SettingsScreen(
                                 Text("Open Android App Settings")
                             }
                         }
-                    }
-                }
-
-                item(key = "shortcuts") {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SettingsNavItem("Vehicle Preferences", "Configure your primary travel mode", onOpenVehiclePreferences)
-                        SettingsNavItem("Travel Preferences", "Configure tolls, highways & accessibility options", onOpenTravelPreferences)
-                        SettingsNavItem(
-                            "Offline & Data Management",
-                            "Manage saved places, search history, local reports & tile cache",
-                            onOpenOfflineData,
-                            modifier = Modifier.testTag("settings_offline_data_link")
-                        )
-                        SettingsNavItem("Help & About", "Attribution, data sources & privacy", onOpenHelpAbout)
                     }
                 }
             }
@@ -351,6 +352,7 @@ fun OfflineDataScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
+                modifier = Modifier.background(RouteHeader),
                 windowInsets = WindowInsets(0, 0, 0, 0),
                 title = {
                     Text(
@@ -369,9 +371,7 @@ fun OfflineDataScreen(
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                )
+                colors = routeHeaderColors()
             )
         }
     ) { padding ->
@@ -388,26 +388,20 @@ fun OfflineDataScreen(
                 contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 100.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                item(key = "offline_scope_info") {
+                item(key = "measured_storage") {
                     Surface(
-                        modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f))
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                     ) {
-                        Column(
-                            modifier = Modifier.padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        Row(
+                            Modifier.fillMaxWidth().padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
+                            Text("Map and photo storage", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                             Text(
-                                text = "Offline vs Online Capabilities",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.onBackground
-                            )
-                            Text(
-                                text = "• Works offline: Explore 27 Indian demo destinations, 34 nearby demo facilities, local emergency directory, saved places, recent searches, local hazard reports, vector base map, and previously cached tiles.\n• Requires internet: Live OpenStreetMap search, reverse geocoding, OSRM routing, and uncached map tiles.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurface
+                                IndiaFormatters.formatBytes(uiState.osmTileCacheBytes + uiState.photoStorageBytes),
+                                color = MaterialTheme.colorScheme.primary,
+                                style = MaterialTheme.typography.titleSmall
                             )
                         }
                     }
@@ -455,6 +449,31 @@ fun OfflineDataScreen(
                             pendingAction = "Clear Map Tile Cache?" to onClearTileCache
                         }
                     )
+                }
+
+                item(key = "offline_scope_info") {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f))
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = "Offline vs Online Capabilities",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                            Text(
+                                text = "• Works offline: Explore 27 Indian demo destinations, 34 nearby demo facilities, local emergency directory, saved places, recent searches, local hazard reports, vector base map, and previously cached tiles.\n• Requires internet: Live OpenStreetMap search, reverse geocoding, OSRM routing, and uncached map tiles.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -511,6 +530,7 @@ fun HelpAboutScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
+                modifier = Modifier.background(RouteHeader),
                 windowInsets = WindowInsets(0, 0, 0, 0),
                 title = {
                     Text(
@@ -529,9 +549,7 @@ fun HelpAboutScreen(
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
-                )
+                colors = routeHeaderColors()
             )
         }
     ) { padding ->
@@ -563,7 +581,7 @@ fun HelpAboutScreen(
                                 painter = painterResource(id = com.example.R.drawable.ic_contextroute_logo),
                                 contentDescription = "ContextRoute AI Logo",
                                 modifier = Modifier
-                                    .size(72.dp)
+                                    .size(84.dp)
                                     .clip(RoundedCornerShape(16.dp)),
                                 contentScale = ContentScale.Fit
                             )
@@ -590,6 +608,14 @@ fun HelpAboutScreen(
                     }
                 }
 
+                item(key = "privacy") {
+                    InfoCard(
+                        icon = Icons.Outlined.Security,
+                        title = "Permissions & Privacy",
+                        body = "• Location (Fine/Coarse): Used only while active in the app for map centering, nearby distances, and live navigation.\n• Photos: Uses Android's zero-permission Photo Picker; only photos you explicitly attach are copied to app storage.\n• No background location, no microphone recording, no contacts access, and no mandatory sign-in."
+                    )
+                }
+
                 item(key = "help_topics") {
                     InfoCard(
                         icon = Icons.Outlined.Info,
@@ -611,14 +637,6 @@ fun HelpAboutScreen(
                         icon = Icons.Outlined.Info,
                         title = "Map & Routing Attribution",
                         body = "Map tiles & geographic data: © OpenStreetMap contributors (openstreetmap.org/copyright).\nRouting engine interface: OSRM (router.project-osrm.org) subject to public demo service limits.\nGeocoding interface: OpenStreetMap Nominatim."
-                    )
-                }
-
-                item(key = "privacy") {
-                    InfoCard(
-                        icon = Icons.Outlined.Security,
-                        title = "Permissions & Privacy",
-                        body = "• Location (Fine/Coarse): Used only while active in the app for map centering, nearby distances, and live navigation.\n• Photos: Uses Android's zero-permission Photo Picker; only photos you explicitly attach are copied to app storage.\n• No background location, no microphone recording, no contacts access, and no mandatory sign-in."
                     )
                 }
             }
