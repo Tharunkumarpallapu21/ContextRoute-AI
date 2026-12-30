@@ -521,12 +521,12 @@ fun EmergencyAssistanceScreen(
                                 modifier = Modifier.weight(1f)
                             )
                             HelplineCard(
-                                number = "1073",
+                                number = "1033",
                                 title = "Highway Helpline",
                                 subtitle = "NHAI Roadside assistance",
                                 premiumAsset = PremiumAsset.HELPLINE_1033,
                                 isRed = false,
-                                onClick = { openDialer("1073") },
+                                onClick = { openDialer("1033") },
                                 modifier = Modifier.weight(1f)
                             )
                         }
